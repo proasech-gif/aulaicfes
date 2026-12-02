@@ -101,4 +101,103 @@ D.urna=(g,W,H,v,o)=>{const x0=24,y0=30,w=170,h=170;g.beginPath();g.moveTo(x0,y0)
 D.cometa=(g,W,H,v,o)=>{const p=v.p,q=o._qq,Dd=v.D,s=Math.min(220/(p+q),230/Dd),cx=150,cy=24+p*s;const P=[[cx,cy-p*s],[cx+Dd/2*s,cy],[cx,cy+q*s],[cx-Dd/2*s,cy]];poly(g,P,'rgba(99,102,241,.25)','#4338ca',3);g.setLineDash([5,4]);line(g,cx-Dd/2*s,cy,cx+Dd/2*s,cy,'#dc2626',1.5);line(g,cx,cy-p*s,cx,cy+q*s,'#dc2626',1.5);g.setLineDash([]);
  txt(g,'D = '+Dd,cx,cy-6,'#b91c1c',10,'center');txt(g,'p = '+p,cx+4,cy-p*s/2,'#b91c1c',10);txt(g,'q = '+q,cx+4,cy+q*s/2,'#b91c1c',10);txt(g,'a = '+fm(o.a,1),cx+Dd/4*s+4,cy-p*s/2-6,'#0f172a',10);txt(g,'b = '+fm(o.b,1),cx+Dd/4*s+4,cy+q*s/2+12,'#0f172a',10);
  txt(g,v.tipo==='rombo'?'Rombo (p = q)':'Cometa romboidal',330,50,'#0f172a',14);txt(g,'Perímetro = 2(a + b) = '+fm(o.per,2)+' cm',330,90,'#4338ca',13);txt(g,'Área = D·(p+q) ÷ 2 = '+fm(o.ar,1)+' cm²',330,120,'#047857',13);txt(g,'Diagonales perpendiculares',330,160,'#64748b',11);txt(g,'a = √((D/2)² + p²)',330,184,'#64748b',11);txt(g,'b = √((D/2)² + q²)',330,202,'#64748b',11)};
+/* ===== OCTAVO ===== */
+const SUPD={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'};
+const sup=e=>String(e).split('').map(c=>SUPD[c]||c).join('');
+const pol=(a,b,c)=>{const t=[];if(a)t.push((a>1?a:'')+'x²');if(b)t.push((b>1?b:'')+'x');if(c)t.push(String(c));return t.length?t.join(' + '):'0'};
+D.algeb=(g,W,H,v,o)=>{const row=(y,n,w,h,st,f,s,l)=>{for(let i=0;i<n;i++){rect(g,14+i*st,y,w,h,f,s);if(l)txt(g,l,14+i*st+w/2,y+h/2+4,'#fff',11,'center')}};
+ row(14,o.sa,30,30,34,'#6366f1','#312e81','x²');row(54,o.sb,10,30,14,'#16a34a','#14532d');row(94,o.sc,10,10,14,'#f59e0b','#78350f');
+ txt(g,'x² (cuadrado grande)',372,34,'#4338ca',11);txt(g,'x (barra)',372,74,'#15803d',11);txt(g,'1 (unidad)',372,104,'#b45309',11);
+ txt(g,'P = '+pol(v.a1,v.b1,v.c1),14,150,'#0f172a',13);txt(g,'Q = '+pol(v.a2,v.b2,v.c2),14,174,'#0f172a',13);txt(g,'P + Q = '+pol(o.sa,o.sb,o.sc),14,202,'#4338ca',15);txt(g,'Con x = '+v.x+':  P + Q = '+o.val,14,232,'#047857',13)};
+D.binomio=(g,W,H,v,o)=>{const a=v.a,b=v.b,s=Math.min(220/(a+b),20),x0=24,y0=24,A=a*s,B=b*s;
+ rect(g,x0,y0,A,A,'#c7d2fe','#4338ca');rect(g,x0+A,y0,B,A,'#bbf7d0','#15803d');rect(g,x0,y0+A,A,B,'#bbf7d0','#15803d');rect(g,x0+A,y0+A,B,B,'#fde68a','#b45309');
+ if(A>26)txt(g,'a²',x0+A/2,y0+A/2+4,'#312e81',13,'center');if(B>26)txt(g,'b²',x0+A+B/2,y0+A+B/2+4,'#78350f',13,'center');
+ if(A>26&&B>16){txt(g,'ab',x0+A+B/2,y0+A/2+4,'#14532d',12,'center');txt(g,'ab',x0+A/2,y0+A+B/2+4,'#14532d',12,'center')}
+ txt(g,'a = '+a,x0+A/2,y0-6,'#334155',11,'center');txt(g,'b = '+b,x0+A+B/2,y0-6,'#334155',11,'center');
+ txt(g,'(a + b)² = '+o.total,300,60,'#0f172a',15);txt(g,'a² = '+o.a2,300,100,'#4338ca',13);txt(g,'2ab = '+o.ab2,300,126,'#15803d',13);txt(g,'b² = '+o.b2,300,152,'#b45309',13);txt(g,o.a2+' + '+o.ab2+' + '+o.b2+' = '+o.total,300,190,'#047857',14)};
+D.difcuad=(g,W,H,v,o)=>{const a=v.a,b=o.bb,s=Math.min(110/a,9),A=a*s,B=b*s,x0=20,y0=40;
+ rect(g,x0,y0,A,A,'#c7d2fe','#4338ca');rect(g,x0+A-B,y0,B,B,'#ffffff','#dc2626');
+ txt(g,'a² − b²',x0+A/2,y0+A+18,'#4338ca',12,'center');txt(g,'b² (se quita)',x0+A-B/2,y0+B/2+4,'#b91c1c',9,'center');
+ const rx=250,rw=(a+b)*s,rh=(a-b)*s;rect(g,rx,y0,rw,rh,'#bbf7d0','#15803d');txt(g,'a + b = '+(a+b),rx+rw/2,y0-6,'#334155',11,'center');txt(g,'a − b = '+(a-b),rx+rw+4,y0+rh/2+4,'#334155',11);
+ txt(g,'a² − b² = '+a+'² − '+b+'² = '+o.d,rx,y0+rh+36,'#0f172a',12);txt(g,'(a+b)(a−b) = '+(a+b)+' × '+(a-b)+' = '+o.prod,rx,y0+rh+60,'#047857',12)};
+D.factor=(g,W,H,v,o)=>{const p=v.p,q=v.q,X=60,u=14,x0=40,y0=34;
+ rect(g,x0,y0,X,X,'#c7d2fe','#4338ca');txt(g,'x²',x0+X/2,y0+X/2+5,'#312e81',14,'center');
+ for(let j=0;j<q;j++)rect(g,x0+X+j*u,y0,u,X,'#bbf7d0','#15803d');
+ for(let i=0;i<p;i++)rect(g,x0,y0+X+i*u,X,u,'#bbf7d0','#15803d');
+ for(let i=0;i<p;i++)for(let j=0;j<q;j++)rect(g,x0+X+j*u,y0+X+i*u,u,u,'#fde68a','#b45309');
+ txt(g,'x',x0+X/2,y0-6,'#334155',11,'center');txt(g,'q = '+q,x0+X+q*u/2,y0-6,'#334155',11,'center');txt(g,'p = '+p,x0-4,y0+X+p*u/2+4,'#334155',11,'right');
+ txt(g,'Fichas: 1 de x², '+(p+q)+' barras x, '+(p*q)+' unidades',230,70,'#0f172a',12);txt(g,'Trinomio: x² + '+o.B+'x + '+o.C,230,100,'#4338ca',14);
+ txt(g,'Rectángulo de lados (x + '+p+') y (x + '+q+')',230,130,'#334155',12);txt(g,'(x + '+p+')(x + '+q+')',230,164,'#047857',16);txt(g,'p + q = '+o.B+'   ·   p × q = '+o.C,230,196,'#64748b',12)};
+D.maquina=(g,W,H,v,o)=>{rect(g,190,56,140,90,'#e0e7ff','#4338ca');txt(g,'MÁQUINA',260,86,'#312e81',13,'center');txt(g,'y = '+(v.m===1?'':v.m===-1?'−':v.m)+'x '+(v.b<0?'− '+(-v.b):'+ '+v.b),260,118,'#0f172a',15,'center');
+ ARW(g,66,101,188,101,'#16a34a',3);ARW(g,332,101,452,101,'#dc2626',3);circ(g,40,101,24,'#bbf7d0','#15803d');txt(g,String(v.x),40,107,'#14532d',16,'center');txt(g,'entra x',40,142,'#15803d',11,'center');
+ circ(g,478,101,26,'#fecaca','#b91c1c');txt(g,String(o.y),478,107,'#7f1d1d',16,'center');txt(g,'sale y',478,142,'#b91c1c',11,'center');
+ txt(g,'x',70,193,'#475569',12,'center');txt(g,'y',70,217,'#475569',12,'center');for(let i=-2;i<=2;i++){const cx=140+(i+2)*70;rect(g,cx-26,178,52,24,'#fff','#94a3b8');rect(g,cx-26,202,52,24,'#fff','#94a3b8');txt(g,String(v.x+i),cx,195,'#0f172a',12,'center');txt(g,String(v.m*(v.x+i)+v.b),cx,219,'#4338ca',12,'center')}};
+D.rampa=(g,W,H,v,o)=>{const s=Math.min(330/v.base,150/v.h),x0=30,y0=H-44,bw=v.base*s,hh=v.h*s;poly(g,[[x0,y0],[x0+bw,y0],[x0+bw,y0-hh]],'rgba(99,102,241,.25)','#4338ca',3);
+ line(g,x0+bw-14,y0,x0+bw-14,y0-14,'#334155');line(g,x0+bw-14,y0-14,x0+bw,y0-14,'#334155');
+ txt(g,'base = '+v.base+' cm',x0+bw/2,y0+20,'#334155',12,'center');txt(g,'altura = '+v.h+' cm',Math.min(x0+bw+6,W-96),Math.max(y0-hh/2,40),'#334155',12);
+ g.beginPath();g.arc(x0,y0,34,-Math.atan2(hh,bw),0);g.strokeStyle='#dc2626';g.lineWidth=2;g.stroke();g.lineWidth=1;txt(g,fm(o.ang,1)+'°',x0+38,y0-6,'#b91c1c',12);
+ txt(g,'pendiente m = altura ÷ base = '+fm(o.m,3),20,26,'#0f172a',13);txt(g,'En porcentaje: '+fm(o.pct,1)+' %',20,48,'#4338ca',13);txt(g,'Longitud de la rampa: '+fm(o.lon,1)+' cm',20,70,'#047857',12)};
+D.pitagoras=(g,W,H,v,o)=>{const a=v.a,b=v.b,s=Math.min(240/(b+2*a),300/(a+2*b)),cx=20+b*s,cy=10+(a+b)*s,A=[cx,cy-b*s],B=[cx+a*s,cy],n=[b*s,-a*s];
+ poly(g,[[cx,cy],[cx+a*s,cy],[cx+a*s,cy+a*s],[cx,cy+a*s]],'rgba(14,165,233,.35)','#0369a1',2);
+ poly(g,[[cx,cy],[cx,cy-b*s],[cx-b*s,cy-b*s],[cx-b*s,cy]],'rgba(22,163,74,.35)','#15803d',2);
+ poly(g,[A,B,[B[0]+n[0],B[1]+n[1]],[A[0]+n[0],A[1]+n[1]]],'rgba(168,85,247,.35)','#7e22ce',2);
+ poly(g,[[cx,cy],A,B],'#fde68a','#b45309',2);
+ txt(g,'a² = '+o.a2,cx+a*s/2,cy+a*s/2+4,'#075985',Math.max(9,Math.min(13,a*s/4)),'center');txt(g,'b² = '+o.b2,cx-b*s/2,cy-b*s/2+4,'#14532d',Math.max(9,Math.min(13,b*s/4)),'center');
+ txt(g,'c² = '+o.c2,(A[0]+B[0]+n[0])/2,(A[1]+B[1]+n[1])/2+4,'#581c87',Math.max(9,Math.min(13,o.c*s/4)),'center');
+ txt(g,'cateto a = '+a,336,40,'#0369a1',12);txt(g,'cateto b = '+b,336,62,'#15803d',12);txt(g,'a² + b² = '+o.a2+' + '+o.b2,336,100,'#334155',12);txt(g,'= '+o.c2+' = c²',336,122,'#7e22ce',13);txt(g,'c = √'+o.c2+' = '+fm(o.c,2),336,150,'#047857',13);txt(g,o.ent?'Terna pitagórica entera':'c no es entero',336,176,o.ent?'#047857':'#64748b',11)};
+const PG_CLIP=(P,nx,ny,d)=>{const out=[];for(let i=0;i<P.length;i++){const A=P[i],B=P[(i+1)%P.length];const fa=A[0]*nx+A[1]*ny-d,fb=B[0]*nx+B[1]*ny-d;if(fa>=0)out.push(A);if((fa>=0)!==(fb>=0)){const t=fa/(fa-fb);out.push([A[0]+t*(B[0]-A[0]),A[1]+t*(B[1]-A[1])])}}return out};
+const PG_CEN=P=>[P.reduce((s,p)=>s+p[0],0)/P.length,P.reduce((s,p)=>s+p[1],0)/P.length];
+D.perigal=(g,W,H,v,o)=>{const lo=o.lo,hi=o.hi,c=o.c,s=Math.min(240/(hi+2*lo),300/(lo+2*hi)),cx=20+hi*s,cy=10+(lo+hi)*s,X=p=>cx+p[0]*s,Y=p=>cy+p[1]*s,PT=P=>P.map(p=>[X(p),Y(p)]);
+ const u=[lo/c,hi/c],n=[hi/c,-lo/c],O=[-hi/2,-hi/2],A=[0,-hi],B=[lo,0],big=[[0,0],[0,-hi],[-hi,-hi],[-hi,0]],col=['#fca5a5','#fcd34d','#86efac','#93c5fd'];
+ const pcs=[];for(const su of[1,-1])for(const sn of[1,-1]){let P=PG_CLIP(big,su*u[0],su*u[1],su*(O[0]*u[0]+O[1]*u[1]));P=PG_CLIP(P,sn*n[0],sn*n[1],sn*(O[0]*n[0]+O[1]*n[1]));pcs.push(P)}
+ const seq=[pcs[0]];for(let k=1;k<4;k++){const q=PG_CEN(seq[k-1]),r=[O[0]-(q[1]-O[1]),O[1]+(q[0]-O[0])];let bi=0,bd=1e9;pcs.forEach((P,i)=>{const z=PG_CEN(P),d=Math.hypot(z[0]-r[0],z[1]-r[1]);if(d<bd){bd=d;bi=i}});seq.push(pcs[bi])}
+ const hyp=[A,B,[B[0]+n[0]*c,B[1]+n[1]*c],[A[0]+n[0]*c,A[1]+n[1]*c]],Z=[(A[0]+B[0])/2+n[0]*c/2,(A[1]+B[1])/2+n[1]*c/2];
+ if(v.paso==='cortes'){poly(g,PT([[0,0],[lo,0],[lo,lo],[0,lo]]),'rgba(14,165,233,.35)','#0369a1',2);seq.forEach((P,k)=>poly(g,PT(P),col[k],'#334155',1.5));poly(g,PT(hyp),'rgba(168,85,247,.18)','#7e22ce',2);poly(g,PT([[0,0],A,B]),'#fde68a','#b45309',2);
+  g.setLineDash([5,4]);line(g,X([O[0]-u[0]*hi*.72,O[1]-u[1]*hi*.72]),Y([O[0]-u[0]*hi*.72,O[1]-u[1]*hi*.72]),X([O[0]+u[0]*hi*.72,O[1]+u[1]*hi*.72]),Y([O[0]+u[0]*hi*.72,O[1]+u[1]*hi*.72]),'#dc2626',1.5);line(g,X([O[0]-n[0]*hi*.72,O[1]-n[1]*hi*.72]),Y([O[0]-n[0]*hi*.72,O[1]-n[1]*hi*.72]),X([O[0]+n[0]*hi*.72,O[1]+n[1]*hi*.72]),Y([O[0]+n[0]*hi*.72,O[1]+n[1]*hi*.72]),'#2563eb',1.5);g.setLineDash([]);circ(g,X(O),Y(O),3,'#0f172a');
+  txt(g,'Rojo: paralela a la hipotenusa',336,60,'#b91c1c',11);txt(g,'Azul: perpendicular a ella',336,80,'#1d4ed8',11);txt(g,'Ambas pasan por el centro',336,100,'#334155',11);txt(g,'del cuadrado del cateto mayor.',336,116,'#334155',11);txt(g,'4 piezas iguales',336,150,'#0f172a',12)}
+ else{poly(g,PT(hyp),'#fff','#7e22ce',2.5);const w=[-(c/2)*(u[0]+n[0]),-(c/2)*(u[1]+n[1])];seq.forEach((P,k)=>{let r=w;for(let i=0;i<k;i++)r=[-r[1],r[0]];const dx=Z[0]-O[0]+r[0],dy=Z[1]-O[1]+r[1];poly(g,PT(P.map(p=>[p[0]+dx,p[1]+dy])),col[k],'#334155',1.5)});
+  poly(g,PT([[Z[0]-lo/2,Z[1]-lo/2],[Z[0]+lo/2,Z[1]-lo/2],[Z[0]+lo/2,Z[1]+lo/2],[Z[0]-lo/2,Z[1]+lo/2]]),'rgba(14,165,233,.55)','#0369a1',2);poly(g,PT([[0,0],A,B]),'#fde68a','#b45309',2);
+  txt(g,'Las 4 piezas y el cuadrado',336,60,'#334155',11);txt(g,'del cateto menor (azul)',336,76,'#0369a1',11);txt(g,'cubren el cuadrado de la',336,92,'#334155',11);txt(g,'hipotenusa sin huecos.',336,108,'#334155',11);txt(g,lo+'² + '+hi+'² = '+(lo*lo+hi*hi),336,150,'#7e22ce',13);txt(g,'c² = '+fm(c*c,0),336,172,'#047857',13)}};
+D.congruencia=(g,W,H,v,o)=>{const s=15,y0=H-40,tri=(P,x0,f,st)=>poly(g,P.map(p=>[x0+p[0]*s,y0-p[1]*s]),f,st,2.5);tri([[0,0],[6,0],[0,8]],30,'rgba(100,116,139,.2)','#475569');txt(g,'Triángulo de referencia',30,26,'#475569',12);txt(g,'lados 6 · 8 · 10 cm',30,44,'#64748b',11);
+ txt(g,'Tu triángulo ('+v.crit+')',290,26,'#4338ca',12);if(o.valid){const P=o._P;tri(P,290,o.cong?'rgba(22,163,74,.25)':'rgba(239,68,68,.2)',o.cong?'#15803d':'#b91c1c');P.forEach((p,i)=>circ(g,290+p[0]*s,y0-p[1]*s,3,'#0f172a'));txt(g,o.cong?'✔ CONGRUENTE con el de referencia':'✘ NO es congruente',290,44,o.cong?'#15803d':'#b91c1c',12)}else txt(g,'Con esos datos no se puede construir',290,44,'#b91c1c',12);
+ txt(g,'Área: '+fm(o.area2,2)+' cm²   ·   Perímetro: '+fm(o.per2,2)+' cm',30,H-12,'#334155',12)};
+D.notables=(g,W,H,v,o)=>{const m=Math.max(v.b,v.px,1),s=Math.min(20,250/m),x0=30,y0=H-28,T=p=>[x0+p[0]*s,y0-p[1]*s];const A=[0,0],B=[v.b,0],C=[v.px,v.h];poly(g,[A,B,C].map(T),'rgba(99,102,241,.12)','#4338ca',2.5);
+ const pt=(p,c,l,i)=>{const q=T(p);if(q[0]>4&&q[0]<W-150&&q[1]>4&&q[1]<H-4){circ(g,q[0],q[1],5,c,'#0f172a');txt(g,l[0],q[0]+7+(i%2)*8,q[1]-5-(i>1?9:0),c,12)}txt(g,l+' ('+fm(p[0],2)+'; '+fm(p[1],2)+')',340,40+i*22,c,11)};
+ const G=[o.Gx,o.Gy],Oc=[o.Ox,o.Oy],Hh=[o.Hx,o.Hy],I=[o.Ix,o.Iy];const q1=T(Oc),q2=T(Hh);if(isFinite(q1[0])&&Math.abs(q1[0]-q2[0])+Math.abs(q1[1]-q2[1])>2){g.setLineDash([4,4]);line(g,Math.max(-300,Math.min(900,q1[0])),Math.max(-300,Math.min(900,q1[1])),Math.max(-300,Math.min(900,q2[0])),Math.max(-300,Math.min(900,q2[1])),'#94a3b8',1.5);g.setLineDash([])}
+ pt(G,'#dc2626','G baricentro',0);pt(I,'#16a34a','I incentro',1);pt(Oc,'#2563eb','O circuncentro',2);pt(Hh,'#a855f7','H ortocentro',3);txt(g,'Línea punteada: recta de Euler (O, G y H)',340,140,'#64748b',10);txt(g,'Vértices: A(0; 0)  B('+v.b+'; 0)  C('+v.px+'; '+v.h+')',340,166,'#334155',10);
+ [['A',A],['B',B],['C',C]].forEach(([l,p])=>{const q=T(p);txt(g,l,q[0]-4,q[1]+(l==='C'?-8:16),'#0f172a',12)})};
+D.angulos3=(g,W,H,v,o)=>{const A=v.A,B=v.B,C=o.C,r=Math.sin(B*Math.PI/180)/Math.sin((A+B)*Math.PI/180),P=[[0,0],[1,0],[r*Math.cos(A*Math.PI/180),r*Math.sin(A*Math.PI/180)]];
+ const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),w=Math.max(...xs)-Math.min(...xs),h=Math.max(...ys),s=Math.min(230/w,170/h),ox=24-Math.min(...xs)*s,oy=H-36,T=p=>[ox+p[0]*s,oy-p[1]*s];
+ poly(g,P.map(T),'rgba(99,102,241,.15)','#4338ca',2.5);[[0,A,'#ef4444'],[1,B,'#16a34a']].forEach(([i,ang,c])=>{const q=T(P[i]);txt(g,(i?'B = ':'A = ')+ang+'°',q[0]+(i?-58:12),q[1]-6,c,12)});const q2=T(P[2]);txt(g,'C = '+C+'°',q2[0]+10,q2[1]+14,'#2563eb',12);
+ const cx=395,cy=170,R=78;[['#ef4444',A],['#16a34a',B],['#2563eb',C]].reduce((a0,[c,ang])=>{const a1=a0+ang*Math.PI/180;g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,R,a0,a1);g.closePath();g.fillStyle=c;g.globalAlpha=.55;g.fill();g.globalAlpha=1;g.strokeStyle='#334155';g.stroke();return a1},Math.PI);
+ line(g,cx-R-10,cy,cx+R+10,cy,'#334155',2);txt(g,'Las tres esquinas juntas',cx,cy+22,'#334155',11,'center');txt(g,'forman un ángulo llano',cx,cy+38,'#334155',11,'center');txt(g,A+'° + '+B+'° + '+C+'° = '+o.suma+'°',cx,38,'#047857',15,'center')};
+D.cilindro=(g,W,H,v,o)=>{const r=v.r,h=v.h,s=Math.min(100/(2*r),120/h),rx=r*s,ry=rx*.32,x0=20+rx,y0=36+ry,hh=h*s;g.fillStyle='rgba(99,102,241,.2)';g.fillRect(x0-rx,y0,2*rx,hh);line(g,x0-rx,y0,x0-rx,y0+hh,'#4338ca',2);line(g,x0+rx,y0,x0+rx,y0+hh,'#4338ca',2);
+ g.beginPath();g.ellipse(x0,y0+hh,rx,ry,0,0,Math.PI);g.strokeStyle='#4338ca';g.lineWidth=2;g.stroke();g.beginPath();g.ellipse(x0,y0,rx,ry,0,0,7);g.fillStyle='rgba(99,102,241,.35)';g.fill();g.stroke();g.lineWidth=1;
+ txt(g,'r = '+r+' cm',x0+rx+6,y0+4,'#334155',11);txt(g,'h = '+h+' cm',x0+rx+6,y0+hh/2,'#334155',11);
+ const s2=Math.min(150/(2*Math.PI*r),84/h,110/r/2),rw=2*Math.PI*r*s2,rh=h*s2,bx=250,by=30;rect(g,bx,by,rw,rh,'#bbf7d0','#15803d');txt(g,'Cara lateral desarmada: 2πr × h',bx,by-6,'#15803d',10);txt(g,'2πr = '+fm(o.circ,2),bx+rw/2,by+rh/2+4,'#14532d',10,'center');
+ circ(g,bx+r*s2,by+rh+14+r*s2,r*s2,'#c7d2fe','#4338ca');circ(g,bx+3*r*s2+8,by+rh+14+r*s2,r*s2,'#c7d2fe','#4338ca');txt(g,'2 bases: πr² cada una',bx,by+rh+14+2*r*s2+14,'#4338ca',10);
+ txt(g,'Lateral = 2πrh = '+fm(o.lat,1)+' cm²',20,H-52,'#15803d',12);txt(g,'Bases = 2πr² = '+fm(o.bas,1)+' cm²',20,H-32,'#4338ca',12);txt(g,'Total = '+fm(o.total,1)+' cm²',20,H-12,'#047857',13)};
+D.caja=(g,W,H,v,o)=>{const d=o._data,xm=Math.max(...d)+5,X=x=>24+(x-10)/(xm-10)*(W-48);line(g,24,200,W-24,200,'#334155',2);for(let k=10;k<=xm;k+=(xm<45?5:10)){line(g,X(k),196,X(k),204,'#334155');txt(g,String(k),X(k),218,'#475569',10,'center')}
+ const cnt={};d.forEach(x=>{cnt[x]=(cnt[x]||0)+1;circ(g,X(x),188-(cnt[x]-1)*9,3.5,(x<o.lf||x>o.uf)?'#ef4444':'#6366f1')});
+ rect(g,X(o.q1),80,X(o.q3)-X(o.q1),44,'rgba(99,102,241,.25)','#4338ca');line(g,X(o.med),80,X(o.med),124,'#dc2626',3);line(g,X(o.min),102,X(o.q1),102,'#334155',2);line(g,X(o.q3),102,X(o.max),102,'#334155',2);line(g,X(o.min),92,X(o.min),112,'#334155',2);line(g,X(o.max),92,X(o.max),112,'#334155',2);
+ txt(g,'Q1 = '+o.q1,X(o.q1)-3,72,'#4338ca',11,'right');txt(g,'Mediana = '+o.med,X(o.med),138,'#b91c1c',11,'center');txt(g,'Q3 = '+o.q3,X(o.q3)+3,72,'#4338ca',11,'left');
+ txt(g,'RIC = Q3 − Q1 = '+o.iqr+'   ·   Límites de atípicos: '+fm(o.lf,1)+' y '+fm(o.uf,1),24,28,'#0f172a',12);txt(g,'Valores atípicos (puntos rojos): '+o.nout,24,50,o.nout?'#b91c1c':'#047857',12)};
+D.crucigrama=(g,W,H,v,o)=>{[['x',v.x],['y',v.y],['z',v.z],['w',v.w]].forEach(([l,val],i)=>{const x=24+i*62;rect(g,x,16,52,36,'#e0e7ff','#4338ca');txt(g,l+' = '+val,x+26,39,'#312e81',14,'center')});
+ const E=[['x + y',o.e1,9],['2x − z',o.e2,7],['y + z + w',o.e3,14],['w − x',o.e4,2]];E.forEach(([t,val,tg],i)=>{const x=24+(i%2)*250,y=76+Math.floor(i/2)*84,ok=val===tg;rect(g,x,y,230,68,ok?'#dcfce7':'#fee2e2',ok?'#15803d':'#b91c1c');txt(g,t+' = '+tg,x+12,y+26,'#0f172a',14);txt(g,'Tu valor: '+val,x+12,y+50,ok?'#15803d':'#b91c1c',13);txt(g,ok?'✔':'✘',x+206,y+42,ok?'#15803d':'#b91c1c',22,'center')});
+ txt(g,'Ecuaciones correctas: '+o.nok+' de 4',24,H-14,o.nok===4?'#047857':'#475569',13)};
+D.rectaxy=(g,W,H,v,o)=>{const s=19,cx=150,cy=130,X=x=>cx+x*s,Y=y=>cy-y*s;for(let k=-6;k<=6;k++){line(g,X(k),Y(-6.5),X(k),Y(6.5),k?'#e2e8f0':'#334155',k?1:2);line(g,X(-6.5),Y(k),X(6.5),Y(k),k?'#e2e8f0':'#334155',k?1:2);if(k&&k%2===0){txt(g,String(k),X(k),Y(0)+13,'#64748b',9,'center');txt(g,String(k),X(0)-4,Y(k)+3,'#64748b',9,'right')}}
+ let t0=-6.5,t1=6.5;if(v.m!==0){const a=(-6.5-v.b)/v.m,b2=(6.5-v.b)/v.m;t0=Math.max(-6.5,Math.min(a,b2));t1=Math.min(6.5,Math.max(a,b2))}line(g,X(t0),Y(v.m*t0+v.b),X(t1),Y(v.m*t1+v.b),'#4338ca',3);
+ for(let x=-6;x<=6;x++){const y=v.m*x+v.b;if(Math.abs(y)<=6.5)circ(g,X(x),Y(y),x===v.px?7:3.5,x===v.px?'#f59e0b':'#6366f1',x===v.px?'#78350f':null)}
+ txt(g,'Estudiante en x = '+v.px+': y = '+fm(o.ypx,1),300,60,'#b45309',13);txt(g,'y = '+(v.m===1?'':v.m===-1?'−':fm(v.m,1))+'x '+(v.b<0?'− '+(-v.b):'+ '+v.b),300,100,'#0f172a',15);txt(g,'pendiente m = '+fm(v.m,1),300,130,'#4338ca',12);txt(g,'corte con el eje y: b = '+v.b,300,152,'#4338ca',12);txt(g,v.m>0?'Sube (m > 0)':v.m<0?'Baja (m < 0)':'Horizontal (m = 0)',300,182,'#64748b',12)};
+D.puente=(g,W,H,v,o)=>{const L=50,y0=170,x0=26,des=o.des,sh=Math.tan(des*Math.PI/180)*L,V=[],E=[];
+ if(v.tipo==='tri'){const h=L*Math.sqrt(3)/2;for(let j=0;j<v.n+2;j++)V.push(j%2===0?[x0+j/2*L,y0]:[x0+(j-1)/2*L+L/2,y0-h]);for(let j=0;j<v.n+1;j++)E.push([j,j+1]);for(let j=0;j<v.n;j++)E.push([j,j+2])}
+ else{for(let i=0;i<=v.n;i++)V.push([x0+i*L,y0]);for(let i=0;i<=v.n;i++)V.push([x0+i*L+sh,y0-L*Math.cos(des*Math.PI/180)]);for(let i=0;i<v.n;i++){E.push([i,i+1]);E.push([v.n+1+i,v.n+2+i])}for(let i=0;i<=v.n;i++)E.push([i,v.n+1+i])}
+ E.forEach(([a,b])=>line(g,V[a][0],V[a][1],V[b][0],V[b][1],'#b45309',5));V.forEach(p=>circ(g,p[0],p[1],4,'#78350f'));line(g,x0-10,y0+6,x0+(v.n+2)*L,y0+6,'#94a3b8',2);
+ if(v.carga>0)ARW(g,x0+L*1.2,y0-110,x0+L*1.2,y0-70,'#dc2626',3);txt(g,'carga = '+v.carga,x0+L*1.2+8,y0-92,'#b91c1c',11);
+ txt(g,'Palitos usados: '+o.palitos,24,28,'#0f172a',14);txt(g,v.tipo==='tri'?'Módulos triangulares: la forma no cambia (rígida)':'Módulos cuadrados: se deforma '+des+'° con esta carga',24,52,v.tipo==='tri'?'#047857':'#b91c1c',12)};
+D.escala=(g,W,H,v,o)=>{const IT=o._items,x=e=>24+(e+11)/32*(W-48),y=150;line(g,24,y,W-24,y,'#334155',2);for(let e=-10;e<=21;e+=1){line(g,x(e),y-(e%5?3:7),x(e),y+(e%5?3:7),'#334155');if(e%5===0)txt(g,'10'+sup(e),x(e),y+24,'#475569',10,'center')}
+ IT.forEach((it,i)=>{const e=Math.log10(it.m)+it.e;circ(g,x(e),y,3,'#94a3b8');txt(g,it.s,x(e),y-14-(i%2)*12,'#64748b',8,'center')});
+ [[o._a,'#dc2626',34],[o._b,'#2563eb',70]].forEach(([it,c,ty],i)=>{const e=Math.log10(it.m)+it.e;circ(g,x(e),y,8,c,'#0f172a');line(g,x(e),y-8,x(e),ty+8,c,1);txt(g,(i?'B: ':'A: ')+it.n+' = '+fm(it.m,2)+' × 10'+sup(it.e)+' '+it.u,Math.min(Math.max(x(e),130),W-130),ty,c,11,'center')});
+ txt(g,'Diferencia de órdenes de magnitud: '+Math.abs(o.dif),24,H-22,'#047857',13);txt(g,'(escala logarítmica: cada marca es ×10)',24,H-6,'#64748b',10)};
+
 return{ok:1,poly,ARW,COL}})();
