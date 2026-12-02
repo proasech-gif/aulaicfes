@@ -441,7 +441,7 @@ async function go(t){
     if(t==='dipl'||t==='mencion'){await loadScript('constancias.js?v=2');await CST.load(t)}
     if(t==='reun'){await loadScript('reuniones.js?v=1');await REU.load()}
     if(t==='msgs'){await loadScript('mensajes.js?v=1');await MSG.load()}
-    if(t==='permisos'){await loadScript('permisos.js?v=5');await PERM.load()}
+    if(t==='permisos'){await loadScript('permisos.js?v=6');await PERM.load()}
     if(['periodo','examc','recup','virtual','plan','saberimp','diag'].includes(t)){
       const MOD={periodo:['periodo.js','PER'],examc:['periodo.js','PER'],recup:['periodo.js','PER'],virtual:['virtual.js','VIRT'],plan:['docente.js','DOCP'],diario:['docente.js','DOCP'],saberimp:['saberimp.js','SIMP'],diag:['saberimp.js','SIMP']}[t];
       await loadScript(MOD[0]+'?v=10');await window[MOD[1]].load(t)}
