@@ -62,6 +62,7 @@
           <div class="aic-top-actions"><button class="aic-icon-btn" onclick="passModal()" title="Cambiar contraseña">⚙</button><button class="aic-user" onclick="logout()"><span class="aic-avatar">${ini}</span><span>${name}<small>Cerrar sesión</small></span>⌄</button></div>
         </header>
         <div id="livebar">${live||''}</div>
+        ${grOf(M,tab)==='ceval'&&tab!=='exia'?`<button onclick="go('exia')" style="margin:0 0 10px;padding:10px 18px;border-radius:12px;font-weight:800;font-size:14px;border:2px solid #4f46e5;background:#eef2ff;color:#3730a3;cursor:pointer">← Volver a Crear examen con IA</button>`:''}
         ${grOf(M,tab)?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px">${TABGR[grOf(M,tab)].filter(([k])=>!(M.role==='coordinador'&&k==='dcoo')).map(([k,l])=>`<button onclick="go('${k}')" style="padding:9px 16px;border-radius:999px;font-weight:800;font-size:13px;border:2px solid ${k===tab?'#4f46e5':'#cbd5e1'};background:${k===tab?'#4f46e5':'#fff'};color:${k===tab?'#fff':'#334155'}">${l}</button>`).join('')}</div>`:''}
         ${body}
       </main></div>`;
