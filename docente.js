@@ -386,6 +386,7 @@ function vPlanCard(p){
   <div class="dcp-help">${p.archivo_nombre?esc(p.archivo_nombre)+' · '+kb(p.archivo_size):'Sin archivo'} · ${n} ${n===1?'tema':'temas'} en la malla</div></div>
   <div class="dcp-row">${p.archivo_path?`<button class="dcp-btn sec sm" onclick="DOCP.bajar('${p.id}')">Descargar</button>`:''}
   <label class="dcp-btn sec sm" style="margin:0">Cambiar archivo<input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx" style="display:none" onchange="DOCP.cambiar('${p.id}',this)"></label>
+  <button class="dcp-btn sm" onclick="DOCP.vistaPlan('${p.id}')">👁 Vista previa</button>
   <button class="dcp-btn sm" onclick="DOCP.mAbrir('${p.id}')">${S.mopen[p.id]?'Ocultar malla':'Malla de periodos'}</button>
   <button class="dcp-btn red sm" onclick="DOCP.borrar('${p.id}')">Eliminar</button></div></div>
   ${S.mopen[p.id]?vMalla(p):''}</div>`;
@@ -467,7 +468,7 @@ function vDiario(){
   <button class="dcp-btn sec" onclick="DOCP.generar(true)">Generar toda la semana</button>
   <button class="dcp-btn sec" onclick="DOCP.manualToggle()">+ Agregar clase manual</button>
   <button class="dcp-btn sec" onclick="DOCP.copiar()">Copiar de la semana pasada</button>
-  <button class="dcp-btn sec" onclick="DOCP.imprimir()">Imprimir la semana</button></div>
+  <button class="dcp-btn sec" onclick="DOCP.vistaSemana()">👁 Vista previa</button> <button class="dcp-btn sec" onclick="DOCP.imprimir()">Imprimir la semana</button></div>
   ${S.nota?`<div class="dcp-aviso" style="background:#f0fdf4;border-color:#bbf7d0;color:#166534">${esc(S.nota)}</div>`:''}
   ${S.manual?vManual():''}${vAviso()}</div>
   <div class="aic-card" style="padding:14px 0 4px">${dia.length?dia.map(vClase).join(''):`<div class="dcp-vacio"><b>No hay clases planeadas para este día</b>${puede?'Pulsa «Generar las clases del día» y se crean solas desde tu horario.':'Puedes agregar una a mano con «+ Agregar clase manual».'}</div>`}</div></div>`;
@@ -571,6 +572,24 @@ async function copiar(){
     await loadWeek();S.nota='Se copiaron '+n+(n===1?' clase':' clases')+' de la semana pasada ('+bonita(prev)+').';render();
   });
 }
+
+function modalDoc(h){const o=document.getElementById('dcp-m');if(o)o.remove();const d=document.createElement('div');d.id='dcp-m';d.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px';
+  d.innerHTML='<div style="background:#fff;border-radius:14px;max-width:1000px;width:100%;max-height:94vh;overflow:auto;padding:16px"><div style="text-align:right;margin-bottom:6px"><button onclick="document.getElementById(\'dcp-m\').remove()" style="background:#475569;color:#fff;padding:10px 14px;border-radius:10px;font-weight:800">Cerrar</button></div><div style="font-family:Arial,Helvetica,sans-serif;font-size:12pt;text-align:justify;color:#000">'+h+'</div></div>';document.body.appendChild(d)}
+const TD='style="border:1px solid #000;padding:5px 7px;vertical-align:top;text-align:justify"',TH='style="border:1px solid #000;padding:5px 7px;background:#dbeafe;text-align:left"';
+function planHtml(p){
+  const ps=['Primer','Segundo','Tercer','Cuarto'];
+  const filas=p.malla.periodos.map((x,i)=>x.filas.map(f=>`<tr><td ${TD}>${ps[i]}</td><td ${TD}>${esc(f.tema)}</td><td ${TD}>${esc(f.estandar)}</td><td ${TD}>${esc(f.indicador)}</td><td ${TD}>${esc(f.evaluacion)}</td><td ${TD}>${esc(f.semanas)}</td></tr>`).join('')).join('');
+  return`<div style="text-align:center;font-weight:700;font-size:12pt">${esc((()=>{try{return LH().l1||''}catch(x){return ''}})()||'INSTITUCIÓN EDUCATIVA')}</div><div style="text-align:center;font-weight:700;font-size:12pt;margin:6px 0 14px">PLAN DE ÁREA · ${esc(p.asignatura.toUpperCase())} · GRADO ${p.grado}° · AÑO ${p.anio}</div>
+  <p><b>Docente:</b> ${esc((M&&M.full_name)||'')}</p>
+  <table style="width:100%;border-collapse:collapse;font-size:12pt"><tr><th ${TH}>Periodo</th><th ${TH}>Tema</th><th ${TH}>Estándar / DBA</th><th ${TH}>Indicador de desempeño</th><th ${TH}>Evaluación</th><th ${TH}>Semanas</th></tr>${filas||`<tr><td ${TD} colspan="6">Aún no has llenado la malla de periodos.</td></tr>`}</table>
+  <div style="display:flex;gap:60px;margin-top:50px"><div style="border-top:1px solid #000;padding-top:4px;width:260px">Firma del docente</div><div style="border-top:1px solid #000;padding-top:4px;width:260px">Revisó (coordinación)</div></div>`}
+function vistaPlan(id){const p=planById(id);if(!p)return;modalDoc(planHtml(p))}
+function vistaSemana(){
+  const wk=lunes(S.fecha);let h=`<div style="font-weight:700;font-size:12pt;margin-bottom:6px">Planeación semanal de clases</div><p>Docente: <b>${esc(M.full_name||'')}</b> · Semana del ${esc(bonita(wk))} al ${esc(bonita(add(wk,5)))}</p>`;
+  for(let n=0;n<6;n++){const f=add(wk,n),l=itemsDia(f);if(!l.length)continue;
+    h+=`<div style="font-weight:700;background:#e8eefc;padding:4px 8px;margin:12px 0 6px">${esc(bonita(f))}</div>`+l.map(x=>`<table style="width:100%;border-collapse:collapse;margin-bottom:8px;font-size:12pt">`+[['Hora',x.hora],['Curso',x.curso],['Asignatura',x.asignatura],['Tema',x.tema],['Objetivo',x.objetivo],['Inicio',x.inicio],['Desarrollo',x.desarrollo],['Cierre',x.cierre],['Recursos',x.recursos],['Evaluación',x.evaluacion],['Tarea',x.tarea],['Estado',x.estado]].map(r=>`<tr><td ${TH} width="22%">${r[0]}</td><td ${TD}>${esc(r[1]||'')}</td></tr>`).join('')+`</table>`).join('')}
+  if(h.indexOf('background:#e8eefc')<0)h+='<p>No hay clases planeadas en esta semana.</p>';
+  modalDoc(h)}
 function imprimir(){
   const w=window.open('','_blank');
   if(!w)return toast('⚠️','Ventana bloqueada','Permite las ventanas emergentes de esta página e inténtalo otra vez.');
@@ -582,8 +601,8 @@ function imprimir(){
   }
   if(!h)h='<p>No hay clases planeadas en esta semana.</p>';
   w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Planeación semanal</title><style>
-@page{size:landscape;margin:12mm}body{font:12px Arial,sans-serif;color:#111}h1{font-size:18px;margin:0 0 2px}h2{font-size:14px;margin:16px 0 6px;background:#e8eefc;padding:4px 8px}
-.s{color:#444;margin-bottom:8px}table{width:100%;border-collapse:collapse;table-layout:fixed;page-break-inside:auto}th,td{border:1px solid #666;padding:4px;vertical-align:top;word-wrap:break-word;white-space:pre-wrap}th{background:#f1f5f9;font-size:11px}tr{page-break-inside:avoid}
+@page{size:landscape;margin:12mm}body{font:12pt Arial,sans-serif;color:#111;text-align:justify}h1{font-size:18px;margin:0 0 2px}h2{font-size:14px;margin:16px 0 6px;background:#e8eefc;padding:4px 8px}
+.s{color:#444;margin-bottom:8px}table{width:100%;border-collapse:collapse;table-layout:fixed;page-break-inside:auto}th,td{border:1px solid #666;padding:4px;vertical-align:top;word-wrap:break-word;white-space:pre-wrap}th{background:#f1f5f9;font-size:12pt}tr{page-break-inside:avoid}
 .f{margin-top:40px;display:flex;gap:60px}.f div{border-top:1px solid #000;padding-top:4px;width:260px}</style></head><body>
 <h1>Planeación semanal de clases</h1><div class="s">Docente: <b>${esc(M.full_name||'')}</b> · Semana del ${esc(bonita(wk))} al ${esc(bonita(add(wk,5)))}</div>${h}
 <div class="f"><div>Firma del docente</div><div>Revisó (coordinación)</div></div><script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`);
@@ -610,6 +629,6 @@ window.DOCP={
     catch(e){console.error(e);return'<div class="dcp"><div class="dcp-aviso">Algo salió mal al mostrar esta pantalla. Recarga la página e inténtalo de nuevo.</div></div>'}
   },
   subir,cambiar,bajar,borrar,mAbrir,mPer,mCampo,mAdd,mDel,mGuardar,rAbrir,rArea,rBuscar,rTodos,rUsar,
-  fd:irFecha,mover,hoy,generar,manualToggle,addManual,tg,sv,auto,quitar,copiar,imprimir
+  fd:irFecha,mover,hoy,generar,manualToggle,addManual,tg,sv,auto,quitar,copiar,imprimir,vistaPlan,vistaSemana
 };
 })();

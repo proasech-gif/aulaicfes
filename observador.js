@@ -42,11 +42,11 @@ async function load(t){
 }
 const nomP=id=>((Z.dir.find(p=>p.id===id)||{}).full_name)||(id===M.id?M.full_name:'—');
 /* ---------- Documento imprimible ---------- */
-const CSS=`<style>#printarea .obs,.obs-prev .obs{font-family:Arial,Helvetica,sans-serif;color:#000;font-size:10pt}
-.obs h2{text-align:center;font-size:14pt;margin:8px 0 6px}.obs h3{font-weight:700;font-size:10.5pt;background:#e5e7eb;border:1px solid #000;padding:4px 6px;margin:10px 0 0}
-.obs table{width:100%;border-collapse:collapse}.obs td,.obs th{border:1px solid #000;padding:4px 6px;vertical-align:top;font-size:9.5pt}.obs th{background:#f1f5f9}
-.obs .k{width:30%;font-weight:700;background:#f8fafc}.obs .fi{display:flex;justify-content:space-between;gap:20px;margin-top:46px}.obs .fi div{flex:1;border-top:1px solid #000;text-align:center;padding-top:3px;font-size:9pt}
-.obs .nt{font-size:8pt;color:#475569;margin:3px 0}.obs-doc table{border-collapse:collapse}.obs-doc td,.obs-doc th{border:1px solid #000;padding:3px 5px}.obs-doc img{max-width:100%}
+const CSS=`<style>#printarea .obs,.obs-prev .obs{font-family:Arial,Helvetica,sans-serif;color:#000;font-size:12pt;text-align:justify}
+.obs h2{text-align:center;font-size:14pt;margin:8px 0 6px}.obs h3{font-weight:700;font-size:12pt;background:#e5e7eb;border:1px solid #000;padding:4px 6px;margin:10px 0 0}
+.obs table{width:100%;border-collapse:collapse}.obs td,.obs th{border:1px solid #000;padding:4px 6px;vertical-align:top;font-size:12pt;text-align:justify}.obs th{background:#f1f5f9}
+.obs .k{width:30%;font-weight:700;background:#f8fafc}.obs .fi{display:flex;justify-content:space-between;gap:20px;margin-top:46px}.obs .fi div{flex:1;border-top:1px solid #000;text-align:center;padding-top:3px;font-size:12pt}
+.obs .nt{font-size:12pt;color:#475569;margin:3px 0}.obs-doc table{border-collapse:collapse}.obs-doc td,.obs-doc th{border:1px solid #000;padding:3px 5px}.obs-doc img{max-width:100%}
 .obs .pg{position:relative;width:100%;page-break-after:always;container-type:inline-size}.obs .pg img{width:100%;display:block}.obs .bx{position:absolute;font-size:1.5cqw;line-height:1.15;white-space:pre-wrap;color:#0a2a8a;font-family:Arial,sans-serif}</style>`;
 function cab(r){return`<table style="margin-top:6px"><tr><td class="k">Estudiante</td><td>${e(r.est_nombre)}</td><td class="k">Documento</td><td>${e(r.est_doc)}</td></tr><tr><td class="k">Grado</td><td>${e(r.grado)}</td><td class="k">Grupo</td><td>${e(r.grupo)}</td></tr></table>`}
 function valF(f,v){if(f.t==='chk')return (f.o||[]).map(o=>((v||[]).includes(o)?'☒ ':'☐ ')+e(o)).join(' &nbsp; ');if(f.t==='date')return e(fc(v));return e(v).replace(/\n/g,'<br>')}

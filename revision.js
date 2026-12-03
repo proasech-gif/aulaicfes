@@ -73,8 +73,8 @@ function quien(){const b=(m,l)=>`<button onclick="REV.modo('${m}')" style="paddi
 /* ---------- documentos ---------- */
 async function htmlDe(x){
   if(AN[Z.tab])return actHtml(x);
-  if(Z.tab==='planeador'){if(!window.PLN)await loadScript('planeador.js?v=7');return PLN.htmlDe(x)}
-  if(Z.tab==='observador'||Z.tab==='ficha'){if(!window.OBS)await loadScript('observador.js?v=2');await OBS.load(Z.tab==='ficha'?'fseg':'obsv');return OBS.docDe(x)}
+  if(Z.tab==='planeador'){if(!window.PLN)await loadScript('planeador.js?v=8');return PLN.htmlDe(x)}
+  if(Z.tab==='observador'||Z.tab==='ficha'){if(!window.OBS)await loadScript('observador.js?v=3');await OBS.load(Z.tab==='ficha'?'fseg':'obsv');return OBS.docDe(x)}
   return ''}
 const titulo=x=>{const d=nomDoc();if(AN[Z.tab])return`${AN[Z.tab].replace(/^\S+\s/,'')} · ${d} · ${x.titulo||''}`;return Z.tab==='planeador'?`Planeador · ${d} · ${fF(x.fecha)} · ${x.asignatura||''}`:Z.tab==='plan'?`Plan de área · ${d} · ${x.asignatura||''} ${x.grado||''} · ${x.anio}`:`${NOM[Z.tab]} · ${d} · ${x.est_nombre||''}`};
 const fechaDe=x=>String(x.fecha||x.updated_at||'').slice(0,10)||null;
