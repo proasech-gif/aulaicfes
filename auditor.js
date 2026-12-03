@@ -3,13 +3,14 @@
 window.AUD=(function(){
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RN={rector:'Rector',coordinador:'Coordinador',prof:'Docente',est:'Estudiante'};
-let Z={sub:'panel',r:null,salud:null,cuentas:null,rol:'todos',q:'',max:60,chk:null,corriendo:false,errs:null,rep:null,filtro:'abiertos'};
+let Z={demo:null,dbusy:false,sub:'panel',r:null,salud:null,cuentas:null,rol:'todos',q:'',max:60,chk:null,corriendo:false,errs:null,rep:null,filtro:'abiertos'};
 const fh=d=>d?new Date(d).toLocaleString('es-CO',{dateStyle:'medium',timeStyle:'short'}):'—';
 async function cargar(){
   if(Z.sub==='panel'||!Z.r){const r=await sb.rpc('auditor_resumen');if(r.error)throw r.error;Z.r=r.data}
   if(Z.sub==='salud'){const r=await sb.rpc('auditor_salud');if(r.error)throw r.error;Z.salud=r.data||[]}
   if(Z.sub==='icfes'){try{const r=await sb.rpc('saber_periodos');Z.ic.lista=r.error?null:(r.data||[])}catch(_){Z.ic.lista=null}}
   if(Z.sub==='informecol'){await loadScript('analisis.js?v=9');await ANA.load()}
+  if(Z.sub==='demo'){const r=await sb.rpc('demo_estado');if(r.error)throw r.error;Z.demo=r.data}
   if(Z.sub==='susc'){await loadScript('suscripcion_admin.js?v=2');await SUBA.load()}
   if(Z.sub==='errores'){const r=await sb.from('errores_cliente').select('*').order('created_at',{ascending:false}).limit(200);if(r.error)throw r.error;Z.errs=r.data||[]}
   if(Z.sub==='informe'||Z.sub==='panel'){const r=await sb.from('soporte_reportes').select('*').order('created_at',{ascending:false}).limit(300);if(!r.error)Z.rep=r.data||[]}
@@ -22,7 +23,7 @@ async function cargar(){
 async function load(){await cargar()}
 const kpi=(t,v,c,sub)=>`<div class="aic-kpi"><div><small>${t}</small><strong>${v}</strong>${sub?`<span>${sub}</span>`:''}</div></div>`;
 function tabs(){
-  const T=[['panel','📊 Panel general'],['colegios','🏫 Colegios y accesos'],['cuentas','👥 Cuentas'],['salud','🩺 Salud de la plataforma'],['revision','🧰 Revisión de funcionamiento'],['errores','🐞 Errores detectados'],['susc','💳 Suscripciones'],['icfes','📥 Datos Saber 11'],['informecol','📄 Informe de un colegio'],['informe','📨 Informe cliente'+((Z.rep||[]).filter(x=>x.estado==='nuevo').length?' ('+(Z.rep||[]).filter(x=>x.estado==='nuevo').length+')':'')]];
+  const T=[['panel','📊 Panel general'],['colegios','🏫 Colegios y accesos'],['cuentas','👥 Cuentas'],['salud','🩺 Salud de la plataforma'],['revision','🧰 Revisión de funcionamiento'],['errores','🐞 Errores detectados'],['susc','💳 Suscripciones'],['demo','🎬 Colegio de demostración'],['icfes','📥 Datos Saber 11'],['informecol','📄 Informe de un colegio'],['informe','📨 Informe cliente'+((Z.rep||[]).filter(x=>x.estado==='nuevo').length?' ('+(Z.rep||[]).filter(x=>x.estado==='nuevo').length+')':'')]];
   return`<nav class="aic-tabs" style="margin-bottom:14px">${T.map(([k,l])=>`<button onclick="AUD.ir('${k}')" class="${Z.sub===k?'on':''}">${l}</button>`).join('')}</nav>`}
 function vPanel(){
   const d=Z.r;if(!d)return'<div class="aic-card" style="padding:16px">Cargando…</div>';
@@ -238,8 +239,22 @@ function vIcfes(){return`<div class="aic-card" style="padding:18px"><h3 style="f
   </div>
   ${Z.ic.log.length?`<div style="margin-top:12px;font-size:13px;line-height:1.7">${Z.ic.log.map(l=>'<div>'+e(l)+'</div>').join('')}</div>`:''}</div>`}
 function vInfCol(){return`<div class="aic-card" style="padding:14px;margin-bottom:12px"><b>📄 Informe de un colegio</b><p style="font-size:12px;color:#64748b;margin-top:4px">Como auditor puedes crear el informe de cualquier colegio del país: elige el departamento, el municipio y el colegio, y genera el análisis con los datos Saber 11 cargados.</p></div>${window.ANA?ANA.view():'<p>Cargando…</p>'}`}
-function view(){return tabs()+(Z.sub==='panel'?vPanel():Z.sub==='colegios'?vColegios():Z.sub==='cuentas'?vCuentas():Z.sub==='revision'?vRevision():Z.sub==='errores'?vErrores():Z.sub==='informe'?vInforme():Z.sub==='susc'?(window.SUBA?SUBA.view():''):Z.sub==='icfes'?vIcfes():Z.sub==='informecol'?vInfCol():vSalud())}
-const api={anioLeer,anioGuardar,anioBorrar,anioPlantilla,mDep,mMun,mCol,mSet,mGuardar,cargarIncluidos,cargarExcel,cargarZonas,load,view,revisar,
+
+const CLAVES={'rector@aula360-demo.com':'DemoRector2026','coordinador@aula360-demo.com':'DemoCoordinador2026','docentematematicas@aula360-demo.com':'DemoDocenteMat2026','docentelenguaje@aula360-demo.com':'DemoDocenteLen2026'};
+function vDemo(){const d=Z.demo;if(!d)return'<div class="aic-card" style="padding:16px">Cargando…</div>';
+  const cab=`<div class="aic-card" style="padding:16px;margin-bottom:12px"><h3 style="font-weight:800;font-size:17px">🎬 Colegio de demostración «I.E AULA360»</h3><p style="font-size:13px;color:#475569;margin-top:6px">Colegio ficticio para mostrar la plataforma a rectores, coordinadores y docentes. Todo lo que ves aquí es inventado: personas, cursos, horario y resultados Saber 11.</p></div>`;
+  if(!d.existe)return cab+`<div class="aic-card" style="padding:18px"><p style="margin-bottom:12px">Todavía no está creado. Al pulsar el botón se crean: departamento de prueba aula360 → municipio aula360 → I.E AULA360, con rector, coordinador, 2 docentes, 24 estudiantes, 3 cursos, un horario y resultados Saber 11 de 2024 y 2025.</p><button class="aic-btn" ${Z.dbusy?'disabled':''} onclick="AUD.demoCrear()" style="background:#16a34a;color:#fff;padding:12px 18px;border-radius:10px;font-weight:800;border:0">${Z.dbusy?'⏳ Creando…':'➕ Crear colegio de demostración'}</button></div>`;
+  const fila=c=>{const cl=CLAVES[c.correo]||(c.rol==='est'?'DemoEstudiante2026':'');return`<tr><td>${e(RN[c.rol]||c.rol)}</td><td>${e(c.nombre)}</td><td><code>${e(c.correo)}</code></td><td><code>${e(cl)}</code></td></tr>`};
+  return cab+`<div class="aic-kpis"><div class="aic-kpi"><div><small>Docentes</small><strong>${d.docentes}</strong></div></div><div class="aic-kpi"><div><small>Estudiantes</small><strong>${d.estudiantes}</strong></div></div><div class="aic-kpi"><div><small>Cursos</small><strong>${d.cursos}</strong></div></div><div class="aic-kpi"><div><small>Resultados Saber 11</small><strong>${d.saber}</strong></div></div><div class="aic-kpi"><div><small>Permisos</small><strong>${d.permisos}</strong></div></div></div>
+  <div class="aic-card" style="padding:16px;margin-top:12px"><h3 style="font-weight:800;margin-bottom:8px">🔑 Accesos para la presentación</h3><div class="aic-table-wrap"><table style="min-width:0"><thead><tr><th>ROL</th><th>NOMBRE</th><th>CORREO</th><th>CLAVE</th></tr></thead><tbody>${(d.cuentas||[]).map(fila).join('')}</tbody></table></div><p style="font-size:12px;color:#64748b;margin-top:8px">Estudiantes: estudiante01 hasta estudiante24 @aula360-demo.com, misma clave.</p></div>
+  <div class="aic-card" style="padding:16px;margin-top:12px;display:flex;gap:10px;flex-wrap:wrap"><button onclick="AUD.demoCrear()" ${Z.dbusy?'disabled':''} style="background:#2563eb;color:#fff;padding:11px 16px;border-radius:10px;font-weight:800;border:0">🔄 Restablecer demo (vuelve a dejarla como nueva)</button><button onclick="AUD.demoBorrar()" ${Z.dbusy?'disabled':''} style="background:#dc2626;color:#fff;padding:11px 16px;border-radius:10px;font-weight:800;border:0">🗑 Borrar todos los datos del colegio de prueba</button></div>`}
+function view(){return tabs()+(Z.sub==='panel'?vPanel():Z.sub==='colegios'?vColegios():Z.sub==='cuentas'?vCuentas():Z.sub==='revision'?vRevision():Z.sub==='errores'?vErrores():Z.sub==='informe'?vInforme():Z.sub==='susc'?(window.SUBA?SUBA.view():''):Z.sub==='demo'?vDemo():Z.sub==='icfes'?vIcfes():Z.sub==='informecol'?vInfCol():vSalud())}
+const api={
+  async demoCrear(){const ya=Z.demo&&Z.demo.existe;if(ya&&!confirm('Esto borra lo que haya hecho en el colegio demo y lo deja como nuevo. ¿Seguir?'))return;Z.dbusy=true;render();
+    const r=await sb.rpc('demo_crear');Z.dbusy=false;if(r.error){render();return err(r.error)}Z.demo=r.data;toast('✅','Colegio demo listo','I.E AULA360');render()},
+  async demoBorrar(){const t=prompt('Se borra TODO el colegio de prueba (cuentas, cursos, horario, resultados y permisos). Para confirmar escribe BORRAR');if((t||'').trim().toUpperCase()!=='BORRAR')return;Z.dbusy=true;render();
+    const r=await sb.rpc('demo_borrar');Z.dbusy=false;if(r.error){render();return err(r.error)}toast('🗑','Colegio de prueba borrado','');Z.demo=null;await cargar();render()},
+anioLeer,anioGuardar,anioBorrar,anioPlantilla,mDep,mMun,mCol,mSet,mGuardar,cargarIncluidos,cargarExcel,cargarZonas,load,view,revisar,
   filtro(v){Z.filtro=v;render()},
   async estado(id,est){const rsp=(document.getElementById('rsp_'+id)||{}).value||null;const r=await sb.from('soporte_reportes').update({estado:est,respuesta:rsp,updated_at:new Date().toISOString()}).eq('id',id);if(r.error)return err(r.error);toast('✅','Reporte actualizado','');await cargar();render()},
   async entrarRep(id,nom,rol){const m={Docente:'prof',Rector:'rector',Coordinador:'coordinador'};await loadScript('vercomo.js?v=6');return VC.entrar(id,nom,m[rol]||'prof','aud')},

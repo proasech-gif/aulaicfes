@@ -23,6 +23,7 @@ async function load(){
   window.PERM_FMT=Z.fmt;window.PERM_FUENTE=Z.fuente;if(!isDir()){try{const dfr=await sb.from('docente_formatos').select('*').eq('docente_id',M.id);Z.df=dfr.data||[]}catch(x){Z.df=[]}window.PERM_DF=Z.df;const cu=await sb.from('courses').select('id,grade,name').eq('teacher_id',M.id).order('grade').order('name');Z.cursos=cu.data||[];window.PERM_CURSOS=Z.cursos;if(!Z.cur&&Z.cursos.length)Z.cur=Z.cursos[0].id}
   // nombres de los solicitantes (para rector/coordinador)
   if(isDir()){const c=await sb.from('clase_formato').select('*').eq('colegio_id',M.colegio_id||0).maybeSingle();Z.cf=c.data||null;if(Z.cf&&!Z.cfSecs)Z.cfSecs=(Z.cf.secciones||[]).join('\n')}
+  try{const h=await sb.from('permiso_habilitaciones').select('*').is('usado_at',null).is('revocado_at',null).gt('vence_at',new Date().toISOString()).order('created_at',{ascending:false});Z.hab=h.data||[]}catch(x){Z.hab=[]}
   Z.ult=null;
 }
 /* ---------- Reglas del permiso: fechas + actividades por clase (todo se valida también en el servidor) ---------- */
@@ -47,10 +48,12 @@ function filas(){const out=[];dias().forEach(fe=>{clasesDe(fe).forEach(r=>out.pu
 const A_=r=>Z.act[r.key]||{};
 const t_=s=>String(s||'').trim();
 function rowOk(r){const a=A_(r);return!!(t_(r.grupo)&&t_(r.area)&&t_(r.asig)&&(t_(a.txt).length>=10||a.file)&&t_(a.ins).length>=15&&t_(a.eva).length>=15)}
+const habMia=()=>isDir()?null:(Z.hab||[]).find(h=>h.docente_id===M.id)||null;
+const minDesde=()=>{const h=habMia();return h?mas(hoyCO(),-h.dias_atras):hoyCO()};
 function gate(){const f=Z.f,falta=[],hoy=hoyCO();
   if(!f.dest)falta.push('Elige a quién se lo envías');if(!f.motivo)falta.push('Elige el motivo');
   if(!f.desde)falta.push('Elige en el calendario la fecha de inicio');if(!f.hasta)falta.push('Elige en el calendario la fecha de fin');
-  if(f.desde&&f.desde<hoy)falta.push('La fecha de inicio no puede ser anterior a hoy');
+  if(f.desde&&f.desde<minDesde())falta.push(habMia()?'La fecha de inicio es más antigua de lo que el rector te habilitó':'La fecha de inicio no puede ser anterior a hoy');
   if(f.desde&&f.hasta&&f.hasta<f.desde)falta.push('La fecha de fin no puede ser antes que la de inicio');
   if(f.desde&&f.hasta&&f.hasta>=f.desde){if((new Date(f.hasta)-new Date(f.desde))/864e5>60)falta.push('Un permiso no puede pasar de 60 días');
     const ds=dias(),rows=filas();
@@ -76,14 +79,14 @@ function actividadesHtml(){const ds=dias();
   return(Z.hz.ok?'':'<div style="background:#eff6ff;border-radius:10px;padding:10px;font-size:12.5px;color:#1e40af;margin-bottom:8px">ℹ️ El horario de tu colegio aún no está publicado en la plataforma. Agrega tú las clases de cada día (grado, área y asignatura).</div>')
   +ds.map(fe=>{const rs=rows.filter(r=>r.fecha===fe),aut=clasesDe(fe);
     return`<div style="border:1px solid #e2e8f0;border-radius:12px;padding:10px;margin-bottom:10px"><b style="font-size:14px">${DIASN[wd(fe)]} ${fd(fe)}</b>${Z.hz.ok&&!aut.length?' <small style="color:#047857">Según tu horario no tienes clases este día.</small>':''}${rs.map(rowHtml).join('')}<div style="margin-top:8px"><button class="aic-link" onclick="PERM.addMan('${fe}')">+ Agregar ${Z.hz.ok?'otra clase':'una clase'} de este día</button></div></div>`}).join('')}
-function anuncio(){return`<div style="background:#fff7ed;border:2px solid #fb923c;border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.45">📢 <b>Para diligenciar tu permiso debes subir o generar las actividades para los días que vas a faltar, teniendo en cuenta las áreas y los grados.</b><div style="font-size:13px;color:#7c2d12;margin-top:6px">Cada actividad lleva sus <b>instrucciones</b> y una <b>evaluación</b>. Mientras falte algo, el permiso no se puede guardar, descargar, imprimir ni enviar.</div></div>`}
+function anuncio(){const h=habMia();return(h?`<div style="background:#ecfeff;border:2px solid #22d3ee;border-radius:14px;padding:12px 16px;font-size:14px;margin-bottom:10px">🔓 <b>El rector te habilitó un permiso con fechas anteriores</b> (hasta ${h.dias_atras} día(s) atrás). Sirve para un solo permiso y vence el ${new Date(h.vence_at).toLocaleDateString('es-CO',{day:'numeric',month:'long'})}.${h.nota?` <i>Nota: ${e(h.nota)}</i>`:''}</div>`:'')+`<div style="background:#fff7ed;border:2px solid #fb923c;border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.45">📢 <b>Para diligenciar tu permiso debes subir o generar las actividades para los días que vas a faltar, teniendo en cuenta las áreas y los grados.</b><div style="font-size:13px;color:#7c2d12;margin-top:6px">Cada actividad lleva sus <b>instrucciones</b> y una <b>evaluación</b>. Mientras falte algo, el permiso no se puede guardar, descargar, imprimir ni enviar.</div></div>`}
 function vForm(){const f=Z.f,hoy=hoyCO(),dests=Z.dir.filter(p=>p.role==='rector'||p.role==='coordinador'),g=gate();
   return`<div class="aic-card" style="padding:16px"><h3 style="font-weight:800;font-size:17px">✍️ Paso 1 · Datos del permiso</h3><p style="font-size:13px;color:#64748b;margin:4px 0 10px">Las fechas se escogen en el calendario (no se escriben). Tu nombre, tu documento y el colegio ya van puestos.</p>
    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
    <label style="font-size:13px">Enviar a<select ${inp} onchange="PERM.setCampo('dest',this.value)"><option value="">Elige…</option>${dests.map(p=>`<option value="${p.id}" ${f.dest===p.id?'selected':''}>${e(p.full_name)} · ${p.role==='rector'?'Rector':'Coordinador'}</option>`).join('')}</select></label>
    <label style="font-size:13px">Motivo<select ${inp} onchange="PERM.setCampo('motivo',this.value)"><option value="">Elige…</option>${MOTIVOS.map(m=>`<option ${f.motivo===m?'selected':''}>${m}</option>`).join('')}</select></label>
-   <label style="font-size:13px">Desde (elige en el calendario)${dateIn('desde',f.desde,hoy,'')}</label>
-   <label style="font-size:13px">Hasta (elige en el calendario)${dateIn('hasta',f.hasta,f.desde||hoy,f.desde?mas(f.desde,60):'')}</label>
+   <label style="font-size:13px">Desde (elige en el calendario)${dateIn('desde',f.desde,minDesde(),'')}</label>
+   <label style="font-size:13px">Hasta (elige en el calendario)${dateIn('hasta',f.hasta,f.desde||minDesde(),f.desde?mas(f.desde,60):'')}</label>
    <label style="font-size:13px">Hora de salida (opcional)<input type="time" ${inp} value="${f.hd}" onchange="PERM.f.hd=this.value"></label>
    <label style="font-size:13px">Hora de regreso (opcional)<input type="time" ${inp} value="${f.hh}" onchange="PERM.f.hh=this.value"></label></div>
    <label style="font-size:13px;display:block;margin-top:8px">Descripción (opcional)<textarea rows="2" ${inp} oninput="PERM.f.detalle=this.value">${e(f.detalle)}</textarea></label>
@@ -163,6 +166,17 @@ function vDoc(){
   <div class="aic-card" style="padding:16px"><h3 style="font-weight:800;font-size:17px">Mis solicitudes</h3><div class="aic-table-wrap" style="margin-top:8px"><table><thead><tr><th>FECHA</th><th>MOTIVO</th><th>DÍAS</th><th>PARA</th><th>ESTADO</th><th></th></tr></thead><tbody>${mis||'<tr><td colspan="6">Todavía no has pedido permisos.</td></tr>'}</tbody></table></div></div></div>`;
 }
 /* ---------- Vista rector / coordinador ---------- */
+function habCard(){
+  const profs=(Z.dir||[]).filter(p=>p.role==='prof'),act=Z.hab||[],ya=new Set(act.map(h=>h.docente_id));
+  const lista=act.map(h=>`<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:13px">🔓 <b>${e(nom(h.docente_id))}</b> · hasta ${h.dias_atras} día(s) atrás · vence ${new Date(h.vence_at).toLocaleDateString('es-CO',{day:'numeric',month:'short'})}${h.nota?' · '+e(h.nota):''}${M.role==='rector'?` <button class="aic-link" style="color:#dc2626" onclick="PERM.revocarHab('${h.id}')">Quitar permiso</button>`:''}</div>`).join('');
+  return`<div class="aic-card" style="padding:16px"><h3 style="font-weight:800;font-size:17px">🔓 Permisos con fechas anteriores</h3>
+  <p style="font-size:13px;color:#64748b;margin:4px 0 10px">Por defecto los docentes <b>no pueden</b> pedir un permiso con fecha que ya pasó. ${M.role==='rector'?'Solo tú, como rector, puedes habilitarle a un docente <b>un</b> permiso con fechas anteriores. Vale por 7 días y se usa una sola vez.':'Solo el rector puede habilitar esto.'}</p>
+  ${M.role==='rector'?`<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end">
+   <label style="font-size:12px;flex:2;min-width:200px">Docente<select id="hab-doc" style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px"><option value="">Elige al docente…</option>${profs.filter(p=>!ya.has(p.id)).map(p=>`<option value="${p.id}">${e(p.full_name||nom(p.id))}</option>`).join('')}</select></label>
+   <label style="font-size:12px;width:130px">Hasta cuántos días atrás<input id="hab-dias" type="number" min="1" max="30" value="3" style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px"></label>
+   <label style="font-size:12px;flex:2;min-width:200px">Nota (opcional)<input id="hab-nota" maxlength="200" placeholder="Ej: cita médica de urgencia" style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px"></label>
+   <button class="aic-btn" onclick="PERM.habilitar()" style="padding:10px 14px;border-radius:10px;background:#2563eb;color:#fff;font-weight:800;border:0">Habilitar</button></div>`:''}
+  ${lista?`<div style="margin-top:10px"><b style="font-size:13px">Habilitaciones activas</b>${lista}</div>`:''}</div>`}
 function vDir(){
   const celda=(persona,clase)=>{const x=fmtOf(persona,clase);return`<div style="border:1px solid #e2e8f0;border-radius:12px;padding:10px;flex:1;min-width:230px"><b>${clase==='solicitud'?'Formato de solicitud':'Formato de recibido'}</b> <small style="color:#64748b">(${persona==='docente'?'docentes':'administrativos'})</small>
    <div style="font-size:12px;margin:6px 0">${x?`📄 ${e(x.nombre)} <button class="aic-link" onclick="PERM.bajarFmt('${clase}','${persona}')">⬇</button> <button class="aic-link" onclick="PERM.quitarFmt('${clase}','${persona}')">🗑</button>`:'Sin archivo propio: se usa el de la plataforma (ya listo).'}</div>
@@ -177,10 +191,15 @@ function vDir(){
   return`<div style="display:grid;gap:14px">
   <div class="aic-card" style="padding:14px;font-size:13px;color:#475569">ℹ️ Los formatos de la plataforma ya vienen listos (membrete, datos del colegio y lineamientos del MEN). Los docentes escogen entre ese formato y el de la institución. Las planillas y listas las sube cada docente.</div>
   <div class="aic-card" style="padding:16px"><h3 style="font-weight:800;font-size:17px">🏫 Formatos de permisos de la institución</h3>${M.role==='coordinador'?`<p style="font-size:13px;color:#64748b;margin:4px 0 10px">Sube aquí el formato de solicitud y el de recibido de tu institución (PDF o Word). Los docentes podrán escoger entre el tuyo y el de la plataforma.</p><div style="display:flex;flex-wrap:wrap;gap:12px">${celda('docente','solicitud')}${celda('docente','recibido')}</div>`:`<p style="font-size:13px;color:#64748b;margin:4px 0 10px">Estos formatos los sube el coordinador.</p><div style="font-size:13px">${['solicitud','recibido'].map(c=>{const x=fmtOf('docente',c);return`<div>• ${c==='solicitud'?'Solicitud':'Recibido'}: ${x?'📄 '+e(x.nombre):'sin archivo (se usa el de la plataforma)'}</div>`}).join('')}</div>`}</div>
+  ${habCard()}
   <div class="aic-card" style="padding:16px"><h3 style="font-weight:800;font-size:17px">🗓 Permisos pendientes (${pend.length})</h3>${pend.map(fila).join('')||'<p style="font-size:13px;color:#64748b">No hay permisos por responder.</p>'}</div>
   <div class="aic-card" style="padding:16px"><h3 style="font-weight:800;font-size:17px">Permisos respondidos</h3>${resp.map(fila).join('')||'<p style="font-size:13px;color:#64748b">Aún no hay respuestas.</p>'}</div></div>`;
 }
 const api={
+  async habilitar(){const d=(document.getElementById('hab-doc')||{}).value,n=+((document.getElementById('hab-dias')||{}).value),nt=(document.getElementById('hab-nota')||{}).value||'';
+    if(!d)return toast('⚠️','Elige al docente','');if(!(n>=1&&n<=30))return toast('⚠️','Días no válidos','Escribe un número entre 1 y 30.');
+    const r=await sb.rpc('permiso_habilitar',{p_docente:d,p_dias:n,p_nota:nt});if(r.error)return err(r.error);toast('✅','Habilitado','Al docente le llegó un aviso.');await load();R()},
+  async revocarHab(id){if(!confirm('¿Quitar esta habilitación?'))return;const r=await sb.rpc('permiso_revocar_habilitacion',{p_id:id});if(r.error)return err(r.error);toast('✅','Habilitación quitada','');await load();R()},
   load,view:()=>isDir()?vDir():vDoc(),f:Z.f,
   enviar(){return this.guardar()},
   setCur(v){Z.cur=v},
@@ -202,7 +221,7 @@ const api={
   imprimirForm(){toast('🔒','Primero guarda tu permiso','Se habilita cuando completas las actividades.')},
   imprimirId(id,clase){const p=Z.perm.find(x=>x.id===id);if(!p)return;if(clase==='recibido'&&(p.estado==='borrador'||p.estado==='pendiente'))return toast('🔒','Aún no hay respuesta','El recibido se habilita cuando el rector o coordinador responde.');doPrint(clase==='solicitud'?htmlSolicitud(p,'docente'):htmlRecibido(p,'docente'),{hoja:true,tipo:'PER'})},
   setCampo(k,v){Z.f[k]=v;this.refGate()},
-  setFecha(k,v){if(v&&k==='desde'&&v<hoyCO()){toast('⚠️','Esa fecha ya pasó','Elige hoy o un día después.');R();return}
+  setFecha(k,v){if(v&&k==='desde'&&v<minDesde()){toast('⚠️','Esa fecha ya pasó',habMia()?'El rector te habilitó solo hasta '+habMia().dias_atras+' día(s) atrás.':'Elige hoy o un día después. Si necesitas fechas anteriores, pídele al rector que te habilite.');R();return}
     Z.f[k]=v;if(k==='desde'&&Z.f.hasta&&Z.f.hasta<v)Z.f.hasta='';R()},
   act(k,c,v){Z.act[k]=Z.act[k]||{};Z.act[k][c]=v;this.refGate()},
   addMan(fe){Z.man.push({id:Z.mid++,fecha:fe,grupo:'',area:M.area||'',asig:''});R()},
