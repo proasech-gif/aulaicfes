@@ -6,7 +6,7 @@ const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 const isEst=()=>!(M&&(M.role==='prof'||M.role==='rector'||M.role==='coordinador'));
 const isDoc=()=>M&&M.role==='prof';
 const TIPOS=['pdf','doc','docx','xls','xlsx','ppt','pptx','jpg','png','zip'];
-let Z={ed:'taller',es:'taller',lista:[],f:null,det:null,arch:{},ents:{},desc:{},mis:{}};
+let Z={ia:{},iares:{},ocu:{},ed:'taller',es:'taller',lista:[],f:null,det:null,arch:{},ents:{},desc:{},mis:{}};
 const fF=d=>d?new Date(d).toLocaleString('es-CO',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'Sin fecha';
 const mb=n=>n==null?'':(n/1048576).toFixed(1)+' MB';
 const nuevo=()=>({cat:'taller',titulo:'',descripcion:'',tipo:'trabajo',fecha:'',maxd:'',maxe:1,maxmb:10,tipos:['pdf','doc','docx','jpg','png'],tarde:false,cursos:[],files:[]});
@@ -51,6 +51,8 @@ async function verEntregas(id){
   Z.det=id;R();
   const r=await sb.from('virtual_entregas').select('id,nombre,size,comentario,nota,retroalimentacion,created_at,path,user_id,profiles(full_name)').eq('trabajo_id',id).eq('estado','enviada').order('created_at',{ascending:false});
   Z.ents[id]=r.data||[];
+  const ia=await sb.from('virtual_ia').select('entrega_id,resultado,estado').eq('trabajo_id',id);
+  (ia.data||[]).forEach(x=>{Z.iares[x.entrega_id]={r:x.resultado,estado:x.estado}});
   const d=await sb.from('virtual_descargas').select('user_id').eq('trabajo_id',id);
   Z.ents[id+'_d']=(d.data||[]).length;R();
 }
@@ -85,7 +87,7 @@ function docView(){
 }
 function entHtml(t){
   const rows=Z.ents[t.id];if(!rows)return'<p style="font-size:13px">Cargando…</p>';
-  return`<div style="margin-top:10px;font-size:12px;color:#64748b">${rows.length} entrega(s) recibida(s) · ${Z.ents[t.id+'_d']||0} descarga(s) registradas</div><div class="aic-table-wrap"><table><thead><tr><th>ESTUDIANTE</th><th>ARCHIVO</th><th>FECHA</th><th>NOTA (0-5)</th><th>COMENTARIO</th><th></th></tr></thead><tbody>${rows.map(x=>`<tr><td>${e(x.profiles?.full_name||'')}</td><td><a href="#" class="aic-link" onclick="VIRT.verEnt('${x.path}');return false">${e(x.nombre)}</a> <small>${mb(x.size)}</small></td><td>${fF(x.created_at)}${t.fecha_limite&&new Date(x.created_at)>new Date(t.fecha_limite)?' <span style="color:#b91c1c">(tarde)</span>':''}</td><td><input id="n_${x.id}" type="number" step="0.1" min="0" max="5" value="${x.nota??''}" style="width:70px;border:1px solid #cbd5e1;border-radius:6px;padding:4px"></td><td><input id="r_${x.id}" value="${e(x.retroalimentacion||'')}" placeholder="Retroalimentación" style="width:100%;min-width:140px;border:1px solid #cbd5e1;border-radius:6px;padding:4px"></td><td><button class="aic-link" onclick="VIRT.nota('${x.id}','${t.id}')">💾</button></td></tr>`).join('')||'<tr><td colspan="6">Todavía no hay entregas.</td></tr>'}</tbody></table></div>`;
+  return`${iaPanel(t,rows)}<div style="margin-top:10px;font-size:12px;color:#64748b">${rows.length} entrega(s) recibida(s) · ${Z.ents[t.id+'_d']||0} descarga(s) registradas</div><div class="aic-table-wrap"><table><thead><tr><th>ESTUDIANTE</th><th>ARCHIVO</th><th>FECHA</th><th>NOTA (0-5)</th><th>COMENTARIO</th><th></th></tr></thead><tbody>${rows.map(x=>`<tr><td>${e(x.profiles?.full_name||'')}</td><td><a href="#" class="aic-link" onclick="VIRT.verEnt('${x.path}');return false">${e(x.nombre)}</a> <small>${mb(x.size)}</small></td><td>${fF(x.created_at)}${t.fecha_limite&&new Date(x.created_at)>new Date(t.fecha_limite)?' <span style="color:#b91c1c">(tarde)</span>':''}</td><td><input id="n_${x.id}" type="number" step="0.1" min="0" max="5" value="${x.nota??''}" style="width:70px;border:1px solid #cbd5e1;border-radius:6px;padding:4px"></td><td><input id="r_${x.id}" value="${e(x.retroalimentacion||'')}" placeholder="Retroalimentación" style="width:100%;min-width:140px;border:1px solid #cbd5e1;border-radius:6px;padding:4px"></td><td style="white-space:nowrap"><button class="aic-link" onclick="VIRT.nota('${x.id}','${t.id}')">💾</button> <button class="aic-link" title="Calificar con IA" ${Z.ocu[x.id]?'disabled':''} onclick="VIRT.iaCalif('${x.id}','${t.id}')">${Z.ocu[x.id]?'⏳':'🤖'}</button></td></tr>${iaFila(x,t)}`).join('')||'<tr><td colspan="6">Todavía no hay entregas.</td></tr>'}</tbody></table></div>`;
 }
 /* ---------- estudiante ---------- */
 function estView(){
@@ -104,7 +106,112 @@ function estView(){
   <div class="aic-card" style="padding:14px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:16px">⬇ Descargar</b>${selC('ed',Z.ed)}</div>${ds}</div>
   <div class="aic-card" style="padding:14px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:16px">⬆ Subir</b>${selC('es',Z.es)}</div>${sb2}</div></div>`;
 }
+
+/* ---------- calificar con IA (trabajos escritos a mano) ---------- */
+const RUB0=[{nombre:'Procedimiento',max:3,desc:'Pasos ordenados y correctos; se da crédito parcial por los pasos bien hechos'},{nombre:'Resultado',max:1.5,desc:'Respuesta final correcta y con unidades'},{nombre:'Claridad y orden',max:0.5,desc:'Letra legible, trabajo ordenado'}];
+const cfgDe=t=>t.calif_cfg||{criterios:RUB0,solucion:''};
+const sumaNota=r=>{const m=r.criterios.reduce((a,c)=>a+(+c.max||0),0)||1,p=r.criterios.reduce((a,c)=>a+(+c.puntaje||0),0);return Math.round(p/m*50)/10};
+function iaPanel(t,rows){
+  const c=cfgDe(t),ab=Z.ia[t.id],rev=rows.filter(x=>Z.iares[x.id]&&Z.iares[x.id].estado==='por_revisar').length;
+  const tem=refTemas(rows);
+  return`<div style="margin-top:10px;border:1.5px solid #c7d2fe;background:#eef2ff;border-radius:12px;padding:12px">
+   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>🤖 Calificación con IA de trabajos escritos a mano</b>
+    <button class="aic-link" onclick="VIRT.iaAbrir('${t.id}')">${ab?'Cerrar criterios':'Definir criterios'}</button>
+    <button class="aic-link" onclick="VIRT.iaTodos('${t.id}')" ${rows.length?'':'disabled'}>Calificar todos los pendientes</button>
+    ${rev?`<span style="font-size:12px;color:#b45309">${rev} por revisar</span>`:''}</div>
+   <div style="font-size:12px;color:#475569;margin-top:4px">La IA lee fotos (jpg, png) o PDF, califica por criterio con crédito parcial y propone nota y retroalimentación. <b>Nada se guarda como nota hasta que tú aprobes.</b></div>
+   ${ab?`<div style="margin-top:8px;display:grid;gap:6px">
+     <label style="font-size:12px;font-weight:700">Criterios (una línea por criterio: Nombre | máximo | qué se evalúa)</label>
+     <textarea id="ia_rub_${t.id}" rows="4" ${inp}>${e(c.criterios.map(r=>`${r.nombre} | ${r.max} | ${r.desc||''}`).join('\n'))}</textarea>
+     <label style="font-size:12px;font-weight:700">Respuestas correctas o solución esperada (opcional, mejora mucho la calificación)</label>
+     <textarea id="ia_sol_${t.id}" rows="3" ${inp} placeholder="Ej.: 1) a = 2 m/s²  2) x = 300 m …">${e(c.solucion||'')}</textarea>
+     <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="ia_gr_${t.id}" placeholder="Grado (ej. 10°)" value="${e(c.grado||'')}" style="border:1px solid #cbd5e1;border-radius:8px;padding:6px;width:120px"><input id="ia_as_${t.id}" placeholder="Asignatura" value="${e(c.asignatura||'')}" style="border:1px solid #cbd5e1;border-radius:8px;padding:6px;width:180px"><button class="aic-link" onclick="VIRT.iaGuardarCfg('${t.id}')">💾 Guardar criterios</button></div></div>`:''}
+   ${tem.length?`<div style="margin-top:10px;background:#fff;border-radius:10px;padding:10px"><b style="font-size:13px">📊 Qué reforzar en este grupo</b>
+     <ul style="margin:6px 0 6px 18px;font-size:13px">${tem.map(x=>`<li>${e(x[0])} <small style="color:#64748b">(${x[1]} estudiante${x[1]>1?'s':''})</small></li>`).join('')}</ul>
+     <button class="aic-link" onclick="VIRT.iaRefuerzo('${t.id}')" ${Z.ocu['ref_'+t.id]?'disabled':''}>${Z.ocu['ref_'+t.id]?'⏳ Creando…':'📝 Crear ejercicios de refuerzo'}</button></div>`:''}</div>`;
+}
+function refTemas(rows){
+  const m={};rows.forEach(x=>{const o=Z.iares[x.id];if(!o)return;(o.r.temas_reforzar||[]).forEach(t=>{const k=String(t).trim();if(k)m[k]=(m[k]||0)+1})});
+  return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,8);
+}
+function iaFila(x,t){
+  const o=Z.iares[x.id];if(!o)return'';const r=o.r,ok=o.estado==='aprobada',n=sumaNota(r);
+  return`<tr><td colspan="6" style="background:${ok?'#f0fdf4':'#fffbeb'};padding:10px">
+   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>🤖 Propuesta de la IA: ${n} / 5</b>
+    ${ok?'<span style="color:#15803d;font-size:12px;font-weight:700">✔ Aprobada por el docente</span>':''}
+    ${(r.requiere_revision||!r.legible)?`<span style="background:#fde68a;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700">Requiere revisión${r.motivo_revision?': '+e(r.motivo_revision):''}</span>`:''}
+    ${ok?'':`<button class="aic-link" style="font-weight:800" onclick="VIRT.iaAprobar('${x.id}','${t.id}')">✅ Aprobar</button><button class="aic-link" onclick="VIRT.iaEditar('${x.id}')">✏️ Editar</button>`}
+    <button class="aic-link" onclick="VIRT.iaOcultar('${x.id}')">${Z.ia['v_'+x.id]===false?'Ver detalle':'Ocultar detalle'}</button></div>
+   ${Z.ia['v_'+x.id]===false?'':`<div style="font-size:12.5px;margin-top:6px;display:grid;gap:4px">
+    ${r.criterios.map(c=>`<div>• <b>${e(c.nombre)}</b>: ${c.puntaje} / ${c.max} — ${e(c.comentario)}</div>`).join('')}
+    ${(r.pasos||[]).length?`<div style="margin-top:4px"><b>Paso a paso:</b> ${r.pasos.map(p=>`<div style="margin-left:10px">${p.correcto?'✅':'❌'} ${e(p.paso)}${p.nota?` <small style="color:#64748b">(${e(p.nota)})</small>`:''}</div>`).join('')}</div>`:''}
+    ${(r.temas_reforzar||[]).length?`<div><b>Reforzar:</b> ${r.temas_reforzar.map(e).join(' · ')}</div>`:''}
+    <div style="color:#475569">💬 ${e(r.retroalimentacion||'')}</div></div>`}</td></tr>`;
+}
+async function iaGuardarRes(id,tid,r,estado){
+  const x=await sb.from('virtual_ia').upsert({entrega_id:id,trabajo_id:tid,resultado:r,estado,updated_at:new Date().toISOString()});
+  if(x.error){err(x.error);return false}Z.iares[id]={r,estado};return true;
+}
+async function iaUna(id,tid){
+  Z.ocu[id]=true;R();
+  try{
+    const r=await sb.functions.invoke('calificar-ia',{body:{entrega_id:id}});let d=r.data;
+    if(r.error&&!d){try{d=await r.error.context.json()}catch(_){}}
+    if(!d||d.error||d.sin_clave){toast('⚠️','No se pudo calificar',d&&d.sin_clave?'La IA aún no está activada en la plataforma.':(d&&d.error)||(r.error&&r.error.message)||'Intenta de nuevo');return false}
+    return await iaGuardarRes(id,tid,d,'por_revisar');
+  }finally{Z.ocu[id]=false;R()}
+}
+async function iaAprobar(id,tid){
+  const o=Z.iares[id];if(!o)return;const r=o.r,n=sumaNota(r);
+  const u=await sb.from('virtual_entregas').update({nota:n,retroalimentacion:(r.retroalimentacion||'').slice(0,1500)||null}).eq('id',id);
+  if(u.error)return err(u.error);
+  await iaGuardarRes(id,tid,r,'aprobada');
+  const f=(Z.ents[tid]||[]).find(z=>z.id===id);if(f){f.nota=n;f.retroalimentacion=r.retroalimentacion}
+  toast('✅','Nota aprobada y guardada',n+' / 5');R();
+}
+function iaEditar(id){
+  const o=Z.iares[id];if(!o)return;const n=document.getElementById('n_'+id),rt=document.getElementById('r_'+id);
+  if(n)n.value=sumaNota(o.r);if(rt)rt.value=o.r.retroalimentacion||'';
+  if(n)n.focus();toast('✏️','Ajusta la nota y el comentario','Luego pulsa 💾 para guardar');
+}
+async function iaTodos(tid){
+  const t=Z.lista.find(x=>x.id===tid);if(!t)return;
+  if(!t.calif_cfg){toast('ℹ️','Primero guarda los criterios','Pulsa «Definir criterios» y luego «Guardar criterios»');return}
+  const pend=(Z.ents[tid]||[]).filter(x=>!Z.iares[x.id]&&x.nota==null);
+  if(!pend.length){toast('ℹ️','No hay entregas pendientes','');return}
+  if(!confirm('La IA calificará '+pend.length+' entrega(s) sin nota. Tú revisas y apruebas cada una. ¿Continuar?'))return;
+  let ok=0;for(const x of pend){if(await iaUna(x.id,tid))ok++;else break}
+  toast('🤖','Listo',ok+' de '+pend.length+' calificadas. Revisa y aprueba.');
+}
+async function iaCalif(id,tid){
+  const t=Z.lista.find(x=>x.id===tid);
+  if(!t||!t.calif_cfg){toast('ℹ️','Primero guarda los criterios','Pulsa «Definir criterios» y luego «Guardar criterios»');Z.ia[tid]=true;return R()}
+  if(await iaUna(id,tid))toast('🤖','Propuesta lista','Revísala y pulsa Aprobar');
+}
+async function iaGuardarCfg(tid){
+  const v=k=>(document.getElementById(k+tid)||{}).value||'';
+  const cr=v('ia_rub_').split('\n').map(l=>l.split('|').map(z=>z.trim())).filter(a=>a[0]).slice(0,8).map(a=>({nombre:a[0].slice(0,100),max:Math.max(.5,Math.min(10,parseFloat(String(a[1]).replace(',','.'))||1)),desc:(a[2]||'').slice(0,300)}));
+  if(!cr.length){toast('⚠️','Escribe al menos un criterio','Formato: Nombre | máximo | qué se evalúa');return}
+  const cfg={criterios:cr,solucion:v('ia_sol_').slice(0,4000),grado:v('ia_gr_').slice(0,30),asignatura:v('ia_as_').slice(0,80)};
+  const r=await sb.from('virtual_trabajos').update({calif_cfg:cfg}).eq('id',tid);if(r.error)return err(r.error);
+  const t=Z.lista.find(x=>x.id===tid);if(t)t.calif_cfg=cfg;toast('✅','Criterios guardados','');Z.ia[tid]=false;R();
+}
+async function iaRefuerzo(tid){
+  const t=Z.lista.find(x=>x.id===tid),c=cfgDe(t),tem=refTemas(Z.ents[tid]||[]).map(x=>x[0]);if(!tem.length)return;
+  Z.ocu['ref_'+tid]=true;R();
+  try{
+    const r=await sb.functions.invoke('calificar-ia',{body:{modo:'refuerzo',temas:tem,grado:c.grado,asignatura:c.asignatura}});let d=r.data;
+    if(r.error&&!d){try{d=await r.error.context.json()}catch(_){}}
+    if(!d||d.error||d.sin_clave){toast('⚠️','No se pudo crear','Intenta de nuevo');return}
+    const h=`<div style="font-family:Arial;font-size:12pt;text-align:justify"><h2 style="margin:0 0 8px">${e(d.titulo||'Ejercicios de refuerzo')}</h2>${(d.ejercicios||[]).map((x,i)=>`<p><b>${i+1}. ${e(x.tema)}</b><br>${e(x.enunciado).replace(/\n/g,'<br>')}</p><p style="margin-left:14px;color:#334155"><i>Solución:</i> ${e(x.solucion).replace(/\n/g,'<br>')}</p>`).join('')}</div>`;
+    const o=document.getElementById('virt-m');if(o)o.remove();
+    const m=document.createElement('div');m.id='virt-m';m.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px';
+    m.innerHTML=`<div style="background:#fff;border-radius:14px;max-width:760px;width:100%;max-height:90vh;overflow:auto;padding:18px"><div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:8px"><button class="aic-link" onclick="var w=window.open('','_blank');w.document.write('<html><body>'+document.getElementById('virt-m-c').innerHTML+'</body></html>');w.document.close();w.print()">🖨 Imprimir</button><button class="aic-link" onclick="document.getElementById('virt-m').remove()">✕ Cerrar</button></div><div id="virt-m-c">${h}</div></div>`;
+    document.body.appendChild(m);
+  }finally{Z.ocu['ref_'+tid]=false;R()}
+}
 const api={
+  iaAbrir(tid){Z.ia[tid]=!Z.ia[tid];R()},iaGuardarCfg,iaCalif,iaTodos,iaAprobar,iaEditar,iaRefuerzo,iaOcultar(id){Z.ia['v_'+id]=Z.ia['v_'+id]===false?true:false;R()},
   cat(k,v){Z[k]=v;R()},
   load,view:()=>isEst()?estView():docView(),
   set(k,v){Z.f[k]=v;if(k==='tipo')R()},
