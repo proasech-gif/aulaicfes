@@ -81,7 +81,7 @@
     const subjectRows=Object.entries(s.subjects).sort((a,b)=>mean(b[1])-mean(a[1]));
     const recent=s.recent.slice(0,7);
     return `<div>
-      <section class="aic-hero"><div class="aic-hero-copy"><span class="aic-kicker">TU CENTRO DE ANÁLISIS</span><h2>¡Hola, ${esc(name)}! 👋</h2><p>Convierte los resultados de tus estudiantes en decisiones pedagógicas.</p><div class="aic-hero-actions"><button onclick="go(\'simp\')">＋ Crear simulacro</button><button class="ghost" onclick="go('cur')">Ver mis cursos <b>→</b></button></div></div><div class="aic-hero-art"><div class="aic-orbit orbit1"></div><div class="aic-orbit orbit2"></div><div class="aic-book">📘</div><div class="aic-cap">🎓</div></div></section>
+      
         <div class="aic-section-head"><div><h2>Indicadores generales</h2><p>Información calculada a partir de los intentos registrados</p></div><span class="aic-period">Todos los periodos disponibles</span></div>
         <section class="aic-kpis">
           <article class="aic-kpi"><div class="aic-kpi-icon blue">▤</div><div><small>Intentos registrados</small><strong>${fmt(s.all.length)}</strong><span>En tus cursos</span></div><div class="aic-kpi-mark">↗</div></article>

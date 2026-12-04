@@ -120,3 +120,26 @@ button:disabled,button[disabled]{opacity:.55;cursor:not-allowed;transform:none!i
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{.aic-sidebar,.aic-top,.aic-tabs{display:none!important}body{background:#fff!important}.aic-card,.aic-kpi{box-shadow:none!important}}
 .aic-login-art h1{display:none!important}
+
+/* ===== Barra lateral profesional (solo computador) ===== */
+@media(min-width:761px){
+.aic-sidebar{background:linear-gradient(180deg,#0a1b3f 0,#0c2250 100%)!important;border-right:1px solid rgba(255,255,255,.06);box-shadow:none!important;padding:18px 12px 0!important}
+.aic-sidebar .aic-brand{padding:4px 4px 16px!important;border-bottom:1px solid rgba(255,255,255,.08)!important;margin-bottom:6px}
+.aic-sidebar .aic-brand-full{border-radius:12px;background:#fff;padding:8px 12px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.aic-side-label{font-size:10px!important;font-weight:700!important;letter-spacing:1.6px!important;color:#6f8cc4!important;padding:18px 10px 6px!important;display:flex;align-items:center;gap:8px}
+.aic-side-label:after{content:"";flex:1;height:1px;background:rgba(255,255,255,.08)}
+.aic-sidebar nav{gap:1px!important}
+#app .aic-sidebar nav button.aic-nav{position:relative;padding:8px 10px!important;gap:11px!important;font-size:13px!important;font-weight:600!important;color:#c9d6ee!important;border-radius:10px!important;background:transparent!important;box-shadow:none!important}
+#app .aic-sidebar nav button.aic-nav:hover{background:rgba(255,255,255,.07)!important;color:#fff!important}
+.aic-nav .aic-ico{width:30px!important;height:30px!important;border-radius:9px!important;background:transparent!important;box-shadow:none!important;color:#9fb6e0}
+.aic-nav:hover .aic-ico{color:#fff;background:rgba(255,255,255,.08)!important}
+.aic-svg{width:18px;height:18px}
+#app .aic-sidebar nav button.aic-nav.active{background:rgba(59,130,246,.2)!important;color:#fff!important;box-shadow:inset 0 0 0 1px rgba(96,165,250,.28)!important}
+#app .aic-sidebar nav button.aic-nav.active:before{content:"";position:absolute;left:-12px;top:8px;bottom:8px;width:4px;border-radius:0 4px 4px 0;background:#60a5fa}
+.aic-nav.active::after{display:none!important}
+.aic-nav.active .aic-ico{background:#2f6fe4!important;color:#fff;box-shadow:0 4px 10px rgba(47,111,228,.45)!important}
+.aic-side-bottom{background:#091a3b!important;border-top:1px solid rgba(255,255,255,.08)!important;margin-left:-12px!important;margin-right:-12px!important;padding:12px 16px 14px!important}
+.aic-side-bottom:hover{background:#0c2250!important}
+.aic-sidebar{scrollbar-color:#2a4780 transparent}
+.aic-sidebar::-webkit-scrollbar-thumb{background:#2a4780}
+}
