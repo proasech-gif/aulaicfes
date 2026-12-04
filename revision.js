@@ -58,7 +58,7 @@ function lista(){
   if(!Z.rows.length)return'<p style="font-size:14px;color:#b45309;margin-top:14px">Este docente no tiene documentos de este tipo en esas fechas.</p>';
   let h='';
   if(Z.tab==='planeador')h=Z.rows.map((x,i)=>`<tr><td>${fF(x.fecha)}</td><td>${e(x.asignatura||'')}</td><td>${e(x.grado||'')} ${e(x.grupo||'')}</td><td>${x.estado==='borrador'?'📝 Borrador':x.estado==='revisado'?'✅ Revisado':'📤 Enviado'}</td><td>${acciones(i)}</td></tr>`).join('');
-  else if(Z.tab==='plan')h=Z.rows.map((x,i)=>`<tr><td>${x.anio}</td><td>${e(x.asignatura||'')}</td><td>${e(x.grado||'')}</td><td>${e(x.archivo_nombre||'sin archivo')}</td><td>${x.archivo_path?`<button onclick="REV.bajar(${i})" ${btn('#1e63e9')}>⬇ Descargar</button> `:''}<button onclick="REV.guardar(${i})" ${btn('#0f766e')}>💾 Guardar</button> <button onclick="REV.nota(${i})" ${btn('#7c3aed')}>📝 Nota</button></td></tr>`).join('');
+  else if(Z.tab==='plan')h=Z.rows.map((x,i)=>`<tr><td>${x.anio}</td><td>${e(x.asignatura||'')}</td><td>${e(x.grado||'')}</td><td>${e(x.archivo_nombre||'sin archivo')}</td><td>${planTiene(x)?`<button onclick="REV.ver(${i})" ${btn('#1e63e9')}>👁 Vista previa</button> <button onclick="REV.pdf(${i})" ${btn('#16a34a')}>🖨️ PDF</button> `:''}${x.archivo_path?`<button onclick="REV.bajar(${i})" ${btn('#475569')}>⬇ Archivo</button> `:''}<button onclick="REV.guardar(${i})" ${btn('#0f766e')}>💾 Guardar</button> <button onclick="REV.nota(${i})" ${btn('#7c3aed')}>📝 Nota</button></td></tr>`).join('');
   else h=Z.rows.map((x,i)=>`<tr><td>${fF(x.updated_at)}</td><td>${e(x.est_nombre)}</td><td>${e(x.grado||'')} ${e(x.grupo||'')}</td><td>${x.estado==='enviado'?'📤 Enviado':'📝 Borrador'}</td><td>${acciones(i)}</td></tr>`).join('');
   const th=Z.tab==='planeador'?'<th>FECHA</th><th>ASIGNATURA</th><th>GRADO</th><th>ESTADO</th>':Z.tab==='plan'?'<th>AÑO</th><th>ASIGNATURA</th><th>GRADO</th><th>ARCHIVO</th>':'<th>FECHA</th><th>ESTUDIANTE</th><th>GRUPO</th><th>ESTADO</th>';
   return`<div class="aic-table-wrap" style="margin-top:12px"><table style="min-width:640px"><thead><tr>${th}<th></th></tr></thead><tbody>${h}</tbody></table></div>`}
@@ -70,9 +70,18 @@ function view(){
   <p style="font-size:13px;color:#64748b;margin:4px 0 8px">Aquí solo se audita: elige una persona y la fecha, mira lo que ha hecho en cada sección (sin entrar a su entorno), guárdalos en tu entorno, descárgalos en PDF o déjale una nota.</p>
   ${quien()}${filtros()}${tabs()}${Z.tab==='guardados'?guardados():lista()}</div>`}
 function quien(){const b=(m,l)=>`<button onclick="REV.modo('${m}')" style="padding:9px 14px;border-radius:10px;font-weight:800;border:1.5px solid ${Z.modo===m?'#0f766e':'#cbd5e1'};background:${Z.modo===m?'#ccfbf1':'#fff'}">${l}</button>`;return`<div style="display:flex;gap:8px;margin:8px 0 12px">${b('per','👩‍🏫 Docentes y coordinadores')}${b('est','🎓 Estudiantes')}</div>`}
+
+/* plan de área: vista previa de la malla escrita por el docente */
+const planTiene=x=>!!(x.malla&&Array.isArray(x.malla.periodos)&&x.malla.periodos.some(p=>(p.filas||[]).length));
+function planHtml(x){
+  const ps=(x.malla&&x.malla.periodos)||[];
+  const th='border:1px solid #000;padding:5px 6px;background:#e8eefc;font-size:11pt;text-align:left',td='border:1px solid #000;padding:5px 6px;font-size:11pt;vertical-align:top';
+  return`<div style="font-family:Arial,sans-serif;font-size:12pt;text-align:justify"><h2 style="margin:0 0 4px;font-size:15pt">Plan de área · ${e(x.asignatura||'')} · ${e(x.grado||'')}</h2><p style="margin:0 0 10px;color:#475569">Año ${e(x.anio)} · ${e(nomDoc())}</p>
+  ${ps.map(p=>`<h3 style="margin:14px 0 6px;font-size:13pt">Periodo ${e(p.n)}</h3>${(p.filas||[]).length?`<table style="border-collapse:collapse;width:100%"><thead><tr><th style="${th}">Tema</th><th style="${th}">Estándar</th><th style="${th}">Indicador de desempeño</th><th style="${th}">Evaluación</th><th style="${th};width:60px">Semanas</th></tr></thead><tbody>${p.filas.map(f=>`<tr><td style="${td}">${e(f.tema)}</td><td style="${td}">${e(f.estandar)}</td><td style="${td}">${e(f.indicador)}</td><td style="${td}">${e(f.evaluacion)}</td><td style="${td}">${e(f.semanas)}</td></tr>`).join('')}</tbody></table>`:'<p style="color:#64748b">Sin filas en este periodo.</p>'}`).join('')}</div>`}
 /* ---------- documentos ---------- */
 async function htmlDe(x){
   if(AN[Z.tab])return actHtml(x);
+  if(Z.tab==='plan')return planHtml(x);
   if(Z.tab==='planeador'){if(!window.PLN)await loadScript('planeador.js?v=8');return PLN.htmlDe(x)}
   if(Z.tab==='observador'||Z.tab==='ficha'){if(!window.OBS)await loadScript('observador.js?v=3');await OBS.load(Z.tab==='ficha'?'fseg':'obsv');return OBS.docDe(x)}
   return ''}
@@ -84,7 +93,7 @@ async function ver(i){const x=Z.rows[i];if(!x)return;try{const h=await htmlDe(x)
 async function pdf(i){const x=Z.rows[i];if(!x)return;try{doPrint(await htmlDe(x),{tipo:COD[Z.tab]||'ASI',titulo:titulo(x).slice(0,150),hoja:Z.tab==='planeador',sinCodigo:true})}catch(x2){err(x2)}}
 async function guardar(i){const x=Z.rows[i];if(!x)return;
   try{const row={colegio_id:M.colegio_id,docente_id:Z.doc,docente_nombre:nomDoc(),tipo:Z.tab,titulo:titulo(x),fecha:fechaDe(x)};
-    if(Z.tab==='plan'){if(!x.archivo_path)return toast('⚠️','Sin archivo','Este plan no tiene archivo.');row.ref_path=x.archivo_path}else row.html=await htmlDe(x);
+    if(Z.tab==='plan'&&!planTiene(x)){if(!x.archivo_path)return toast('⚠️','Sin contenido','Este plan no tiene archivo ni temas escritos.');row.ref_path=x.archivo_path}else row.html=await htmlDe(x);
     const r=await sb.from('doc_guardados').insert(row);if(r.error)throw r.error;await cargaGu();toast('💾','Guardado en tu entorno','Lo encuentras en «Guardados en mi entorno».')}catch(x2){err(x2)}}
 async function bajar(i){const x=Z.rows[i];if(!x||!x.archivo_path)return;const u=await sb.storage.from('planes-area').createSignedUrl(x.archivo_path,120,{download:x.archivo_nombre||true});if(u.error)return err(u.error);window.open(u.data.signedUrl,'_blank')}
 function nota(i){const x=Z.rows[i];if(!x)return;
