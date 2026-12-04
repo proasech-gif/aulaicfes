@@ -530,6 +530,7 @@ async function sv(id,k,el){
     if(k==='tema'){const t=byId('dcp-tp-'+id);if(t)t.textContent=v||'Sin tema todavía'}
     if(k==='estado'){const b=byId('dcp-bd-'+id);if(b){b.className='dcp-badge dcp-b-'+v;b.textContent=estLabel(v)}}
     if(k==='estado'||k==='cumplimiento')updRes();
+    if((k==='estado'&&v==='dictada')||(k==='tema'&&it.estado==='dictada'))syncCob(it);
   }catch(e){say('No se guardó. Intenta de nuevo.',1);try{err(e)}catch(_){}}
 }
 async function auto(id,el){
@@ -573,6 +574,13 @@ async function copiar(){
   });
 }
 
+async function syncCob(it){
+  try{const g=parseInt(it.curso,10),t=String(it.tema||'').trim();if(isNaN(g)||!t||!it.asignatura)return;
+    const q=await sb.from('cobertura_temas').select('id,estado').eq('docente_id',M.id).eq('grado',g).eq('asignatura',it.asignatura).eq('tema',t.slice(0,300));
+    const ids=((q.data||[]).filter(x=>x.estado!=='visto')).map(x=>x.id);
+    if(ids.length){const u=await sb.from('cobertura_temas').update({estado:'visto',updated_at:new Date().toISOString()}).in('id',ids);if(!u.error)toast('✅','Cobertura al día','El tema «'+t+'» quedó marcado como visto.')}
+  }catch(_){}
+}
 function modalDoc(h){const o=document.getElementById('dcp-m');if(o)o.remove();const d=document.createElement('div');d.id='dcp-m';d.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px';
   d.innerHTML='<div style="background:#fff;border-radius:14px;max-width:1000px;width:100%;max-height:94vh;overflow:auto;padding:16px"><div style="text-align:right;margin-bottom:6px"><button onclick="document.getElementById(\'dcp-m\').remove()" style="background:#475569;color:#fff;padding:10px 14px;border-radius:10px;font-weight:800">Cerrar</button></div><div style="font-family:Arial,Helvetica,sans-serif;font-size:12pt;text-align:justify;color:#000">'+h+'</div></div>';document.body.appendChild(d)}
 const TD='style="border:1px solid #000;padding:5px 7px;vertical-align:top;text-align:justify"',TH='style="border:1px solid #000;padding:5px 7px;background:#dbeafe;text-align:left"';
