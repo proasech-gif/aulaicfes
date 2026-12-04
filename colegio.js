@@ -36,6 +36,17 @@ async function loadCol(){
     cnt(head('attempts'))
   ]);
   S.sum={dA,dP,cu,es,si,at};
+  try{const hd=t=>sb.from(t).select('id',{count:'exact',head:true});
+    const [pp,cd,ct,cv,pl,pa,pe,pd]=await Promise.all([
+      cnt(hd('permisos').eq('estado','pendiente')),
+      cnt(hd('planeaciones').eq('estado','dictada')),
+      cnt(hd('planeaciones')),
+      cnt(hd('cobertura_temas').eq('estado','visto')),
+      cnt(hd('cobertura_temas')),
+      cnt(hd('planes_area')),
+      cnt(hd('planeador_diario').neq('estado','borrador')),
+      cnt(hd('obs_registros'))]);
+    S.ind={pp,cd,ct,cv,pl,pa,pe,pd}}catch(_){S.ind=null}
   const sel='id,full_name,email,phone,role,teacher_status,area,asignaturas,grados,created_at';
   S.pend=ok(await sb.from('profiles').select(sel).in('role',['prof','coordinador']).eq('colegio_id',M.colegio_id).eq('teacher_status','pendiente').order('created_at'));
   S.staff=ok(await sb.from('profiles').select(sel).eq('role','coordinador').eq('colegio_id',M.colegio_id).order('full_name'));
@@ -88,6 +99,15 @@ function vCol(){
   return`<div class="space-y-4"><section class="aic-hero"><div class="aic-hero-copy"><span class="aic-kicker">${rector?'PANEL DEL RECTOR':'PANEL DE COORDINACIÓN'}</span><h2>${E(S.school?.nombre||M.school_name||'Mi colegio')}</h2><p>${rector?'Aprueba a los docentes y coordinadores de tu colegio y consulta todo lo que hacen.':'Consulta lo que hacen los docentes de tu colegio. La aprobación de cuentas la hace el rector.'}</p><div class="aic-hero-actions"><button onclick="go('ddoc')">Ver docentes →</button><button class="ghost" onclick="go('dhor')">Horarios</button></div></div><div class="aic-hero-art"><div class="aic-orbit orbit1"></div><div class="aic-orbit orbit2"></div><div class="aic-book">🏫</div></div></section>
   ${window.SUB?SUB.tarjeta():''}
   <div class="aic-section-head"><div><h2>Resumen del colegio</h2><p>${sch(S.school)}</p></div></div>
+  ${S.ind?card(`<div class="aic-card-head"><div><h3>📈 Indicadores del colegio</h3><p>Cómo van los docentes con sus documentos y su avance</p></div></div>
+   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px">
+   ${[['🗓️','Permisos por revisar',S.ind.pp,S.ind.pp?'Entra a Mensajes y permisos':'Todo al día'],
+      ['✅','Clases dictadas',S.ind.ct?Math.round(100*S.ind.cd/S.ind.ct)+'%':'—',S.ind.cd+' de '+S.ind.ct+' clases planeadas'],
+      ['📚','Cobertura curricular',S.ind.pl?Math.round(100*S.ind.cv/S.ind.pl)+'%':'—',S.ind.cv+' de '+S.ind.pl+' temas vistos'],
+      ['📘','Planes de área cargados',S.ind.pa,'Entre todos los docentes'],
+      ['📒','Planeadores enviados',S.ind.pe,'Día a día pedagógico'],
+      ['👁️','Registros del observador',S.ind.pd,'Observador y fichas']
+     ].map(x=>`<div style="border:1px solid #e2e8f0;border-radius:12px;padding:12px;background:#f8fafc"><div style="font-size:12px;color:#64748b;font-weight:700">${x[0]} ${x[1]}</div><div style="font-size:26px;font-weight:800;color:#102a5c">${x[2]}</div><div style="font-size:12px;color:#64748b">${x[3]}</div></div>`).join('')}</div>`):''}
   <div class="aic-kpis aic-kpis3">${stat(s.dA,'Docentes aprobados')}${stat(s.dP,'Docentes pendientes')}${stat(s.cu,'Cursos')}${stat(s.es,'Estudiantes con cuenta')}${stat(s.si,'Simulacros y tareas')}${stat(s.at,'Intentos realizados')}</div>
   ${rector?card(`<div class="aic-card-head"><div><h3>Cuentas por aprobar</h3><p>Docentes y coordinadores que esperan tu aprobación</p></div></div>${pend?`<div class="space-y-2">${pend}</div>`:'<p class="text-sm text-slate-500">No hay cuentas pendientes.</p>'}`):''}
   ${rector?card(`<div class="aic-card-head"><div><h3>Coordinadores de tu colegio</h3><p>Estado de cada cuenta</p></div></div>${staff?`<div class="space-y-2">${staff}</div>`:'<p class="text-sm text-slate-500">Todavía no hay coordinadores registrados en tu colegio.</p>'}`):''}</div>`;
