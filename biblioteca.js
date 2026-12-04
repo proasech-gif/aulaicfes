@@ -161,7 +161,7 @@ function vCobDoc(){
   const grupos={};rows.forEach(x=>{const k=gl(x.grado)+' · '+x.asignatura;(grupos[k]=grupos[k]||[]).push(x)});
   const tot=rows.length,vis=rows.filter(x=>x.estado==='visto').length;
   return`<div style="display:grid;gap:12px"><div style="${card};background:linear-gradient(135deg,#f0f9ff,#e0f2fe)"><b style="font-size:18px">✅ Cobertura curricular</b><div style="font-size:13px;color:#475569;margin-top:4px">Anota los temas que vas a dar y marca cuáles ya viste. El rector y el coordinador ven tu avance por grado y asignatura.</div></div>
-  <div style="${card};display:grid;gap:8px"><b>Agregar temas</b><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px"><select ${inp} onchange="BIB.sn('grado',this.value)"><option value="">Grado…</option>${GR.map(g=>`<option value="${g}" ${String(n.grado)===String(g)?'selected':''}>${gl(g)}</option>`).join('')}</select><input ${inp} placeholder="Asignatura" value="${e(n.asig)}" oninput="BIB.sn('asig',this.value,1)"><select ${inp} onchange="BIB.sn('periodo',this.value)">${[1,2,3,4].map(p=>`<option value="${p}" ${n.periodo===String(p)?'selected':''}>Periodo ${p}</option>`).join('')}</select></div><textarea ${inp} rows="3" placeholder="Escribe un tema por línea" oninput="BIB.sn('temas',this.value,1)">${e(n.temas)}</textarea><div>${btn('#0284c7','➕ Agregar','onclick="BIB.agrega()"')}</div></div>
+  <div style="${card};display:grid;gap:8px"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><b>Agregar temas</b><button onclick="BIB.traePlan()" style="padding:8px 12px;border-radius:10px;background:#0284c7;color:#fff;font-weight:800;font-size:13px">📥 Traer los temas de mi plan de área</button></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px"><select ${inp} onchange="BIB.sn('grado',this.value)"><option value="">Grado…</option>${GR.map(g=>`<option value="${g}" ${String(n.grado)===String(g)?'selected':''}>${gl(g)}</option>`).join('')}</select><input ${inp} placeholder="Asignatura" value="${e(n.asig)}" oninput="BIB.sn('asig',this.value,1)"><select ${inp} onchange="BIB.sn('periodo',this.value)">${[1,2,3,4].map(p=>`<option value="${p}" ${n.periodo===String(p)?'selected':''}>Periodo ${p}</option>`).join('')}</select></div><textarea ${inp} rows="3" placeholder="Escribe un tema por línea" oninput="BIB.sn('temas',this.value,1)">${e(n.temas)}</textarea><div>${btn('#0284c7','➕ Agregar','onclick="BIB.agrega()"')}</div></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><b style="font-size:13px">Ver:</b>${['0','1','2','3','4'].map(p=>`<button onclick="BIB.cfp('${p}')" style="padding:5px 11px;border-radius:99px;font-weight:700;font-size:12px;background:${fp===p?'#0284c7':'#f1f5f9'};color:${fp===p?'#fff':'#334155'}">${p==='0'?'Todos':'Periodo '+p}</button>`).join('')}<span style="margin-left:auto;font-size:13px"><b>${tot?Math.round(vis/tot*100):0}%</b> visto (${vis} de ${tot})</span></div>
   ${Object.keys(grupos).length?Object.keys(grupos).map(k=>{const a=grupos[k],v=a.filter(x=>x.estado==='visto').length,c=a.filter(x=>x.estado==='en_curso').length;return`<div style="${card}"><div style="display:flex;justify-content:space-between;margin-bottom:6px"><b>${e(k)}</b><span style="font-size:12px">${Math.round(v/a.length*100)}% · ${v}/${a.length}</span></div>${barra(v,c,a.length-v-c)}<div style="margin-top:8px;display:grid;gap:5px">${a.map(x=>`<div style="display:flex;gap:6px;align-items:center;font-size:13px"><span style="font-size:11px;color:#64748b">P${x.periodo}</span><span style="flex:1">${e(x.tema)}</span><select onchange="BIB.est('${x.id}',this.value)" style="border:1px solid #cbd5e1;border-radius:8px;padding:3px;font-size:12px">${EST.map(s=>`<option value="${s[0]}" ${x.estado===s[0]?'selected':''}>${s[1]}</option>`).join('')}</select><button onclick="BIB.cq('${x.id}')" style="color:#dc2626;font-weight:800">✖</button></div>`).join('')}</div></div>`}).join(''):`<div style="${card};text-align:center;color:#64748b">Aún no has agregado temas.</div>`}</div>`;
 }
@@ -172,6 +172,16 @@ async function agrega(){
   const r=await sb.from('cobertura_temas').insert(ts.map(t=>({colegio_id:c,docente_nombre:M.full_name||null,grado:+n.grado,asignatura:n.asig.trim(),periodo:+n.periodo,tema:t.slice(0,300)})));
   if(r.error)return toast('⚠️','No pude guardar',r.error.message||'Intenta de nuevo.');
   n.temas='';await cargaCobDoc();R();
+}
+async function traePlan(){
+  const r=await sb.from('planes_area').select('asignatura,grado,malla').eq('docente_id',M.id);
+  if(r.error)return toast('⚠️','No pude leer tus planes de área','');
+  if(!(r.data||[]).length)return toast('ℹ️','Aún no tienes planes de área','Llénalos en Documentos pedagógicos → Plan de área.');
+  const ya=new Set((Z.ct||[]).map(x=>[x.grado,x.asignatura,x.periodo,x.tema].join('|')));const c=await colegio();const nuevos=[];
+  r.data.forEach(p=>((p.malla&&p.malla.periodos)||[]).forEach(pe=>(pe.filas||[]).forEach(f=>{const t=String(f.tema||'').trim();if(!t)return;const k=[p.grado,p.asignatura,pe.n,t.slice(0,300)].join('|');if(ya.has(k))return;ya.add(k);nuevos.push({colegio_id:c,docente_nombre:M.full_name||null,grado:+p.grado,asignatura:p.asignatura,periodo:+pe.n,tema:t.slice(0,300)})})));
+  if(!nuevos.length)return toast('✅','Todo al día','Ya tienes todos los temas de tu plan de área.');
+  const w=await sb.from('cobertura_temas').insert(nuevos);if(w.error)return toast('⚠️','No pude guardar',w.error.message||'Intenta de nuevo.');
+  toast('✅','Temas traídos',nuevos.length+' tema(s) de tu plan de área.');await cargaCobDoc();R();
 }
 async function estado(id,v){
   const r=await sb.from('cobertura_temas').update({estado:v,updated_at:new Date().toISOString()}).eq('id',id);
@@ -203,7 +213,7 @@ function view(t){
   t=t||Z.tab;Z.tab=t;
   return t==='libro'?vLibro():t==='familias'?vFam():t==='cobdoc'?vCobDoc():t==='cobrec'?vCobRec():vBiblio();
 }
-return{load,view,
+return{load,view,traePlan,
  sf(k,v,r){Z.bf[k]=v;r?R():(clearTimeout(Z._t),Z._t=setTimeout(R,350))},sp(k,v){Z.bpub[k]=v},pub(){Z.bmostrar=!Z.bmostrar;R()},guardaPub,
  ver(id){const x=Z.bl.find(y=>y.id===id);if(!x)return;printWin(x.titulo,contHtml(x.contenido))},
  async usa(id){const x=Z.bl.find(y=>y.id===id);if(!x)return;copia(contTxt(x.contenido));try{await sb.rpc('biblioteca_usar',{p_id:id});x.descargas=(x.descargas||0)+1}catch(_){}},

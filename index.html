@@ -435,7 +435,7 @@ async function go(t){
     if(t==='talleria'){await loadScript('taller_ia.js?v=1');await TIA.load()}
     if(t==='claseia'){await loadScript('clase_ia.js?v=1');await CIA.load()}
     if(t==='recia'){await loadScript('recursos_ia.js?v=2');await RIA.load()}
-    if(['libro','familias','cobdoc','cobrec','biblio'].includes(t)){await loadScript('biblioteca.js?v=1');await BIB.load(t)}
+    if(['libro','familias','cobdoc','cobrec','biblio'].includes(t)){await loadScript('biblioteca.js?v=2');await BIB.load(t)}
     if(t==='listas'){await loadScript('listados.js?v=1');await LST.load()}
     if(t==='cgrupos'){await loadScript('consulta_grupos.js?v=1');await CGR.load()}
     if(t==='dipl'||t==='mencion'){await loadScript('constancias.js?v=2');await CST.load(t)}
@@ -1119,6 +1119,6 @@ function render(){
 }
 boot();
 </script>
-<script src="dashboard.js?v=34"></script>
+<script src="dashboard.js?v=35"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body></html>
