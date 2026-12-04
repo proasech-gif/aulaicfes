@@ -119,7 +119,7 @@ async function setMode(m){
   if(m==='docente'||m==='directivo'){
     if(!D.deps){const r=await sb.from('departamentos').select('id,nombre').order('nombre');D.deps=r.data||[]}
     await loadCat();
-    if(m==='directivo')await loadScript('colegio.js?v=14');
+    if(m==='directivo')await loadScript('colegio.js?v=16');
   }
   render();
 }
@@ -446,7 +446,7 @@ async function go(t){
       const MOD={periodo:['periodo.js','PER'],examc:['periodo.js','PER'],recup:['periodo.js','PER'],virtual:['virtual.js','VIRT'],plan:['docente.js','DOCP'],diario:['docente.js','DOCP'],saberimp:['saberimp.js','SIMP'],diag:['saberimp.js','SIMP']}[t];
       await loadScript(MOD[0]+'?v=10');await window[MOD[1]].load(t)}
     if(t==='perfil'){const {data:u}=await sb.auth.getUser();D.email=(u&&u.user&&u.user.email)||''}
-    if(['dcol','ddoc','dest','dcoo','dhist','dadm'].includes(t)){await loadScript('colegio.js?v=14');await DIR.load(t)}
+    if(['dcol','ddoc','dest','dcoo','dhist','dadm'].includes(t)){await loadScript('colegio.js?v=16');await DIR.load(t)}
     if(['dhor','mhor'].includes(t)){await loadScript('horarios.js?v=5');await HZUI.load(t)}
     if(t==='banco'){await loadScript('banco.js?v=1');await BANCO.load()}
     if(t==='sim'){

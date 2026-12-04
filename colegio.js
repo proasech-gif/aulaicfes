@@ -46,7 +46,8 @@ async function loadCol(){
       cnt(hd('planes_area')),
       cnt(hd('planeador_diario').neq('estado','borrador')),
       cnt(hd('obs_registros'))]);
-    S.ind={pp,cd,ct,cv,pl,pa,pe,pd}}catch(_){S.ind=null}
+    const cr=await sb.from('cobertura_temas').select('asignatura,grado,estado').limit(2000);
+    S.ind={pp,cd,ct,cv,pl,pa,pe,pd,cr:cr.data||[]}}catch(_){S.ind=null}
   const sel='id,full_name,email,phone,role,teacher_status,area,asignaturas,grados,created_at';
   S.pend=ok(await sb.from('profiles').select(sel).in('role',['prof','coordinador']).eq('colegio_id',M.colegio_id).eq('teacher_status','pendiente').order('created_at'));
   S.staff=ok(await sb.from('profiles').select(sel).eq('role','coordinador').eq('colegio_id',M.colegio_id).order('full_name'));
@@ -91,6 +92,15 @@ async function loadAdm(){
 }
 
 /* ---------- Pantallas ---------- */
+function vInd(){
+  const I=S.ind,pct=(a,b)=>b?Math.round(100*a/b):0,dp=pct(I.cd,I.ct),cp=pct(I.cv,I.pl),otras=Math.max(0,I.ct-I.cd);
+  const kp=(ic,col,l,v,sub)=>`<article class="aic-kpi"><div class="aic-kpi-icon ${col}">${ic}</div><div><small>${l}</small><strong>${v}</strong><span style="display:block;font-size:11px;color:#94a3b8;margin-top:2px">${sub}</span></div></article>`;
+  const g={};(I.cr||[]).forEach(r=>{const k=r.asignatura+' · '+(r.grado===0?'Transición':r.grado+'°');g[k]=g[k]||{v:0,t:0};g[k].t++;if(r.estado==='visto')g[k].v++});
+  const bars=Object.entries(g).sort((a,b)=>b[1].t-a[1].t).slice(0,6).map(([k,x])=>{const q=pct(x.v,x.t);return`<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:12px;color:#334155;font-weight:600"><span>${E(k)}</span><span>${q}% · ${x.v}/${x.t}</span></div><div style="height:9px;border-radius:99px;background:#e2e8f0;overflow:hidden"><div style="width:${q}%;height:100%;background:linear-gradient(90deg,#2563eb,#38bdf8)"></div></div></div>`}).join('')||'<p class="text-sm text-slate-500">Aún no hay temas de cobertura registrados.</p>';
+  const donut=`<div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap"><div style="width:120px;height:120px;border-radius:50%;background:conic-gradient(#16a34a 0 ${dp}%,#e2e8f0 ${dp}% 100%);display:grid;place-items:center"><div style="width:84px;height:84px;border-radius:50%;background:#fff;display:grid;place-items:center;font-weight:800;font-size:22px;color:#102a5c">${dp}%</div></div><div style="font-size:13px;color:#334155;line-height:1.9"><div><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#16a34a;margin-right:6px"></span>Dictadas: <b>${I.cd}</b></div><div><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#e2e8f0;margin-right:6px"></span>Por dictar u otras: <b>${otras}</b></div><div style="color:#64748b">Total planeadas: <b>${I.ct}</b></div></div></div>`;
+  return`<div class="aic-section-head"><div><h2>Indicadores del colegio</h2><p>Cómo van los docentes con sus documentos y su avance</p></div></div>
+  <div class="aic-kpis aic-kpis3">${kp('🗓','orange','Permisos por revisar',I.pp,I.pp?'Revísalos en Mensajes y permisos':'Todo al día')}${kp('✓','green','Clases dictadas',dp+'%',I.cd+' de '+I.ct+' planeadas')}${kp('▤','blue','Cobertura curricular',cp+'%',I.cv+' de '+I.pl+' temas vistos')}${kp('📘','violet','Planes de área',I.pa,'Cargados por los docentes')}${kp('📒','blue','Planeadores enviados',I.pe,'Día a día pedagógico')}${kp('👁','green','Registros del observador',I.pd,'Observador y fichas')}</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px">${card('<div class="aic-card-head"><div><h3>Clases por estado</h3><p>Planeaciones de todos los docentes</p></div></div>'+donut)}${card('<div class="aic-card-head"><div><h3>Cobertura por asignatura</h3><p>Temas vistos sobre temas planeados</p></div></div>'+bars)}</div>`}
 function vCol(){
   if(!M.colegio_id)return card('<h2 class="text-xl font-bold">🏫 Mi colegio</h2><p class="text-sm text-red-600">Tu cuenta no tiene un colegio del catálogo. Escribe al administrador para vincularla.</p>');
   const rector=M.role==='rector',s=S.sum;
@@ -98,16 +108,8 @@ function vCol(){
   const staff=S.staff.map(p=>`<div class="aic-row flex flex-wrap items-center justify-between gap-2"><div><div class="font-semibold">${E(p.full_name)} <span class="text-xs text-slate-500">${ST(p.teacher_status)}</span></div><div class="text-xs text-slate-500">${E(p.email||'')} · ${E(p.phone||'')}</div></div><div class="flex gap-2">${p.teacher_status==='aprobado'?btn(`DIR.setSt('${p.id}','rechazado')`,'Retirar permiso','bg-slate-200'):p.teacher_status==='rechazado'?btn(`DIR.setSt('${p.id}','aprobado')`,'Aprobar','bg-emerald-600 text-white'):''}</div></div>`).join('');
   return`<div class="space-y-4"><section class="aic-hero"><div class="aic-hero-copy"><span class="aic-kicker">${rector?'PANEL DEL RECTOR':'PANEL DE COORDINACIÓN'}</span><h2>${E(S.school?.nombre||M.school_name||'Mi colegio')}</h2><p>${rector?'Aprueba a los docentes y coordinadores de tu colegio y consulta todo lo que hacen.':'Consulta lo que hacen los docentes de tu colegio. La aprobación de cuentas la hace el rector.'}</p><div class="aic-hero-actions"><button onclick="go('ddoc')">Ver docentes →</button><button class="ghost" onclick="go('dhor')">Horarios</button></div></div><div class="aic-hero-art"><div class="aic-orbit orbit1"></div><div class="aic-orbit orbit2"></div><div class="aic-book">🏫</div></div></section>
   ${window.SUB?SUB.tarjeta():''}
+  ${S.ind?vInd():''}
   <div class="aic-section-head"><div><h2>Resumen del colegio</h2><p>${sch(S.school)}</p></div></div>
-  ${S.ind?card(`<div class="aic-card-head"><div><h3>📈 Indicadores del colegio</h3><p>Cómo van los docentes con sus documentos y su avance</p></div></div>
-   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px">
-   ${[['🗓️','Permisos por revisar',S.ind.pp,S.ind.pp?'Entra a Mensajes y permisos':'Todo al día'],
-      ['✅','Clases dictadas',S.ind.ct?Math.round(100*S.ind.cd/S.ind.ct)+'%':'—',S.ind.cd+' de '+S.ind.ct+' clases planeadas'],
-      ['📚','Cobertura curricular',S.ind.pl?Math.round(100*S.ind.cv/S.ind.pl)+'%':'—',S.ind.cv+' de '+S.ind.pl+' temas vistos'],
-      ['📘','Planes de área cargados',S.ind.pa,'Entre todos los docentes'],
-      ['📒','Planeadores enviados',S.ind.pe,'Día a día pedagógico'],
-      ['👁️','Registros del observador',S.ind.pd,'Observador y fichas']
-     ].map(x=>`<div style="border:1px solid #e2e8f0;border-radius:12px;padding:12px;background:#f8fafc"><div style="font-size:12px;color:#64748b;font-weight:700">${x[0]} ${x[1]}</div><div style="font-size:26px;font-weight:800;color:#102a5c">${x[2]}</div><div style="font-size:12px;color:#64748b">${x[3]}</div></div>`).join('')}</div>`):''}
   <div class="aic-kpis aic-kpis3">${stat(s.dA,'Docentes aprobados')}${stat(s.dP,'Docentes pendientes')}${stat(s.cu,'Cursos')}${stat(s.es,'Estudiantes con cuenta')}${stat(s.si,'Simulacros y tareas')}${stat(s.at,'Intentos realizados')}</div>
   ${rector?card(`<div class="aic-card-head"><div><h3>Cuentas por aprobar</h3><p>Docentes y coordinadores que esperan tu aprobación</p></div></div>${pend?`<div class="space-y-2">${pend}</div>`:'<p class="text-sm text-slate-500">No hay cuentas pendientes.</p>'}`):''}
   ${rector?card(`<div class="aic-card-head"><div><h3>Coordinadores de tu colegio</h3><p>Estado de cada cuenta</p></div></div>${staff?`<div class="space-y-2">${staff}</div>`:'<p class="text-sm text-slate-500">Todavía no hay coordinadores registrados en tu colegio.</p>'}`):''}</div>`;
