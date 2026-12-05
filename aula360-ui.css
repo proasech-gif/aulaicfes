@@ -175,3 +175,45 @@ button:disabled,button[disabled]{opacity:.55;cursor:not-allowed;transform:none!i
 .aic-svg{width:15px;height:15px}
 .aic-nav .aic-lb{flex:1;min-width:0;width:auto!important;text-align:left!important;font-size:13px!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
+
+/* ===== Seguimiento académico: botones y pantallas profesionales ===== */
+.ac{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+.ac-h{font-weight:800;font-size:20px;color:#0f2a55;letter-spacing:-.2px;margin:0}
+.ac-p{font-size:13px;color:#64748b;margin:4px 0 16px;max-width:760px;line-height:1.45}
+.ac-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:5px;background:#eef2f8;border:1px solid #dde5f0;border-radius:14px;margin-bottom:18px;box-shadow:inset 0 1px 2px rgba(15,42,85,.06)}
+.ac-tab{padding:9px 15px;border-radius:10px;font-size:13px;font-weight:700;color:#475a78;background:transparent;border:0;cursor:pointer;transition:all .15s;font-family:inherit}
+.ac-tab:hover{background:#fff;color:#1e3a8a}
+.ac-tab.on{background:linear-gradient(180deg,#3b82f6,#1d4ed8);color:#fff;box-shadow:0 2px 0 #1e3a8a,0 4px 10px rgba(29,78,216,.28);text-shadow:0 1px 0 rgba(0,0,0,.15)}
+.ac-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:10px;font-size:12.5px;font-weight:700;color:#fff;border:0;cursor:pointer;line-height:1.2;font-family:inherit;white-space:nowrap;transition:transform .08s,box-shadow .08s,filter .15s}
+.ac-btn:hover{filter:brightness(1.06)}
+.ac-btn:active{transform:translateY(2px);box-shadow:none!important}
+.ac-btn:disabled{opacity:.55;cursor:not-allowed}
+.ac-pri{background:linear-gradient(180deg,#3b82f6,#1d4ed8);box-shadow:0 2px 0 #1e3a8a}
+.ac-ok{background:linear-gradient(180deg,#22c55e,#15803d);box-shadow:0 2px 0 #14532d}
+.ac-ia{background:linear-gradient(180deg,#8b5cf6,#6d28d9);box-shadow:0 2px 0 #4c1d95}
+.ac-sec{background:linear-gradient(180deg,#14b8a6,#0f766e);box-shadow:0 2px 0 #134e4a}
+.ac-neu{background:#fff;color:#475569;border:1px solid #cbd5e1;box-shadow:0 2px 0 #cbd5e1}
+.ac-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:0 0 12px}
+.ac-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding:10px 12px;background:#f8fafc;border:1px solid #e5eaf2;border-radius:12px}
+.ac-foot{margin-top:14px;display:flex;justify-content:flex-end}
+.ac-lbl{font-size:11.5px;font-weight:700;color:#475a78;display:block}
+.ac-note{font-size:12.5px;color:#64748b;margin:0 0 12px}
+.ac-sub{font-size:14px;color:#0f2a55;margin:4px 0 8px;padding-left:10px;border-left:4px solid #3b82f6}
+.ac-sub small{color:#64748b;font-weight:600;margin-left:4px}
+.ac-h3{font-weight:800;font-size:14px;color:#0f2a55;margin:22px 0 6px;padding-left:10px;border-left:4px solid #3b82f6}
+.ac-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.ac-kpi{background:#fff;border:1px solid #e1e8f2;border-top:4px solid var(--kc,#1e63e9);border-radius:12px;padding:12px 16px;box-shadow:0 2px 6px rgba(15,42,85,.06)}
+.ac-kpi b{display:block;font-size:26px;font-weight:800;color:var(--kc,#1e63e9);line-height:1.1}
+.ac-kpi span{font-size:12px;font-weight:700;color:#475a78}
+.ac-tw{border:1px solid #e1e8f2;border-radius:12px;overflow:auto;background:#fff;margin-bottom:6px}
+.ac-tw table{border-collapse:collapse;width:100%}
+.ac-tw th{font-size:11px!important;letter-spacing:.6px;color:#475a78!important;background:#f3f6fb;padding:11px 12px!important;text-align:left;font-weight:800;border-bottom:1px solid #e1e8f2!important}
+.ac-tw td{font-size:13px!important;color:#1e293b!important;padding:11px 12px!important;border-bottom:1px solid #eef2f7!important;vertical-align:middle}
+.ac-tw tbody tr:hover{background:#f8fbff}
+.ac-tw tbody tr:last-child td{border-bottom:0!important}
+.ac-acts{white-space:nowrap;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ac-form{display:grid;gap:10px;max-width:680px;background:#f8fafc;border:1px solid #dde5f0;border-radius:14px;padding:16px}
+.ac-ft{font-size:15px;color:#0f2a55}
+.ac select,.ac input:not([type=checkbox]),.ac textarea{transition:border-color .15s,box-shadow .15s}
+.ac select:focus,.ac input:focus,.ac textarea:focus{outline:0;border-color:#3b82f6!important;box-shadow:0 0 0 3px rgba(59,130,246,.18)}
+@media(max-width:760px){.ac-tabs{overflow-x:auto;flex-wrap:nowrap}.ac-tab{white-space:nowrap}}

@@ -9,9 +9,10 @@ const N1=v=>(Math.round(v*10)/10).toFixed(1).replace('.',',');
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const isDir=()=>M&&(M.role==='rector'||M.role==='coordinador');
 const R=()=>render();
-const inp='style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;width:100%;font-size:13px"';
-const bt=(c,x='')=>`style="background:${c};color:#fff;padding:7px 11px;border-radius:9px;font-weight:700;font-size:13px;${x}"`;
-const chip=(t,c)=>`<span style="background:${c};color:#fff;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:800;white-space:nowrap">${e(t)}</span>`;
+const inp='style="border:1px solid #d3dbe7;border-radius:10px;padding:9px 11px;width:100%;font-size:13px;background:#fff;font-family:inherit;color:#1e293b"';
+const BV={'#7c3aed':'ia','#1e63e9':'pri','#16a34a':'ok','#0f766e':'sec','#475569':'neu','#64748b':'neu'};
+const bt=(c,x='')=>`class="ac-btn ac-${BV[c]||'pri'}"${x?` style="${x}"`:''}`;
+const chip=(t,c)=>`<span style="background:${c}1a;color:${c};border:1px solid ${c}55;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:800;white-space:nowrap;display:inline-block">${e(t)}</span>`;
 const RUB_BASE=[
  {nombre:'Taller escrito',criterios:[{nombre:'Procedimiento',max:3,desc:'Pasos ordenados y correctos; crédito parcial por pasos bien hechos'},{nombre:'Resultado',max:1.5,desc:'Respuesta final correcta y con unidades'},{nombre:'Claridad y orden',max:.5,desc:'Letra legible y trabajo ordenado'}]},
  {nombre:'Exposición oral',criterios:[{nombre:'Dominio del tema',max:2,desc:'Explica con seguridad y exactitud'},{nombre:'Organización',max:1,desc:'Inicio, desarrollo y cierre claros'},{nombre:'Expresión oral',max:1,desc:'Volumen, ritmo y vocabulario'},{nombre:'Material de apoyo',max:1,desc:'Apoyos visuales claros y pertinentes'}]},
@@ -55,7 +56,7 @@ const NIV={3:['Alto','#dc2626'],2:['Medio','#ea580c'],1:['Bajo','#ca8a04']};
 const optsUn=(arr,v,l)=>`<option value="">${l}</option>`+[...new Set(arr.filter(x=>x!=null&&x!==''))].sort().map(x=>`<option value="${e(x)}" ${String(v)===String(x)?'selected':''}>${e(x)}</option>`).join('');
 const filtra=r=>r.filter(x=>(!Z.fa||x.asig===Z.fa)&&(!Z.fg||String(x.grado)===String(Z.fg)));
 function barraFiltros(rs){
-  return`<div style="display:flex;gap:10px;flex-wrap:wrap;margin:8px 0"><select onchange="ACAD.f('fa',this.value)" ${inp.replace('width:100%','min-width:180px')}>${optsUn(rs.map(x=>x.asig),Z.fa,'Todas las asignaturas')}</select><select onchange="ACAD.f('fg',this.value)" ${inp.replace('width:100%','min-width:140px')}>${optsUn(rs.map(x=>x.grado),Z.fg,'Todos los grados')}</select></div>`;
+  return`<div class="ac-bar"><select onchange="ACAD.f('fa',this.value)" ${inp.replace('width:100%','min-width:180px')}>${optsUn(rs.map(x=>x.asig),Z.fa,'Todas las asignaturas')}</select><select onchange="ACAD.f('fg',this.value)" ${inp.replace('width:100%','min-width:140px')}>${optsUn(rs.map(x=>x.grado),Z.fg,'Todos los grados')}</select></div>`;
 }
 
 /* ---------- pantalla principal ---------- */
@@ -67,9 +68,9 @@ function tabsList(){
   return l;
 }
 function view(){
-  const tabs=tabsList().map(x=>`<button onclick="ACAD.tab('${x[0]}')" style="padding:9px 14px;border-radius:10px;font-weight:800;border:1.5px solid ${Z.tab===x[0]?'#1e63e9':'#cbd5e1'};background:${Z.tab===x[0]?'#e8f1ff':'#fff'};color:${Z.tab===x[0]?'#1e3a8a':'#334155'}">${x[1]}</button>`).join('');
+  const tabs=tabsList().map(x=>`<button onclick="ACAD.tab('${x[0]}')" class="ac-tab${Z.tab===x[0]?' on':''}">${x[1]}</button>`).join('');
   const sub=!Z.ok?'<p>⏳ Cargando…</p>':({alertas:vAlertas,plan:vPlan,boletin:vBoletin,rubricas:vRubricas,comparativo:vComparativo,planes:vPlanesDir}[Z.tab]||vAlertas)();
-  return`<div class="aic-card" style="padding:18px"><h2 style="font-weight:800;font-size:19px">🎯 Seguimiento académico</h2><p style="font-size:13px;color:#64748b;margin:4px 0 10px">Detecta a tiempo quién necesita apoyo, crea planes de mejora y comentarios con IA (tú revisas y apruebas), y compara resultados.</p><div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px">${tabs}</div>${sub}</div>`;
+  return`<div class="aic-card ac" style="padding:20px"><h2 class="ac-h">🎯 Seguimiento académico</h2><p class="ac-p">Detecta a tiempo quién necesita apoyo, crea planes de mejora y comentarios con IA (tú revisas y apruebas), y compara resultados.</p><div class="ac-tabs">${tabs}</div><div class="ac-body">${sub}</div></div>`;
 }
 
 /* ---------- 1. alertas ---------- */
@@ -78,10 +79,10 @@ function vAlertas(){
   if(!Z.notas.length&&!Z.asis.length&&!Z.sin.length)return'<p style="font-size:14px;color:#b45309">Aún no hay notas ni asistencia registradas. Cuando los estudiantes presenten exámenes, entreguen talleres y se tome asistencia, aquí aparecerán las alertas.</p>';
   if(!all.length)return'<p style="font-size:14px;color:#15803d;font-weight:700">✅ No hay estudiantes en riesgo con los datos actuales.</p>';
   const k=n=>rs.filter(x=>x.nivel===n).length;
-  return`<div style="display:flex;gap:10px;flex-wrap:wrap">${[3,2,1].map(n=>`<div style="border-radius:12px;border:1.5px solid ${NIV[n][1]};padding:8px 14px"><b style="font-size:22px;color:${NIV[n][1]}">${k(n)}</b><div style="font-size:12px;font-weight:700">Riesgo ${NIV[n][0].toLowerCase()}</div></div>`).join('')}</div>
+  return`<div class="ac-kpis">${[3,2,1].map(n=>`<div class="ac-kpi" style="--kc:${NIV[n][1]}"><b>${k(n)}</b><span>Riesgo ${NIV[n][0].toLowerCase()}</span></div>`).join('')}</div>
   ${barraFiltros(all)}
-  <div class="aic-table-wrap"><table style="min-width:720px"><thead><tr><th>RIESGO</th><th>ESTUDIANTE</th><th>GRADO</th><th>ASIGNATURA</th><th>SEÑALES</th><th></th></tr></thead><tbody>${rs.map((x,i)=>`<tr><td>${chip(NIV[x.nivel][0],NIV[x.nivel][1])}</td><td>${e(x.nombre)}</td><td>${x.grado}° ${e(x.grupo||'')}</td><td>${e(x.asig)}</td><td style="font-size:12.5px">${x.senales.map(s=>'• '+e(s.t)).join('<br>')}</td><td>${!isDir()&&x.prom!=null&&x.prom<3?`<button onclick="ACAD.planPara('${x.est}','${e(x.asig).replace(/'/g,'&#39;')}')" ${bt('#7c3aed')}>🛟 Crear plan</button>`:''}</td></tr>`).join('')}</tbody></table></div>
-  <div style="margin-top:10px"><button onclick="ACAD.imprimirAlertas()" ${bt('#16a34a')}>🖨️ Imprimir lista</button></div>`;
+  <div class="aic-table-wrap ac-tw"><table style="min-width:720px"><thead><tr><th>RIESGO</th><th>ESTUDIANTE</th><th>GRADO</th><th>ASIGNATURA</th><th>SEÑALES</th><th></th></tr></thead><tbody>${rs.map((x,i)=>`<tr><td>${chip(NIV[x.nivel][0],NIV[x.nivel][1])}</td><td>${e(x.nombre)}</td><td>${x.grado}° ${e(x.grupo||'')}</td><td>${e(x.asig)}</td><td style="font-size:12.5px">${x.senales.map(s=>'• '+e(s.t)).join('<br>')}</td><td>${!isDir()&&x.prom!=null&&x.prom<3?`<button onclick="ACAD.planPara('${x.est}','${e(x.asig).replace(/'/g,'&#39;')}')" ${bt('#7c3aed')}>🛟 Crear plan</button>`:''}</td></tr>`).join('')}</tbody></table></div>
+  <div class="ac-foot"><button onclick="ACAD.imprimirAlertas()" ${bt('#16a34a')}>🖨️ Imprimir lista</button></div>`;
 }
 function imprimirAlertas(){
   const rs=filtra(alertas());
@@ -99,14 +100,14 @@ function planPara(est,asig){Z.tab='plan';Z.pick=est+'|'+asig;R();setTimeout(()=>
 function vPlan(){
   const cand=resumen().filter(x=>x.prom!=null&&x.prom<3).sort((a,b)=>a.prom-b.prom);
   const enviados=Z.planes.filter(p=>p.estado==='enviado').length;
-  return`<div id="acad-pick"><b>Estudiantes con promedio menor a 3,0</b> <small style="color:#64748b">(${cand.length})</small></div>
-  ${cand.length?`<div class="aic-table-wrap" style="margin-top:6px"><table style="min-width:640px"><thead><tr><th>ESTUDIANTE</th><th>GRADO</th><th>ASIGNATURA</th><th>PROMEDIO</th><th></th></tr></thead><tbody>${cand.map(x=>{const k=x.est+'|'+x.asig,ya=Z.planes.some(p=>p.estudiante_id===x.est&&p.asignatura===x.asig&&p.anio===new Date().getFullYear());return`<tr style="${Z.pick===k?'background:#eef2ff':''}"><td>${e(x.nombre)}</td><td>${x.grado}° ${e(x.grupo||'')}</td><td>${e(x.asig)}</td><td><b>${N1(x.prom)}</b></td><td><button ${Z.busy[k]?'disabled':''} onclick="ACAD.genPlan('${x.est}','${e(x.asig).replace(/'/g,'&#39;')}')" ${bt('#7c3aed')}>${Z.busy[k]?'⏳ Creando…':ya?'🤖 Crear otro':'🤖 Crear plan con IA'}</button></td></tr>`}).join('')}</tbody></table></div>`:'<p style="font-size:14px;color:#15803d;margin-top:8px">✅ Nadie tiene promedio menor a 3,0 con los datos actuales.</p>'}
-  <div style="margin-top:16px"><b>Planes creados</b> <small style="color:#64748b">(${Z.planes.length} · ${enviados} enviados)</small></div>${listaPlanes(false)}`;
+  return`<div id="acad-pick" class="ac-sub"><b>Estudiantes con promedio menor a 3,0</b> <small>(${cand.length})</small></div>
+  ${cand.length?`<div class="aic-table-wrap ac-tw" style="margin-top:6px"><table style="min-width:640px"><thead><tr><th>ESTUDIANTE</th><th>GRADO</th><th>ASIGNATURA</th><th>PROMEDIO</th><th></th></tr></thead><tbody>${cand.map(x=>{const k=x.est+'|'+x.asig,ya=Z.planes.some(p=>p.estudiante_id===x.est&&p.asignatura===x.asig&&p.anio===new Date().getFullYear());return`<tr style="${Z.pick===k?'background:#eef2ff':''}"><td>${e(x.nombre)}</td><td>${x.grado}° ${e(x.grupo||'')}</td><td>${e(x.asig)}</td><td><b>${N1(x.prom)}</b></td><td><button ${Z.busy[k]?'disabled':''} onclick="ACAD.genPlan('${x.est}','${e(x.asig).replace(/'/g,'&#39;')}')" ${bt('#7c3aed')}>${Z.busy[k]?'⏳ Creando…':ya?'🤖 Crear otro':'🤖 Crear plan con IA'}</button></td></tr>`}).join('')}</tbody></table></div>`:'<p style="font-size:14px;color:#15803d;margin-top:8px">✅ Nadie tiene promedio menor a 3,0 con los datos actuales.</p>'}
+  <div class="ac-sub" style="margin-top:22px"><b>Planes creados</b> <small>(${Z.planes.length} · ${enviados} enviados)</small></div>${listaPlanes(false)}`;
 }
 function listaPlanes(ro){
   if(!Z.planes.length)return'<p style="font-size:13.5px;color:#64748b;margin-top:6px">Todavía no hay planes.</p>';
   const nom=id=>(Z.notas.find(x=>x.est_id===id)||{}).est_nombre||'Estudiante';
-  return`<div class="aic-table-wrap" style="margin-top:6px"><table style="min-width:640px"><thead><tr><th>FECHA</th><th>ESTUDIANTE</th><th>ASIGNATURA</th><th>ESTADO</th><th></th></tr></thead><tbody>${Z.planes.map(p=>`<tr><td>${fF(p.created_at)}</td><td>${e(nom(p.estudiante_id))}</td><td>${e(p.asignatura)}</td><td>${p.estado==='enviado'?'📤 Enviado':'📝 Borrador'}</td><td style="white-space:nowrap"><button onclick="ACAD.verPlan('${p.id}')" ${bt('#1e63e9')}>👁 Ver</button> <button onclick="ACAD.impPlan('${p.id}')" ${bt('#16a34a')}>🖨️</button>${ro?'':` ${p.estado==='borrador'?`<button onclick="ACAD.editPlan('${p.id}')" ${bt('#0f766e')}>✏️ Editar</button> <button onclick="ACAD.enviarPlan('${p.id}')" ${bt('#7c3aed')}>📤 Enviar</button> `:''}<button onclick="ACAD.borrarPlan('${p.id}')" ${bt('#64748b')}>🗑</button>`}</td></tr>`).join('')}</tbody></table></div>`;
+  return`<div class="aic-table-wrap ac-tw" style="margin-top:6px"><table style="min-width:640px"><thead><tr><th>FECHA</th><th>ESTUDIANTE</th><th>ASIGNATURA</th><th>ESTADO</th><th></th></tr></thead><tbody>${Z.planes.map(p=>`<tr><td>${fF(p.created_at)}</td><td>${e(nom(p.estudiante_id))}</td><td>${e(p.asignatura)}</td><td>${p.estado==='enviado'?'📤 Enviado':'📝 Borrador'}</td><td class="ac-acts"><button onclick="ACAD.verPlan('${p.id}')" ${bt('#1e63e9')}>👁 Ver</button> <button onclick="ACAD.impPlan('${p.id}')" ${bt('#16a34a')}>🖨️</button>${ro?'':` ${p.estado==='borrador'?`<button onclick="ACAD.editPlan('${p.id}')" ${bt('#0f766e')}>✏️ Editar</button> <button onclick="ACAD.enviarPlan('${p.id}')" ${bt('#7c3aed')}>📤 Enviar</button> `:''}<button onclick="ACAD.borrarPlan('${p.id}')" ${bt('#64748b')}>🗑</button>`}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function vPlanesDir(){return`<p style="font-size:13px;color:#64748b">Planes de mejora creados por los docentes de tu colegio (solo lectura).</p>${listaPlanes(true)}`}
 async function genPlan(est,asig){
@@ -166,11 +167,11 @@ function vBoletin(){
   if(!Z.bol.asig||!asigs.includes(Z.bol.asig))Z.bol.asig=asigs[0]||'';
   const rs=boletinFilas();
   const ex=(id,per)=>Z.coms.find(c=>c.estudiante_id===id&&c.asignatura===Z.bol.asig&&c.periodo===+Z.bol.per&&c.anio===new Date().getFullYear());
-  const hdr=`<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end"><label style="font-size:12px;font-weight:700">Asignatura<br><select onchange="ACAD.bolSet('asig',this.value)" ${inp.replace('width:100%','min-width:200px')}>${asigs.map(a=>`<option ${a===Z.bol.asig?'selected':''}>${e(a)}</option>`).join('')}</select></label><label style="font-size:12px;font-weight:700">Periodo<br><select onchange="ACAD.bolSet('per',this.value)" ${inp.replace('width:100%','width:100px')}>${[1,2,3,4].map(n=>`<option ${n==Z.bol.per?'selected':''}>${n}</option>`).join('')}</select></label>
-   <button onclick="ACAD.genBol()" ${Z.busy.bol?'disabled':''} ${bt('#7c3aed')}>${Z.busy.bol?'⏳ Creando…':'🤖 Generar comentarios con IA'}</button><button onclick="ACAD.guardarBol('aprobado')" ${bt('#16a34a')}>✅ Aprobar y publicar</button><button onclick="ACAD.guardarBol('borrador')" ${bt('#0f766e')}>💾 Guardar borrador</button><button onclick="ACAD.imprimirBol()" ${bt('#1e63e9')}>🖨️ Imprimir</button></div>`;
+  const hdr=`<div class="ac-bar"><label class="ac-lbl">Asignatura<br><select onchange="ACAD.bolSet('asig',this.value)" ${inp.replace('width:100%','min-width:200px')}>${asigs.map(a=>`<option ${a===Z.bol.asig?'selected':''}>${e(a)}</option>`).join('')}</select></label><label class="ac-lbl">Periodo<br><select onchange="ACAD.bolSet('per',this.value)" ${inp.replace('width:100%','width:100px')}>${[1,2,3,4].map(n=>`<option ${n==Z.bol.per?'selected':''}>${n}</option>`).join('')}</select></label></div>
+   <div class="ac-actions"><button onclick="ACAD.genBol()" ${Z.busy.bol?'disabled':''} ${bt('#7c3aed')}>${Z.busy.bol?'⏳ Creando…':'🤖 Generar comentarios con IA'}</button><button onclick="ACAD.guardarBol('aprobado')" ${bt('#16a34a')}>✅ Aprobar y publicar</button><button onclick="ACAD.guardarBol('borrador')" ${bt('#0f766e')}>💾 Guardar borrador</button><button onclick="ACAD.imprimirBol()" ${bt('#1e63e9')}>🖨️ Imprimir</button></div>`;
   if(!rs.length)return hdr+'<p style="font-size:14px;color:#b45309;margin-top:12px">No hay estudiantes con notas en esta asignatura todavía.</p>';
-  return hdr+`<p style="font-size:12.5px;color:#64748b;margin:8px 0">Escribe o genera un comentario por estudiante. Solo los comentarios <b>aprobados</b> los ve el estudiante y aparecen en el boletín.</p>
-  <div class="aic-table-wrap"><table style="min-width:760px"><thead><tr><th>ESTUDIANTE</th><th>PROM.</th><th>FALTAS</th><th style="width:48%">COMENTARIO</th><th>ESTADO</th></tr></thead><tbody>${rs.map(x=>{const c=ex(x.est),txt=Z.bol.txt[x.est]!=null?Z.bol.txt[x.est]:(c?c.texto:'');return`<tr><td>${e(x.nombre)}<br><small style="color:#64748b">${x.grado}° ${e(x.grupo||'')}</small></td><td><b style="color:${x.prom<3?'#dc2626':'#15803d'}">${N1(x.prom)}</b></td><td>${x.faltas}${x.ses?'/'+x.ses:''}</td><td><textarea rows="3" ${inp} oninput="ACAD.bolTxt('${x.est}',this.value)">${e(txt)}</textarea></td><td>${c?(c.estado==='aprobado'?'✅ Aprobado':'📝 Borrador'):'—'}</td></tr>`}).join('')}</tbody></table></div>`;
+  return hdr+`<p class="ac-note">Escribe o genera un comentario por estudiante. Solo los comentarios <b>aprobados</b> los ve el estudiante y aparecen en el boletín.</p>
+  <div class="aic-table-wrap ac-tw"><table style="min-width:760px"><thead><tr><th>ESTUDIANTE</th><th>PROM.</th><th>FALTAS</th><th style="width:48%">COMENTARIO</th><th>ESTADO</th></tr></thead><tbody>${rs.map(x=>{const c=ex(x.est),txt=Z.bol.txt[x.est]!=null?Z.bol.txt[x.est]:(c?c.texto:'');return`<tr><td>${e(x.nombre)}<br><small style="color:#64748b">${x.grado}° ${e(x.grupo||'')}</small></td><td><b style="color:${x.prom<3?'#dc2626':'#15803d'}">${N1(x.prom)}</b></td><td>${x.faltas}${x.ses?'/'+x.ses:''}</td><td><textarea rows="3" ${inp} oninput="ACAD.bolTxt('${x.est}',this.value)">${e(txt)}</textarea></td><td>${c?(c.estado==='aprobado'?'✅ Aprobado':'📝 Borrador'):'—'}</td></tr>`}).join('')}</tbody></table></div>`;
 }
 function bolSet(k,v){Z.bol[k]=v;if(k!=='per')Z.bol.txt={};R()}
 function bolTxt(id,v){Z.bol.txt[id]=v}
@@ -206,9 +207,9 @@ function vBoletinDir(){
   rs.forEach(x=>{(est[x.est]||(est[x.est]={nombre:x.nombre,grado:x.grado,grupo:x.grupo,filas:[]})).filas.push(x)});
   const per=Z.bol.per||1,coms=Z.coms.filter(c=>c.estado==='aprobado'&&c.periodo===+per);
   const list=Object.entries(est).filter(([id,o])=>!Z.fg||String(o.grado)===String(Z.fg)).sort((a,b)=>(a[1].grado-b[1].grado)||a[1].nombre.localeCompare(b[1].nombre));
-  return`<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end"><label style="font-size:12px;font-weight:700">Periodo<br><select onchange="ACAD.bolSet('per',this.value)" ${inp.replace('width:100%','width:100px')}>${[1,2,3,4].map(n=>`<option ${n==per?'selected':''}>${n}</option>`).join('')}</select></label><select onchange="ACAD.f('fg',this.value)" ${inp.replace('width:100%','min-width:140px')}>${optsUn(rs.map(x=>x.grado),Z.fg,'Todos los grados')}</select></div>
-  <p style="font-size:12.5px;color:#64748b;margin:8px 0">Boletín consolidado con las notas y los comentarios <b>aprobados</b> por los docentes.</p>
-  ${list.length?`<div class="aic-table-wrap"><table style="min-width:600px"><thead><tr><th>ESTUDIANTE</th><th>GRADO</th><th>ASIGNATURAS</th><th>COMENTARIOS APROBADOS</th><th></th></tr></thead><tbody>${list.map(([id,o])=>`<tr><td>${e(o.nombre)}</td><td>${o.grado}° ${e(o.grupo||'')}</td><td>${o.filas.length}</td><td>${coms.filter(c=>c.estudiante_id===id).length}</td><td><button onclick="ACAD.boletinEst('${id}')" ${bt('#16a34a')}>🖨️ Boletín</button></td></tr>`).join('')}</tbody></table></div>`:'<p style="color:#b45309;font-size:14px">Aún no hay notas.</p>'}`;
+  return`<div class="ac-bar"><label class="ac-lbl">Periodo<br><select onchange="ACAD.bolSet('per',this.value)" ${inp.replace('width:100%','width:100px')}>${[1,2,3,4].map(n=>`<option ${n==per?'selected':''}>${n}</option>`).join('')}</select></label><select onchange="ACAD.f('fg',this.value)" ${inp.replace('width:100%','min-width:140px')}>${optsUn(rs.map(x=>x.grado),Z.fg,'Todos los grados')}</select></div>
+  <p class="ac-note">Boletín consolidado con las notas y los comentarios <b>aprobados</b> por los docentes.</p>
+  ${list.length?`<div class="aic-table-wrap ac-tw"><table style="min-width:600px"><thead><tr><th>ESTUDIANTE</th><th>GRADO</th><th>ASIGNATURAS</th><th>COMENTARIOS APROBADOS</th><th></th></tr></thead><tbody>${list.map(([id,o])=>`<tr><td>${e(o.nombre)}</td><td>${o.grado}° ${e(o.grupo||'')}</td><td>${o.filas.length}</td><td>${coms.filter(c=>c.estudiante_id===id).length}</td><td><button onclick="ACAD.boletinEst('${id}')" ${bt('#16a34a')}>🖨️ Boletín</button></td></tr>`).join('')}</tbody></table></div>`:'<p style="color:#b45309;font-size:14px">Aún no hay notas.</p>'}`;
 }
 function boletinEst(id){
   const per=Z.bol.per||1,rs=resumen().filter(x=>x.est===id&&x.asig!=='(varias)');if(!rs.length)return;
@@ -219,14 +220,14 @@ function boletinEst(id){
 /* ---------- 4. rúbricas ---------- */
 const rubTxt=c=>c.map(r=>`${r.nombre} | ${r.max} | ${r.desc||''}`).join('\n');
 function vRubricas(){
-  return`<div style="display:grid;gap:6px;max-width:640px;border:1.5px solid #c7d2fe;background:#eef2ff;border-radius:12px;padding:12px"><b>Nueva rúbrica</b>
+  return`<div class="ac-form"><b class="ac-ft">Nueva rúbrica</b>
    <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="rb_base" onchange="ACAD.rubBase(this.value)" ${inp.replace('width:100%','flex:1;min-width:200px')}><option value="">Empezar desde una plantilla…</option>${RUB_BASE.map((r,i)=>`<option value="${i}">${e(r.nombre)}</option>`).join('')}</select></div>
    <input id="rb_n" placeholder="Nombre (ej. Taller de álgebra)" ${inp}><div style="display:flex;gap:8px"><input id="rb_a" placeholder="Asignatura (opcional)" ${inp}><input id="rb_g" placeholder="Grado (opcional)" type="number" min="0" max="11" ${inp.replace('width:100%','width:130px')}></div>
-   <label style="font-size:12px;font-weight:700">Criterios (una línea por criterio: Nombre | máximo | qué se evalúa)</label><textarea id="rb_c" rows="5" ${inp}></textarea>
+   <label class="ac-lbl">Criterios (una línea por criterio: Nombre | máximo | qué se evalúa)</label><textarea id="rb_c" rows="5" ${inp}></textarea>
    <label style="font-size:13px"><input type="checkbox" id="rb_s"> Compartir con los docentes de mi colegio</label>
-   <div><button onclick="ACAD.rubGuardar()" ${bt('#0f766e')}>💾 Guardar rúbrica</button></div></div>
-  <div style="margin-top:14px"><b>Mis rúbricas y las compartidas</b></div>
-  ${Z.rubs.length?`<div class="aic-table-wrap" style="margin-top:6px"><table style="min-width:560px"><thead><tr><th>NOMBRE</th><th>ASIGNATURA</th><th>CRITERIOS</th><th>DE</th><th></th></tr></thead><tbody>${Z.rubs.map(r=>`<tr><td>${e(r.nombre)}${r.compartida?' '+chip('compartida','#0891b2'):''}</td><td>${e(r.asignatura||'—')}${r.grado!=null?' · '+r.grado+'°':''}</td><td style="font-size:12px">${(r.criterios||[]).map(c=>e(c.nombre)+' ('+c.max+')').join(', ')}</td><td>${r.docente_id===M.id?'Yo':'Colegio'}</td><td>${r.docente_id===M.id?`<button onclick="ACAD.rubBorrar('${r.id}')" ${bt('#64748b')}>🗑</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p style="font-size:13.5px;color:#64748b;margin-top:6px">Aún no tienes rúbricas. Crea una arriba y úsala al calificar con IA en «Trabajos, talleres y entregas».</p>'}`;
+   <div class="ac-actions" style="margin:4px 0 0"><button onclick="ACAD.rubGuardar()" ${bt('#0f766e')}>💾 Guardar rúbrica</button></div></div>
+  <div class="ac-sub" style="margin-top:22px"><b>Mis rúbricas y las compartidas</b></div>
+  ${Z.rubs.length?`<div class="aic-table-wrap ac-tw" style="margin-top:6px"><table style="min-width:560px"><thead><tr><th>NOMBRE</th><th>ASIGNATURA</th><th>CRITERIOS</th><th>DE</th><th></th></tr></thead><tbody>${Z.rubs.map(r=>`<tr><td>${e(r.nombre)}${r.compartida?' '+chip('compartida','#0891b2'):''}</td><td>${e(r.asignatura||'—')}${r.grado!=null?' · '+r.grado+'°':''}</td><td style="font-size:12px">${(r.criterios||[]).map(c=>e(c.nombre)+' ('+c.max+')').join(', ')}</td><td>${r.docente_id===M.id?'Yo':'Colegio'}</td><td>${r.docente_id===M.id?`<button onclick="ACAD.rubBorrar('${r.id}')" ${bt('#64748b')}>🗑</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p style="font-size:13.5px;color:#64748b;margin-top:6px">Aún no tienes rúbricas. Crea una arriba y úsala al calificar con IA en «Trabajos, talleres y entregas».</p>'}`;
 }
 function rubBase(i){if(i==='')return;const r=RUB_BASE[+i];document.getElementById('rb_n').value=r.nombre;document.getElementById('rb_c').value=rubTxt(r.criterios)}
 async function rubGuardar(){
@@ -253,11 +254,11 @@ function vComparativo(){
   const MS=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
   const arr=o=>Object.entries(o).map(([k,a])=>[k,avg(a)]);
   const aprob=Z.notas.filter(x=>+x.nota>=3).length/Z.notas.length*100;
-  return`<div style="display:flex;gap:10px;flex-wrap:wrap"><div style="border:1.5px solid #cbd5e1;border-radius:12px;padding:8px 14px"><b style="font-size:22px">${N1(avg(Z.notas.map(x=>+x.nota)))}</b><div style="font-size:12px">Promedio general</div></div><div style="border:1.5px solid #cbd5e1;border-radius:12px;padding:8px 14px"><b style="font-size:22px">${Math.round(aprob)}%</b><div style="font-size:12px">Notas aprobadas (≥ 3,0)</div></div><div style="border:1.5px solid #cbd5e1;border-radius:12px;padding:8px 14px"><b style="font-size:22px">${Z.notas.length}</b><div style="font-size:12px">Notas registradas</div></div></div>
-  <h3 style="font-weight:800;margin:14px 0 4px">Promedio por asignatura</h3>${barras(arr(asg).sort((a,b)=>b[1]-a[1]),5)}
-  <h3 style="font-weight:800;margin:14px 0 4px">Promedio por grupo y asignatura</h3>${barras(arr(grp).sort((a,b)=>a[1]-b[1]).slice(0,14),5)}
-  <h3 style="font-weight:800;margin:14px 0 4px">Evolución mensual del promedio</h3>${barras(arr(mes).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,v])=>[MS[+k.slice(5)-1]+' '+k.slice(0,4),v]),5)}
-  <h3 style="font-weight:800;margin:14px 0 4px">Actividades con menor promedio (temas que más cuestan)</h3>${barras(arr(tit).sort((a,b)=>a[1]-b[1]).slice(0,8),5)}`;
+  return`<div class="ac-kpis"><div class="ac-kpi" style="--kc:#1e63e9"><b>${N1(avg(Z.notas.map(x=>+x.nota)))}</b><span>Promedio general</span></div><div class="ac-kpi" style="--kc:#1e63e9"><b>${Math.round(aprob)}%</b><span>Notas aprobadas (≥ 3,0)</span></div><div class="ac-kpi" style="--kc:#1e63e9"><b>${Z.notas.length}</b><span>Notas registradas</span></div></div>
+  <h3 class="ac-h3">Promedio por asignatura</h3>${barras(arr(asg).sort((a,b)=>b[1]-a[1]),5)}
+  <h3 class="ac-h3">Promedio por grupo y asignatura</h3>${barras(arr(grp).sort((a,b)=>a[1]-b[1]).slice(0,14),5)}
+  <h3 class="ac-h3">Evolución mensual del promedio</h3>${barras(arr(mes).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,v])=>[MS[+k.slice(5)-1]+' '+k.slice(0,4),v]),5)}
+  <h3 class="ac-h3">Actividades con menor promedio (temas que más cuestan)</h3>${barras(arr(tit).sort((a,b)=>a[1]-b[1]).slice(0,8),5)}`;
 }
 
 /* ---------- 6. estudiante: mi plan de estudio ---------- */
