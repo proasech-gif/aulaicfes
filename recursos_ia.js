@@ -11,10 +11,10 @@ const card='background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:
 const norm=s=>String(s||'').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,m=>m).replace(/[^A-ZÑ]/g,'');
 const clean=s=>String(s||'').toUpperCase().replace(/Á/g,'A').replace(/É/g,'E').replace(/Í/g,'I').replace(/Ó/g,'O').replace(/[ÚÜ]/g,'U').replace(/[^A-ZÑ]/g,'');
 const rnd=n=>Math.floor(Math.random()*n);
-const TABS=[['juego','🎲 Juegos didácticos'],['mapa','🧠 Mapa mental y resumen'],['mejorar','✍️ Mejorar un texto'],['corregir','📋 Corregir redacción']];
+const TABS=[['guia','📘 Guías de trabajo'],['juego','🎲 Juegos didácticos'],['mapa','🧠 Mapa mental y resumen'],['mejorar','✍️ Mejorar un texto'],['corregir','📋 Corregir redacción']];
 const JUEGOS=[['cruci','Crucigrama'],['sopa','Sopa de letras'],['bingo','Bingo'],['tarj','Tarjetas de estudio']];
 const RUB0=[{nombre:'Idea central y contenido',max:5,desc:'Responde a la consigna con ideas claras y correctas'},{nombre:'Organización y coherencia',max:5,desc:'Inicio, desarrollo y cierre; conectores'},{nombre:'Ortografía y puntuación',max:5,desc:'Escribe correctamente y puntúa con sentido'},{nombre:'Vocabulario y estilo',max:5,desc:'Palabras precisas, variadas y adecuadas'}];
-let Z={tab:'juego',grado:'',asig:'',tema:'',n:10,tj:'cruci',manual:'',items:[],juego:null,sol:false,busy:false,aviso:'',
+let Z={tab:'juego',gtipo:'aprendizaje',gclases:1,gtema:'',gctx:'',gtexto:'',guia:null,gia:false,grado:'',asig:'',tema:'',n:10,tj:'cruci',manual:'',items:[],juego:null,sol:false,busy:false,aviso:'',
  mtema:'',mtexto:'',mesq:'',mapa:null,
  mtx:'',mins:'',mres:'',tall:[],tsel:'',
  rub:JSON.parse(JSON.stringify(RUB0)),cons:'',red:'',corr:null,est:''};
@@ -64,9 +64,62 @@ function view(){
   const tb=TABS.map(([k,t])=>`<button onclick="RIA.tab('${k}')" style="padding:8px 12px;border-radius:10px 10px 0 0;font-weight:800;font-size:13px;background:${Z.tab===k?'#d97706':'#f1f5f9'};color:${Z.tab===k?'#fff':'#334155'}">${t}</button>`).join('');
   return`<div style="display:grid;gap:14px"><div style="${card};background:linear-gradient(135deg,#fffbeb,#fef3c7)"><b style="font-size:18px">🎲 Recursos con IA</b><div style="font-size:13px;color:#475569;margin-top:4px">Juegos para el aula, mapas mentales, mejora de textos y corrección de redacciones con rúbrica. Todo se puede editar e imprimir. Puedes usar el micrófono 🎤 para dictar.</div></div>
   <div style="display:flex;gap:4px;flex-wrap:wrap;border-bottom:2px solid #e2e8f0">${tb}</div>${Z.aviso?`<div style="${card};background:#fffbeb;border-color:#fcd34d;font-size:13px">⚠️ ${e(Z.aviso)}</div>`:''}
-  ${Z.tab==='juego'?vJuego():Z.tab==='mapa'?vMapa():Z.tab==='mejorar'?vMejorar():vCorregir()}</div>`}
+  ${Z.tab==='guia'?vGuia():Z.tab==='juego'?vJuego():Z.tab==='mapa'?vMapa():Z.tab==='mejorar'?vMejorar():vCorregir()}</div>`}
 const gsel=()=>`<select ${inp} onchange="RIA.set('grado',this.value)"><option value="">Grado…</option>${[0,1,2,3,4,5,6,7,8,9,10,11].map(g=>`<option value="${g}" ${String(Z.grado)===String(g)?'selected':''}>${g===0?'Transición':g+'°'}</option>`).join('')}</select>`;
 const cab=(extra)=>`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">${gsel()}<input ${inp} placeholder="Asignatura" value="${e(Z.asig)}" oninput="RIA.set('asig',this.value,1)">${extra||''}</div>`;
+
+/* ----- guías de trabajo (con IA o con plantilla) ----- */
+const GTIPOS=[['aprendizaje','Guía de aprendizaje'],['practica','Guía de práctica o laboratorio'],['lectura','Lectura comprensiva'],['repaso','Repaso y refuerzo']];
+function guiaPlantilla(){
+  const t=Z.gtema.trim()||'[tema]';
+  const prac=Z.gtipo==='practica',lec=Z.gtipo==='lectura';
+  return{titulo:'Guía de '+(prac?'práctica':lec?'lectura':'trabajo')+': '+t,
+   objetivo:'Al finalizar la guía, el estudiante estará en capacidad de [escribe aquí el objetivo de aprendizaje] sobre «'+t+'».',
+   saberes_previos:['¿Qué sabes sobre «'+t+'»?','¿Dónde has visto o usado «'+t+'» en tu vida diaria?','Escribe una duda que tengas sobre «'+t+'».'],
+   conceptos:lec?[{titulo:'Lectura',contenido:'[Pega aquí el texto que van a leer]',ejemplo:'Palabras para buscar en el diccionario: [escribe 3 a 5 palabras]'}]
+     :[{titulo:'Concepto 1: [nombre]',contenido:'[Explica el concepto con tus palabras o toma la explicación del libro de texto]',ejemplo:'[Ejemplo concreto relacionado con «'+t+'»]'},{titulo:'Concepto 2: [nombre]',contenido:'[Explicación]',ejemplo:'[Ejemplo]'}],
+   actividades:[{momento:'Inicio',descripcion:'Motivación: pregunta o situación que despierte el interés por «'+t+'» y revisión de los saberes previos.',tiempo:'10 min'},
+     {momento:'Desarrollo',descripcion:prac?'Seguir el procedimiento: 1) [paso]  2) [paso]  3) [paso]. Registrar observaciones y resultados en una tabla.':lec?'Leer el texto en voz alta y por parejas. Responder: 1) preguntas literales [..], 2) inferenciales [..], 3) críticas [..].':'Resolver las actividades: 1) [actividad]  2) [actividad]  3) [actividad]. Trabajar de forma individual y luego compartir en parejas.',tiempo:'30 min'},
+     {momento:'Cierre',descripcion:'Socializar respuestas, aclarar dudas y escribir una conclusión de dos o tres frases.',tiempo:'10 min'}],
+   evaluacion:['Participa y cumple con las actividades de la guía.','Responde correctamente las preguntas sobre «'+t+'».','Presenta el trabajo ordenado, completo y a tiempo.'],
+   recursos:['Cuaderno y lápiz','Libro de texto','[Otros recursos]'],
+   autoevaluacion:['¿Qué aprendí hoy?','¿Qué fue lo más difícil y cómo lo resolví?','¿En qué puedo mejorar?']};
+}
+function guiaHtml(g){
+  const li=a=>(a||[]).map(x=>`<li>${e(x)}</li>`).join('');
+  return`<div id="ria_guia_doc" contenteditable="true" style="${card};line-height:1.55;outline:none" title="Puedes escribir sobre la guía para ajustarla">
+  <table style="width:100%;font-size:13px;border-collapse:collapse;margin-bottom:10px"><tr><td><b>Institución:</b> ${e(M.school_name||'__________________')}</td><td><b>Docente:</b> ${e(M.full_name||'')}</td></tr><tr><td><b>Asignatura:</b> ${e(Z.asig||'__________')}</td><td><b>Grado:</b> ${Z.grado===''?'____':(+Z.grado===0?'Transición':Z.grado+'°')} &nbsp; <b>Fecha:</b> ____/____/______</td></tr><tr><td colspan="2"><b>Estudiante:</b> ______________________________ &nbsp; <b>Curso:</b> ______</td></tr></table>
+  <h2 style="font-size:20px;font-weight:800;margin:6px 0">${e(g.titulo)}</h2>
+  <h4 style="font-weight:800;margin-top:10px">🎯 Objetivo de aprendizaje</h4><p>${e(g.objetivo)}</p>
+  <h4 style="font-weight:800;margin-top:10px">💭 Saberes previos</h4><ol style="margin-left:20px">${li(g.saberes_previos)}</ol>
+  <h4 style="font-weight:800;margin-top:10px">📖 Conceptos</h4>${(g.conceptos||[]).map(c=>`<div style="margin:6px 0"><b>${e(c.titulo)}</b><p>${e(c.contenido)}</p><p><i>Ejemplo:</i> ${e(c.ejemplo)}</p></div>`).join('')}
+  <h4 style="font-weight:800;margin-top:10px">✏️ Actividades</h4>${(g.actividades||[]).map(a=>`<p><b>${e(a.momento)}</b> <small>(${e(a.tiempo)})</small>: ${e(a.descripcion)}</p>`).join('')}
+  <h4 style="font-weight:800;margin-top:10px">✅ Cómo se evalúa</h4><ul style="margin-left:20px">${li(g.evaluacion)}</ul>
+  <h4 style="font-weight:800;margin-top:10px">🧰 Recursos</h4><ul style="margin-left:20px">${li(g.recursos)}</ul>
+  <h4 style="font-weight:800;margin-top:10px">🪞 Autoevaluación</h4><ol style="margin-left:20px">${li(g.autoevaluacion)}</ol></div>`;
+}
+function vGuia(){
+  return`<div style="${card}"><h3 style="font-weight:800">Guías de trabajo para tus estudiantes</h3>
+  <div style="font-size:12.5px;color:#64748b;margin:2px 0 8px">Escribe el tema y crea la guía completa. Puedes ajustarla escribiendo directamente sobre ella, imprimirla o copiarla.</div>
+  ${cab(`<select ${inp} onchange="RIA.set('gtipo',this.value)">${GTIPOS.map(([k,t])=>`<option value="${k}" ${Z.gtipo===k?'selected':''}>${t}</option>`).join('')}</select><input ${inp} type="number" min="1" max="6" value="${Z.gclases}" title="Número de clases" placeholder="Clases" oninput="RIA.set('gclases',this.value,1)">`)}
+  <label style="display:block;font-weight:700;font-size:13px;margin-top:8px">Tema de la guía</label><div style="display:flex;gap:6px"><input ${inp} id="ria_gtema" placeholder="Ej.: Fracciones equivalentes, La célula, El texto narrativo" value="${e(Z.gtema)}" oninput="RIA.set('gtema',this.value,1)">${micB('gtema','ria_gtema')}</div>
+  <label style="display:block;font-weight:700;font-size:13px;margin-top:8px">Contexto del grupo <small style="color:#64748b">(opcional: región, intereses, nivel)</small></label><input ${inp} placeholder="Ej.: Zona rural, les gusta el fútbol" value="${e(Z.gctx)}" oninput="RIA.set('gctx',this.value,1)">
+  <label style="display:block;font-weight:700;font-size:13px;margin-top:8px">Texto base <small style="color:#64748b">(opcional: pega el contenido que debe usar la guía)</small></label><textarea rows="3" ${inp} oninput="RIA.set('gtexto',this.value,1)">${e(Z.gtexto)}</textarea>
+  <div class="ac-actions" style="margin-top:10px"><button class="ac-btn ac-ia" onclick="RIA.guiaIA()">${Z.gia?'⏳ Creando…':'✨ Crear guía con IA'}</button><button class="ac-btn ac-sec" onclick="RIA.guiaPlt()">📝 Usar plantilla de guía</button></div></div>
+  ${Z.guia?`<div class="ac-actions"><button class="ac-btn ac-ok" onclick="RIA.guiaImp()">🖨️ Imprimir guía</button><button class="ac-btn ac-neu" onclick="RIA.guiaCopia()">📋 Copiar texto</button></div>${guiaHtml(Z.guia)}`:''}`;
+}
+async function guiaIA(){
+  if(!Z.gtema.trim())return toast('⚠️','Escribe el tema de la guía','');
+  if(Z.gia)return;Z.gia=true;Z.aviso='';R();
+  try{
+    const r=await sb.functions.invoke('guia-ia',{body:{tema:Z.gtema,grado:Z.grado===''?null:+Z.grado,asignatura:Z.asig,tipo:Z.gtipo,clases:+Z.gclases||1,contexto:Z.gctx,texto:Z.gtexto}});
+    const d=r.data||{};
+    if(r.error||d.error||d.sin_clave){Z.aviso=(d.error||(d.sin_clave?'La IA todavía no está activada.':'No se pudo crear la guía.'))+' Te dejé la plantilla para que la completes.';Z.guia=guiaPlantilla()}
+    else Z.guia=d;
+  }catch(x){Z.aviso='No se pudo crear la guía con IA ('+(x.message||'error')+'). Te dejé la plantilla para que la completes.';Z.guia=guiaPlantilla()}
+  Z.gia=false;R();
+}
+const guiaTxt=()=>{const d=document.getElementById('ria_guia_doc');return d?d.innerText:''};
 /* ----- juegos ----- */
 function vJuego(){
   return`<div style="${card}"><h3 style="font-weight:800">1. Elige el juego y las palabras</h3>
@@ -244,7 +297,7 @@ function corrMan(){const rub=Z.rub.filter(r=>r.nombre.trim());if(!rub.length)ret
 const corrTxt=()=>{const c=Z.corr,T=totales();return(Z.est?'Estudiante: '+Z.est+'\n':'')+c.criterios.map(x=>'• '+x.nombre+': '+x.puntaje+'/'+x.max+(x.comentario?' — '+x.comentario:'')).join('\n')+'\nTotal: '+T.t+'/'+T.m+' · Nota: '+T.nota.toFixed(1).replace('.',',')+(c.fortalezas?'\nFortalezas: '+c.fortalezas:'')+(c.mejoras?'\nPor mejorar: '+c.mejoras:'')+(c.retro?'\n'+c.retro:'')};
 function copia(t){try{navigator.clipboard.writeText(t);toast('📋','Copiado','Ya puedes pegarlo donde quieras.')}catch(_){toast('⚠️','No pude copiar','Selecciona el texto y copia con Ctrl+C.')}}
 /* ---------- API pública ---------- */
-return{load,view,mic,
+return{load,view,mic,guiaIA,guiaPlt(){if(!Z.gtema.trim())return toast('⚠️','Escribe el tema de la guía','');Z.aviso='';Z.guia=guiaPlantilla();R()},guiaImp(){const d=document.getElementById('ria_guia_doc');if(d)printWin(Z.guia.titulo,d.innerHTML)},guiaCopia(){copia(guiaTxt())},
  tab(k){Z.tab=k;Z.aviso='';R()},
  set(k,v,q){Z[k]=v;if(!q)R()},
  item(i,k,v){Z.items[i][k]=v},quitar(i){Z.items.splice(i,1);R()},

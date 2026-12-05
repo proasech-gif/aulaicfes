@@ -8,8 +8,8 @@
   const IA_TXT=/(\bIA\b|inteligencia artificial|🤖)/i;
   const IA_TABS=['exia','bancoia'];          // pantallas que solo existen con IA
   const KEEP=['ceval','claseia','talleria','recia'];
-  const RENAME_OC=/genPlan|genBol|RIA\.mejora|TIA\.|CIA\./;                              // menús que se quedan (sin la palabra IA)
-  const IAFN=/^(calificar-ia|lab-audio|lab-generar|lab-tutor|preparar-clase|recursos-ia|taller-ia)$/;
+  const RENAME_OC=/genPlan|genBol|RIA\.mejora|RIA\.guiaPlt|TIA\.|CIA\./;                              // menús que se quedan (sin la palabra IA)
+  const IAFN=/^(guia-ia|calificar-ia|lab-audio|lab-generar|lab-tutor|preparar-clase|recursos-ia|taller-ia)$/;
   const ESC=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 
   function limpia(s){

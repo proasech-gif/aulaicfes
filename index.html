@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="aula360-ui.css?v=15">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="offline.js?v=1"></script>
+<script src="offline.js?v=2"></script>
 
 <style>body{background:#f1f5f9;color:#0f172a;font-family:system-ui,sans-serif}.on{background:#4f46e5;color:#fff}.pop{animation:pop .4s ease}@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
 #printarea{display:none}
@@ -439,7 +439,7 @@ async function go(t){
     if(t==='talleria'){await loadScript('taller_ia.js?v=1');await TIA.load()}
     if(t==='claseia'){await loadScript('clase_ia.js?v=1');await CIA.load()}
     if(t==='formatos'){await FMI.load()}
-    if(t==='recia'){await loadScript('recursos_ia.js?v=3');await RIA.load()}
+    if(t==='recia'){await loadScript('recursos_ia.js?v=4');await RIA.load()}
     if(['libro','familias','cobdoc','cobrec','biblio'].includes(t)){await loadScript('biblioteca.js?v=3');await BIB.load(t)}
     if(t==='listas'){await loadScript('listados.js?v=1');await LST.load()}
     if(t==='cgrupos'){await loadScript('consulta_grupos.js?v=1');await CGR.load()}
@@ -1126,7 +1126,7 @@ boot();
 </script>
 <script src="dashboard.js?v=40"></script>
 <script src="layout.js?v=3" defer></script>
-<script src="modo.js?v=3" defer></script>
+<script src="modo.js?v=4" defer></script>
 <script src="formatos.js?v=1" defer></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body></html>

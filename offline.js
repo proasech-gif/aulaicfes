@@ -49,10 +49,16 @@ function constructor_(kind,name,args0,real){
       if(esRed(r)||(!navigator.onLine&&r.error)){
         if(!u)return r;
         const op={id:uuid(),uid:u,ts:Date.now(),kind,name,calls,args:kind==='rpc'?args0:[],estado:'pend',intentos:0};
+        let localId=null;
+        if(esMut&&first==='insert'&&calls.some(c=>c[0]==='select')){localId='local-'+uuid();op.localId=localId}
         try{await colaPut(op)}catch(e){return r}
         refresca();
         const payload=esMut?(calls.find(c=>c[0]===first)||[0,[null]])[1][0]:null;
-        return{data:esMut?(Array.isArray(payload)?payload:payload?{...payload}:null):{ok:true,queued:true,sin_conexion:true},error:null,status:202,statusText:'Guardado sin conexión',queued:true,count:null};
+        let dat=esMut?(Array.isArray(payload)?payload.map(x=>({...x})):payload?{...payload}:null):{ok:true,queued:true,sin_conexion:true};
+        if(localId&&dat&&!Array.isArray(dat)&&dat.id==null)dat.id=localId;
+        if(localId&&Array.isArray(dat)&&dat[0]&&dat[0].id==null)dat[0].id=localId;
+        if(localId&&calls.some(c=>c[0]==='single'||c[0]==='maybeSingle')&&Array.isArray(dat))dat=dat[0];
+        return{data:dat,error:null,status:202,statusText:'Guardado sin conexión',queued:true,count:null};
       }
       if(!r.error)invalida(name);
       return r;
@@ -90,14 +96,19 @@ async function sincroniza(manual){
   sincronizando=true;estado.sync=true;pinta();let ok=0,fallo=false;
   try{
     try{await sb.auth.getSession()}catch(e){}
+    const mapa={};
+    (await colaTodos(u)).forEach(o=>{if(o.estado==='map')mapa[o.localId]=o.real});
+    const reemplaza=(v)=>{if(typeof v==='string')return mapa[v]!==undefined?mapa[v]:v;if(Array.isArray(v))return v.map(reemplaza);if(v&&typeof v==='object'&&Object.getPrototypeOf(v)===Object.prototype){const o={};for(const k in v)o[k]=reemplaza(v[k]);return o}return v};
     for(const op of L){
       try{
+        if(Object.keys(mapa).length){op.calls=reemplaza(op.calls);op.args=reemplaza(op.args||[])}
         if(await conflictoUpdate(real,op)){op.estado='conflicto';op.msg='El servidor tiene un cambio más reciente.';await colaPut(op);continue}
         let q=op.kind==='rpc'?real.rpc(op.name,...(op.args||[])):real.from(op.name);
         (op.calls||[]).forEach(([m,a])=>{q=q[m](...a)});
         const r=await q;
         if(esRed(r)){op.intentos++;await colaPut(op);fallo=true;break}
         if(r.error){op.estado='error';op.msg=String(r.error.message||r.error).slice(0,200);op.intentos++;await colaPut(op);continue}
+        if(op.localId){const d=Array.isArray(r.data)?r.data[0]:r.data;if(d&&d.id!=null){mapa[op.localId]=d.id;await colaPut({id:'map-'+op.localId,uid:u,ts:0,estado:'map',localId:op.localId,real:d.id})}}
         await colaDel(op.id);ok++;
       }catch(e){op.intentos++;try{await colaPut(op)}catch(_){}fallo=true;break}
     }
@@ -127,11 +138,36 @@ function pinta(){
 }
 async function abrePanel(){
   if(panel){panel.remove();panel=null;return}
-  const u=uid();const L=u?await colaTodos(u):[];
+  const u=uid();const L=(u?await colaTodos(u):[]).filter(x=>x.estado!=='map');
   panel=document.createElement('div');panel.id='offl-pan';
   const nom=o=>o.kind==='rpc'?o.name:(o.calls[0]?o.calls[0][0]:'')+' en '+o.name;
-  panel.innerHTML=`<b>${estado.online?'Con conexión':'Sin conexión'}</b><div style="margin-top:6px;color:#475569">${L.length?`Hay <b>${L.length}</b> cambio(s) guardados en este dispositivo:<ul style="margin:6px 0 0 16px;padding:0">${L.slice(0,8).map(o=>`<li>${nom(o).replace(/[<>&]/g,'')} — ${o.estado==='pend'?'pendiente':o.estado==='error'?'error: '+(o.msg||'').replace(/[<>&]/g,''):'conflicto: '+(o.msg||'').replace(/[<>&]/g,'')}</li>`).join('')}</ul>`:'Todo está sincronizado. Si pierdes la conexión puedes seguir trabajando: tu trabajo se guarda en este dispositivo y se envía solo al volver internet.'}</div><div><button class="pri" onclick="OFFL.sync(true);document.getElementById('offl-pan').remove()">🔄 Sincronizar ahora</button><button onclick="document.getElementById('offl-pan').remove()">Cerrar</button></div>`;
+  panel.innerHTML=`<b>${estado.online?'Con conexión':'Sin conexión'}</b><div style="margin-top:6px;color:#475569">${L.length?`Hay <b>${L.length}</b> cambio(s) guardados en este dispositivo:<ul style="margin:6px 0 0 16px;padding:0">${L.slice(0,8).map(o=>`<li>${nom(o).replace(/[<>&]/g,'')} — ${o.estado==='pend'?'pendiente':o.estado==='error'?'error: '+(o.msg||'').replace(/[<>&]/g,''):'conflicto: '+(o.msg||'').replace(/[<>&]/g,'')}</li>`).join('')}</ul>`:'Todo está sincronizado. Si pierdes la conexión puedes seguir trabajando: tu trabajo se guarda en este dispositivo y se envía solo al volver internet.'}</div><div><button class="pri" onclick="OFFL.sync(true);document.getElementById('offl-pan').remove()">🔄 Sincronizar ahora</button><button onclick="document.getElementById('offl-pan').remove();OFFL.preparar()">📥 Preparar para trabajar sin internet</button><button onclick="document.getElementById('offl-pan').remove()">Cerrar</button></div>`;
   document.body.appendChild(panel);
+}
+/* ---------- preparar para trabajar sin internet ---------- */
+async function preparar(){
+  if(!navigator.onLine)return aviso('Necesitas internet para descargar.');
+  const u=uid();if(!u||typeof go!=='function')return;
+  const ids=[...new Set([...document.querySelectorAll('[onclick^="go("]')].map(b=>((b.getAttribute('onclick')||'').match(/go\('([^']+)'/)||[])[1]).filter(Boolean))].filter(x=>!/^(perfil)$/.test(x));
+  const start=typeof tab!=='undefined'?tab:ids[0];
+  const ov=document.createElement('div');ov.id='offl-prep';ov.style.cssText='position:fixed;inset:0;z-index:99998;background:rgba(9,20,45,.7);display:flex;align-items:center;justify-content:center;font-family:"Segoe UI",Arial,sans-serif';
+  ov.innerHTML='<div style="background:#fff;border-radius:18px;padding:24px;max-width:380px;width:92%;text-align:center"><div style="font-size:34px">📥</div><b style="font-size:17px;color:#0f2a55">Preparando para trabajar sin internet</b><div id="offl-prep-t" style="margin:10px 0;color:#475569;font-size:13px">Descargando tus pantallas y datos…</div><div style="height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden"><div id="offl-prep-b" style="height:100%;width:0;background:#16a34a;transition:width .3s"></div></div><div style="font-size:12px;color:#64748b;margin-top:10px">No cierres esta ventana.</div></div>';
+  document.body.appendChild(ov);
+  const set=(i,n,t)=>{const b=document.getElementById('offl-prep-b'),x=document.getElementById('offl-prep-t');if(b)b.style.width=Math.round(i/n*100)+'%';if(x)x.textContent=t};
+  // banco de preguntas (para crear exámenes sin internet)
+  let extra=[];
+  try{
+    const r=await sb.from('asignaturas').select('nombre,banco_subject').order('nombre');
+    const subs=(r.data||[]).filter(x=>x.banco_subject&&(M.is_admin||!(M.asignaturas&&M.asignaturas.length)||M.asignaturas.includes(x.nombre)||(M.banco_subjects||[]).includes(x.banco_subject)));
+    extra=subs;
+  }catch(e){}
+  const n=ids.length+extra.length;let i=0;
+  for(const t of ids){set(i,n,'Pantalla '+(i+1)+' de '+n);try{await go(t)}catch(e){}await new Promise(r=>setTimeout(r,500));i++}
+  for(const sj of extra){set(i,n,'Banco de preguntas: '+sj.nombre);try{await sb.rpc('periodo_banco',{p_subject:sj.banco_subject,p_grade:null})}catch(e){}i++}
+  try{localStorage.setItem('aula360_prep_'+u,String(Date.now()))}catch(e){}
+  set(n,n,'Listo ✅');await new Promise(r=>setTimeout(r,700));ov.remove();
+  try{await go(start)}catch(e){}
+  aviso('Listo: ya puedes trabajar sin internet con lo que descargaste.');
 }
 /* ---------- instalación ---------- */
 function envolver(cliente){
@@ -159,5 +195,5 @@ function envolver(cliente){
 addEventListener('online',()=>{estado.online=true;pinta();setTimeout(()=>sincroniza(false),800)});
 addEventListener('offline',()=>{estado.online=false;pinta()});
 document.addEventListener('DOMContentLoaded',()=>{pinta();refresca();setInterval(()=>{if(navigator.onLine&&estado.pend)sincroniza(false)},30000);setTimeout(()=>sincroniza(false),3000)});
-window.OFFL={wrap:envolver,sync:sincroniza,estado:()=>({...estado}),cola:()=>colaTodos(uid()),limpiar:()=>limpiaCache(uid())};
+window.OFFL={preparar,wrap:envolver,sync:sincroniza,estado:()=>({...estado}),cola:()=>colaTodos(uid()),limpiar:()=>limpiaCache(uid())};
 })();
