@@ -28,10 +28,24 @@
     }
     flush();
   }
+  const isTab=b=>b.classList.contains('ac-tab')||/padding:9px 14px/.test(b.getAttribute('style')||'');
+  function mergeTabs(root){
+    const main=root.querySelector('.aic-main')||root;
+    const rows=[...main.querySelectorAll('.ac-tabs,.ac-row')].filter(r=>r.children.length>=2&&[...r.children].every(c=>c.tagName==='BUTTON'&&isTab(c)));
+    if(rows.length<2||rows.length>3)return;
+    const A=rows[0];if(!A.classList.contains('ac-tabs'))return;
+    rows.slice(1).forEach(B=>{
+      const sep=document.createElement('span');sep.className='ac-vsep';A.appendChild(sep);
+      [...B.children].forEach(b=>{const on=!b.classList.contains('ac-tab')?/#1e63e9/.test(b.getAttribute('style')||''):b.classList.contains('on');b.removeAttribute('style');b.className='ac-tab'+(on?' on':'');A.appendChild(b)});
+      let w=B;while(w.parentElement&&w.parentElement!==main&&w.parentElement.children.length===1&&!w.parentElement.contains(A))w=w.parentElement;
+      w.remove();
+    });
+  }
   let t=0;
   function run(){
     t=0;const root=document.getElementById('app')||document.body;
     root.querySelectorAll('button').forEach(b=>{const p=b.parentElement;if(p&&!p.dataset.acrow&&!p.closest(SKIP)){if(p.parentElement)groupWrapped(p.parentElement);fixParent(p)}});
+    mergeTabs(root);
   }
   new MutationObserver(()=>{if(!t)t=requestAnimationFrame(run)}).observe(document.documentElement,{childList:true,subtree:true});
   run();

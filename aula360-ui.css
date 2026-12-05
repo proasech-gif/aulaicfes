@@ -368,3 +368,5 @@ button[style*="padding:9px 14px"][style*="border:1.5px solid"]:active{transform:
 .ac-row>button,.ac-tab,.ac-actions>button,.ac-acts>button{white-space:nowrap!important;flex:0 0 auto!important}
 .ac-row>button,.ac-actions>button{padding:8px 13px!important;font-size:13px!important}
 .ac-tabs{overflow-y:hidden}
+.ac-vsep{flex:0 0 1px;align-self:stretch;background:#c5d2e6;margin:4px 6px}
+.aic-card:has(>.ac-tabs){margin-bottom:14px}
