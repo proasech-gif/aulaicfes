@@ -343,7 +343,7 @@ button[style*="background:#f1f5f9"]:not(.aic-nav):not(.aic-link):not(.aic-icon-b
 .ac-row{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;gap:8px 10px!important;align-items:center;margin-top:10px;margin-bottom:6px}
 .ac-row>button,.ac-row>div>button{width:auto!important;margin:0!important;flex:0 0 auto}
 .ac-row>.ac-sp{flex:1}
-@media(max-width:560px){.ac-row>button{flex:1 1 calc(50% - 10px)}}
+
 
 /* ===== Pestañas internas de las pantallas (todas las secciones): barra compacta y profesional ===== */
 button[style*="padding:9px 14px"][style*="border:1.5px solid"]{
@@ -362,3 +362,9 @@ button[style*="padding:9px 14px"][style*="border:1.5px solid"]:active{transform:
 .aic-table-wrap td .aic-link:active{transform:translateY(2px);box-shadow:none}
 .aic-table-wrap td{font-size:13px!important;color:#334155}
 .aic-table-wrap th{font-size:11px!important;color:#475a78}
+
+/* ===== Todos los botones de un grupo en UNA sola línea (si no caben, se desplaza de lado) ===== */
+.ac-row,.ac-tabs,.ac-actions,.ac-acts{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;padding-bottom:4px}
+.ac-row>button,.ac-tab,.ac-actions>button,.ac-acts>button{white-space:nowrap!important;flex:0 0 auto!important}
+.ac-row>button,.ac-actions>button{padding:8px 13px!important;font-size:13px!important}
+.ac-tabs{overflow-y:hidden}

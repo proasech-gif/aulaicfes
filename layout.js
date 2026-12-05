@@ -12,6 +12,7 @@
     if(others.some(k=>k.querySelector&&k.querySelector('button,input,select,textarea,table')))return;
     if(others.length>bts.length)return;
     const cs=getComputedStyle(p);
+    if(cs.display==='flex'&&cs.flexWrap!=='nowrap'&&bts.length>=2&&others.length===0){p.dataset.acrow='1';p.classList.add('ac-row');return}
     const col=cs.display==='grid'||cs.display==='block'||(cs.display==='flex'&&cs.flexDirection==='column');
     if(!col&&cs.display!=='flex'&&cs.display!=='inline-flex')return;
     p.dataset.acrow='1';p.classList.add('ac-row');
