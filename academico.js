@@ -1,0 +1,305 @@
+/* AULA360 — Seguimiento académico
+   Docente: alertas de riesgo, plan de mejoramiento con IA, comentarios de boletín con IA, rúbricas, comparativo.
+   Rector/coordinador: alertas, comparativo, planes de mejora y boletín consolidado (solo lectura).
+   Estudiante: mi plan de estudio (qué reforzar, pendientes, comentarios, ruta Saber 11). */
+window.ACAD=(function(){
+const e=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fF=d=>d?new Date(d).toLocaleDateString('es-CO',{day:'2-digit',month:'short',year:'numeric'}):'';
+const N1=v=>(Math.round(v*10)/10).toFixed(1).replace('.',',');
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const isDir=()=>M&&(M.role==='rector'||M.role==='coordinador');
+const R=()=>render();
+const inp='style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;width:100%;font-size:13px"';
+const bt=(c,x='')=>`style="background:${c};color:#fff;padding:7px 11px;border-radius:9px;font-weight:700;font-size:13px;${x}"`;
+const chip=(t,c)=>`<span style="background:${c};color:#fff;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:800;white-space:nowrap">${e(t)}</span>`;
+const RUB_BASE=[
+ {nombre:'Taller escrito',criterios:[{nombre:'Procedimiento',max:3,desc:'Pasos ordenados y correctos; crédito parcial por pasos bien hechos'},{nombre:'Resultado',max:1.5,desc:'Respuesta final correcta y con unidades'},{nombre:'Claridad y orden',max:.5,desc:'Letra legible y trabajo ordenado'}]},
+ {nombre:'Exposición oral',criterios:[{nombre:'Dominio del tema',max:2,desc:'Explica con seguridad y exactitud'},{nombre:'Organización',max:1,desc:'Inicio, desarrollo y cierre claros'},{nombre:'Expresión oral',max:1,desc:'Volumen, ritmo y vocabulario'},{nombre:'Material de apoyo',max:1,desc:'Apoyos visuales claros y pertinentes'}]},
+ {nombre:'Informe de laboratorio',criterios:[{nombre:'Hipótesis y objetivo',max:1,desc:'Claros y coherentes con la práctica'},{nombre:'Procedimiento y datos',max:1.5,desc:'Registro completo y ordenado'},{nombre:'Análisis y conclusiones',max:1.5,desc:'Interpreta los datos y concluye con evidencia'},{nombre:'Presentación',max:1,desc:'Formato, ortografía y limpieza'}]},
+ {nombre:'Ensayo o redacción',criterios:[{nombre:'Tesis y argumentos',max:2,desc:'Postura clara con argumentos sólidos'},{nombre:'Coherencia y cohesión',max:1.5,desc:'Ideas conectadas y párrafos bien construidos'},{nombre:'Ortografía y gramática',max:1,desc:'Uso correcto de la lengua'},{nombre:'Uso de fuentes',max:.5,desc:'Cita o menciona sus fuentes'}]}];
+let Z={tab:'alertas',notas:[],asis:[],sin:[],rubs:[],planes:[],coms:[],ok:false,fa:'',fg:'',fp:'',busy:{},bol:{asig:'',per:1,txt:{}},plan:null,est:{planes:[],pend:[],coms:[],retro:[],saber:null,notas:[],ok:false}};
+
+async function load(t){
+  if(t==='miplan'){await loadEst();return}
+  const q=await Promise.all([sb.rpc('acad_notas'),sb.rpc('acad_asistencia'),sb.rpc('acad_sin_entregar'),
+    sb.from('rubricas').select('*').order('created_at',{ascending:false}),
+    sb.from('planes_mejora').select('*').order('created_at',{ascending:false}).limit(300),
+    sb.from('boletin_comentarios').select('*').order('updated_at',{ascending:false}).limit(1000)]);
+  Z.notas=q[0].data||[];Z.asis=q[1].data||[];Z.sin=q[2].data||[];Z.rubs=q[3].data||[];Z.planes=q[4].data||[];Z.coms=q[5].data||[];Z.ok=true;
+  if(!isDir()&&!['alertas','plan','boletin','rubricas','comparativo'].includes(Z.tab))Z.tab='alertas';
+}
+
+/* ---------- análisis ---------- */
+function resumen(){ // por estudiante y asignatura
+  const m={};
+  Z.notas.forEach(x=>{const k=x.est_id+'|'+x.asignatura;const o=m[k]||(m[k]={est:x.est_id,nombre:x.est_nombre,grado:x.grado,grupo:x.grupo,asig:x.asignatura,n:[],faltas:0,ses:0,sin:[]});o.n.push({nota:+x.nota,fecha:x.fecha,titulo:x.titulo,tipo:x.tipo})});
+  Z.asis.forEach(x=>{const k=x.est_id+'|'+x.asignatura;const o=m[k]||(m[k]={est:x.est_id,nombre:x.est_nombre,grado:x.grado,grupo:x.grupo,asig:x.asignatura,n:[],faltas:0,ses:0,sin:[]});o.faltas+=+x.faltas;o.ses+=+x.sesiones});
+  Z.sin.forEach(x=>{const k=x.est_id+'|*';(m[k]||(m[k]={est:x.est_id,nombre:x.est_nombre,grado:x.grado,grupo:x.grupo,asig:'(varias)',n:[],faltas:0,ses:0,sin:[]})).sin.push(x.trabajo)});
+  return Object.values(m).map(o=>{o.n.sort((a,b)=>new Date(a.fecha)-new Date(b.fecha));o.prom=avg(o.n.map(x=>x.nota));return o});
+}
+function alertas(){
+  const out=[];
+  resumen().forEach(o=>{
+    const s=[];
+    if(o.prom!=null&&o.prom<3)s.push({t:'Promedio bajo ('+N1(o.prom)+')',p:o.prom<2.5?2:1});
+    if(o.n.length>=4){const m=Math.floor(o.n.length/2),a=avg(o.n.slice(0,m).map(x=>x.nota)),b=avg(o.n.slice(m).map(x=>x.nota));if(a-b>=0.8)s.push({t:'Notas en caída ('+N1(a)+' → '+N1(b)+')',p:1})}
+    if(o.ses>=4&&o.faltas/o.ses>=0.2)s.push({t:'Inasistencia alta ('+o.faltas+' de '+o.ses+' clases)',p:o.faltas/o.ses>=0.35?2:1});
+    if(o.sin.length)s.push({t:o.sin.length+' trabajo(s) sin entregar',p:o.sin.length>=3?2:1});
+    if(!s.length)return;
+    const pts=s.reduce((a,x)=>a+x.p,0);
+    out.push({...o,senales:s,nivel:pts>=3||s.length>=3?3:pts>=2?2:1});
+  });
+  return out.sort((a,b)=>b.nivel-a.nivel||(a.prom??5)-(b.prom??5));
+}
+const NIV={3:['Alto','#dc2626'],2:['Medio','#ea580c'],1:['Bajo','#ca8a04']};
+const optsUn=(arr,v,l)=>`<option value="">${l}</option>`+[...new Set(arr.filter(x=>x!=null&&x!==''))].sort().map(x=>`<option value="${e(x)}" ${String(v)===String(x)?'selected':''}>${e(x)}</option>`).join('');
+const filtra=r=>r.filter(x=>(!Z.fa||x.asig===Z.fa)&&(!Z.fg||String(x.grado)===String(Z.fg)));
+function barraFiltros(rs){
+  return`<div style="display:flex;gap:10px;flex-wrap:wrap;margin:8px 0"><select onchange="ACAD.f('fa',this.value)" ${inp.replace('width:100%','min-width:180px')}>${optsUn(rs.map(x=>x.asig),Z.fa,'Todas las asignaturas')}</select><select onchange="ACAD.f('fg',this.value)" ${inp.replace('width:100%','min-width:140px')}>${optsUn(rs.map(x=>x.grado),Z.fg,'Todos los grados')}</select></div>`;
+}
+
+/* ---------- pantalla principal ---------- */
+function tabsList(){
+  const l=[['alertas','🚨 Alertas de riesgo']];
+  if(!isDir())l.push(['plan','🛟 Plan de mejora'],['boletin','🧾 Comentarios de boletín'],['rubricas','📐 Rúbricas']);
+  l.push(['comparativo','📊 Comparativo']);
+  if(isDir())l.push(['planes','🛟 Planes de mejora'],['boletin','🧾 Boletín']);
+  return l;
+}
+function view(){
+  const tabs=tabsList().map(x=>`<button onclick="ACAD.tab('${x[0]}')" style="padding:9px 14px;border-radius:10px;font-weight:800;border:1.5px solid ${Z.tab===x[0]?'#1e63e9':'#cbd5e1'};background:${Z.tab===x[0]?'#e8f1ff':'#fff'};color:${Z.tab===x[0]?'#1e3a8a':'#334155'}">${x[1]}</button>`).join('');
+  const sub=!Z.ok?'<p>⏳ Cargando…</p>':({alertas:vAlertas,plan:vPlan,boletin:vBoletin,rubricas:vRubricas,comparativo:vComparativo,planes:vPlanesDir}[Z.tab]||vAlertas)();
+  return`<div class="aic-card" style="padding:18px"><h2 style="font-weight:800;font-size:19px">🎯 Seguimiento académico</h2><p style="font-size:13px;color:#64748b;margin:4px 0 10px">Detecta a tiempo quién necesita apoyo, crea planes de mejora y comentarios con IA (tú revisas y apruebas), y compara resultados.</p><div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px">${tabs}</div>${sub}</div>`;
+}
+
+/* ---------- 1. alertas ---------- */
+function vAlertas(){
+  const all=alertas(),rs=filtra(all);
+  if(!Z.notas.length&&!Z.asis.length&&!Z.sin.length)return'<p style="font-size:14px;color:#b45309">Aún no hay notas ni asistencia registradas. Cuando los estudiantes presenten exámenes, entreguen talleres y se tome asistencia, aquí aparecerán las alertas.</p>';
+  if(!all.length)return'<p style="font-size:14px;color:#15803d;font-weight:700">✅ No hay estudiantes en riesgo con los datos actuales.</p>';
+  const k=n=>rs.filter(x=>x.nivel===n).length;
+  return`<div style="display:flex;gap:10px;flex-wrap:wrap">${[3,2,1].map(n=>`<div style="border-radius:12px;border:1.5px solid ${NIV[n][1]};padding:8px 14px"><b style="font-size:22px;color:${NIV[n][1]}">${k(n)}</b><div style="font-size:12px;font-weight:700">Riesgo ${NIV[n][0].toLowerCase()}</div></div>`).join('')}</div>
+  ${barraFiltros(all)}
+  <div class="aic-table-wrap"><table style="min-width:720px"><thead><tr><th>RIESGO</th><th>ESTUDIANTE</th><th>GRADO</th><th>ASIGNATURA</th><th>SEÑALES</th><th></th></tr></thead><tbody>${rs.map((x,i)=>`<tr><td>${chip(NIV[x.nivel][0],NIV[x.nivel][1])}</td><td>${e(x.nombre)}</td><td>${x.grado}° ${e(x.grupo||'')}</td><td>${e(x.asig)}</td><td style="font-size:12.5px">${x.senales.map(s=>'• '+e(s.t)).join('<br>')}</td><td>${!isDir()&&x.prom!=null&&x.prom<3?`<button onclick="ACAD.planPara('${x.est}','${e(x.asig).replace(/'/g,'&#39;')}')" ${bt('#7c3aed')}>🛟 Crear plan</button>`:''}</td></tr>`).join('')}</tbody></table></div>
+  <div style="margin-top:10px"><button onclick="ACAD.imprimirAlertas()" ${bt('#16a34a')}>🖨️ Imprimir lista</button></div>`;
+}
+function imprimirAlertas(){
+  const rs=filtra(alertas());
+  doPrint(`<div style="font-family:Arial;font-size:12pt"><h2>Alertas de riesgo académico</h2><p>${fF(new Date())}</p><table style="border-collapse:collapse;width:100%">${rs.map(x=>`<tr><td style="border:1px solid #000;padding:4px">${NIV[x.nivel][0]}</td><td style="border:1px solid #000;padding:4px">${e(x.nombre)}</td><td style="border:1px solid #000;padding:4px">${x.grado}° ${e(x.grupo||'')}</td><td style="border:1px solid #000;padding:4px">${e(x.asig)}</td><td style="border:1px solid #000;padding:4px">${x.senales.map(s=>e(s.t)).join('; ')}</td></tr>`).join('')}</table></div>`,{tipo:'ASI',titulo:'Alertas de riesgo académico',sinCodigo:true});
+}
+
+/* ---------- 2. plan de mejora ---------- */
+async function ia(body){
+  const r=await sb.functions.invoke('calificar-ia',{body});let d=r.data;
+  if(r.error&&!d){try{d=await r.error.context.json()}catch(_){}}
+  if(!d||d.error||d.sin_clave){toast('⚠️','No se pudo usar la IA',d&&d.sin_clave?'La IA aún no está activada en la plataforma.':(d&&d.error)||(r.error&&r.error.message)||'Intenta de nuevo');return null}
+  return d;
+}
+function planPara(est,asig){Z.tab='plan';Z.pick=est+'|'+asig;R();setTimeout(()=>{const x=document.getElementById('acad-pick');if(x)x.scrollIntoView({behavior:'smooth'})},50)}
+function vPlan(){
+  const cand=resumen().filter(x=>x.prom!=null&&x.prom<3).sort((a,b)=>a.prom-b.prom);
+  const enviados=Z.planes.filter(p=>p.estado==='enviado').length;
+  return`<div id="acad-pick"><b>Estudiantes con promedio menor a 3,0</b> <small style="color:#64748b">(${cand.length})</small></div>
+  ${cand.length?`<div class="aic-table-wrap" style="margin-top:6px"><table style="min-width:640px"><thead><tr><th>ESTUDIANTE</th><th>GRADO</th><th>ASIGNATURA</th><th>PROMEDIO</th><th></th></tr></thead><tbody>${cand.map(x=>{const k=x.est+'|'+x.asig,ya=Z.planes.some(p=>p.estudiante_id===x.est&&p.asignatura===x.asig&&p.anio===new Date().getFullYear());return`<tr style="${Z.pick===k?'background:#eef2ff':''}"><td>${e(x.nombre)}</td><td>${x.grado}° ${e(x.grupo||'')}</td><td>${e(x.asig)}</td><td><b>${N1(x.prom)}</b></td><td><button ${Z.busy[k]?'disabled':''} onclick="ACAD.genPlan('${x.est}','${e(x.asig).replace(/'/g,'&#39;')}')" ${bt('#7c3aed')}>${Z.busy[k]?'⏳ Creando…':ya?'🤖 Crear otro':'🤖 Crear plan con IA'}</button></td></tr>`}).join('')}</tbody></table></div>`:'<p style="font-size:14px;color:#15803d;margin-top:8px">✅ Nadie tiene promedio menor a 3,0 con los datos actuales.</p>'}
+  <div style="margin-top:16px"><b>Planes creados</b> <small style="color:#64748b">(${Z.planes.length} · ${enviados} enviados)</small></div>${listaPlanes(false)}`;
+}
+function listaPlanes(ro){
+  if(!Z.planes.length)return'<p style="font-size:13.5px;color:#64748b;margin-top:6px">Todavía no hay planes.</p>';
+  const nom=id=>(Z.notas.find(x=>x.est_id===id)||{}).est_nombre||'Estudiante';
+  return`<div class="aic-table-wrap" style="margin-top:6px"><table style="min-width:640px"><thead><tr><th>FECHA</th><th>ESTUDIANTE</th><th>ASIGNATURA</th><th>ESTADO</th><th></th></tr></thead><tbody>${Z.planes.map(p=>`<tr><td>${fF(p.created_at)}</td><td>${e(nom(p.estudiante_id))}</td><td>${e(p.asignatura)}</td><td>${p.estado==='enviado'?'📤 Enviado':'📝 Borrador'}</td><td style="white-space:nowrap"><button onclick="ACAD.verPlan('${p.id}')" ${bt('#1e63e9')}>👁 Ver</button> <button onclick="ACAD.impPlan('${p.id}')" ${bt('#16a34a')}>🖨️</button>${ro?'':` ${p.estado==='borrador'?`<button onclick="ACAD.editPlan('${p.id}')" ${bt('#0f766e')}>✏️ Editar</button> <button onclick="ACAD.enviarPlan('${p.id}')" ${bt('#7c3aed')}>📤 Enviar</button> `:''}<button onclick="ACAD.borrarPlan('${p.id}')" ${bt('#64748b')}>🗑</button>`}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function vPlanesDir(){return`<p style="font-size:13px;color:#64748b">Planes de mejora creados por los docentes de tu colegio (solo lectura).</p>${listaPlanes(true)}`}
+async function genPlan(est,asig){
+  const k=est+'|'+asig,o=resumen().find(x=>x.est===est&&x.asig===asig);if(!o)return;
+  Z.busy[k]=true;R();
+  try{
+    const bajas=o.n.filter(x=>x.nota<3).sort((a,b)=>a.nota-b.nota).slice(0,6);
+    const d=await ia({modo:'plan',asignatura:asig,grado:o.grado+'°',promedio:o.prom,notas:o.n.slice(-12).map(x=>({titulo:x.titulo,tipo:x.tipo,nota:x.nota})),temas:bajas.map(x=>x.titulo),faltas:o.faltas,sesiones:o.ses});
+    if(!d)return;
+    const row={estudiante_id:est,colegio_id:M.colegio_id||null,asignatura:asig,anio:new Date().getFullYear(),temas:bajas.map(x=>x.titulo),contenido:{titulo:d.titulo,diagnostico:d.diagnostico,metas:d.metas,ejercicios:d.ejercicios,recomendaciones:d.recomendaciones,cronograma:d.cronograma,criterio_recuperacion:d.criterio_recuperacion,promedio:+N1(o.prom).replace(',','.'),grado:o.grado}};
+    const r=await sb.from('planes_mejora').insert(row).select().single();if(r.error)return err(r.error);
+    Z.planes.unshift(r.data);toast('🛟','Plan creado como borrador','Revísalo, edítalo y envíalo al estudiante');verPlan(r.data.id);
+  }finally{Z.busy[k]=false;R()}
+}
+const nomEst=id=>(Z.notas.find(x=>x.est_id===id)||{}).est_nombre||'Estudiante';
+function planHtml(p,nombre){
+  const c=p.contenido||{},L=a=>(a||[]).map(x=>`<li>${e(x)}</li>`).join('');
+  return`<div style="font-family:Arial,sans-serif;font-size:12pt;text-align:justify"><h2 style="margin:0 0 4px;font-size:15pt">${e(c.titulo||'Plan de mejoramiento')}</h2><p style="margin:0 0 10px;color:#475569">${e(nombre)} · ${e(p.asignatura)}${c.grado?' · '+c.grado+'°':''} · ${fF(p.created_at)}</p>
+  <h3 style="font-size:12.5pt;margin:10px 0 4px">Diagnóstico</h3><p>${e(c.diagnostico)}</p>
+  <h3 style="font-size:12.5pt;margin:10px 0 4px">Metas</h3><ul>${L(c.metas)}</ul>
+  <h3 style="font-size:12.5pt;margin:10px 0 4px">Ejercicios de refuerzo</h3>${(c.ejercicios||[]).map((x,i)=>`<p><b>${i+1}. ${e(x.tema)}</b><br>${e(x.enunciado).replace(/\n/g,'<br>')}</p>${p.__sol===false?'':`<p style="margin-left:14px;color:#334155"><i>Solución:</i> ${e(x.solucion).replace(/\n/g,'<br>')}</p>`}`).join('')}
+  <h3 style="font-size:12.5pt;margin:10px 0 4px">Recomendaciones de estudio</h3><ul>${L(c.recomendaciones)}</ul>
+  <h3 style="font-size:12.5pt;margin:10px 0 4px">Cronograma</h3><table style="border-collapse:collapse;width:100%">${(c.cronograma||[]).map(x=>`<tr><td style="border:1px solid #000;padding:4px;width:110px"><b>${e(x.semana)}</b></td><td style="border:1px solid #000;padding:4px">${e(x.actividad)}</td></tr>`).join('')}</table>
+  <h3 style="font-size:12.5pt;margin:10px 0 4px">Criterio de recuperación</h3><p>${e(c.criterio_recuperacion)}</p></div>`;
+}
+function modal(h){document.getElementById('acad-m')?.remove();const m=document.createElement('div');m.id='acad-m';m.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px';m.innerHTML=`<div style="background:#fff;border-radius:14px;max-width:820px;width:100%;max-height:92vh;overflow:auto;padding:16px"><div style="text-align:right;margin-bottom:6px"><button onclick="ACAD.cerrar()" ${bt('#475569')}>Cerrar</button></div>${h}</div>`;document.body.appendChild(m)}
+const cerrar=()=>document.getElementById('acad-m')?.remove();
+const planDe=id=>Z.planes.find(p=>p.id===id);
+function verPlan(id){const p=planDe(id);if(p)modal(planHtml(p,nomEst(p.estudiante_id)))}
+function impPlan(id){const p=planDe(id);if(p)doPrint(planHtml(p,nomEst(p.estudiante_id)),{tipo:'PLA',titulo:'Plan de mejoramiento · '+nomEst(p.estudiante_id),sinCodigo:true})}
+function editPlan(id){
+  const p=planDe(id);if(!p)return;const c=p.contenido||{},ta=(k,l,v,r=3)=>`<label style="font-size:12px;font-weight:700">${l}</label><textarea id="pe_${k}" rows="${r}" ${inp}>${e(v)}</textarea>`;
+  modal(`<b>Editar plan</b><div style="display:grid;gap:8px;margin-top:8px">${ta('dx','Diagnóstico',c.diagnostico||'',4)}${ta('mt','Metas (una por línea)',(c.metas||[]).join('\n'))}${ta('rc','Recomendaciones (una por línea)',(c.recomendaciones||[]).join('\n'),4)}${ta('cr','Criterio de recuperación',c.criterio_recuperacion||'',2)}<div style="text-align:right"><button onclick="ACAD.guardarPlan('${id}')" ${bt('#0f766e')}>💾 Guardar cambios</button></div></div>`);
+}
+async function guardarPlan(id){
+  const p=planDe(id);if(!p)return;const v=k=>(document.getElementById('pe_'+k)||{}).value||'',L=s=>s.split('\n').map(x=>x.trim()).filter(Boolean);
+  const c={...p.contenido,diagnostico:v('dx'),metas:L(v('mt')),recomendaciones:L(v('rc')),criterio_recuperacion:v('cr')};
+  const r=await sb.from('planes_mejora').update({contenido:c}).eq('id',id);if(r.error)return err(r.error);p.contenido=c;cerrar();toast('💾','Cambios guardados','');R();
+}
+async function enviarPlan(id){
+  const p=planDe(id);if(!p)return;if(!confirm('¿Enviar este plan a '+nomEst(p.estudiante_id)+'? Lo verá en «Mi plan de estudio».'))return;
+  const r=await sb.from('planes_mejora').update({estado:'enviado',enviado_at:new Date().toISOString()}).eq('id',id);if(r.error)return err(r.error);
+  p.estado='enviado';
+  try{await sb.rpc('mensaje_enviar',{p_para:p.estudiante_id,p_tipo:'nota',p_asunto:'Tu plan de mejoramiento de '+p.asignatura,p_texto:'Tu docente preparó un plan de mejoramiento para ti. Lo encuentras en «Mi plan de estudio».'})}catch(_){}
+  toast('📤','Plan enviado','El estudiante ya lo puede ver');R();
+}
+async function borrarPlan(id){if(!confirm('¿Eliminar este plan?'))return;const r=await sb.from('planes_mejora').delete().eq('id',id);if(r.error)return err(r.error);Z.planes=Z.planes.filter(p=>p.id!==id);R()}
+
+/* ---------- 3. boletín ---------- */
+function boletinFilas(){
+  const asig=Z.bol.asig,rs=resumen().filter(x=>x.asig===asig&&(!Z.fg||String(x.grado)===String(Z.fg)));
+  return rs.sort((a,b)=>(a.grado-b.grado)||String(a.grupo).localeCompare(b.grupo)||a.nombre.localeCompare(b.nombre));
+}
+function vBoletin(){
+  if(isDir())return vBoletinDir();
+  const asigs=[...new Set(resumen().map(x=>x.asig).filter(a=>a&&a!=='(varias)'))].sort();
+  if(!Z.bol.asig||!asigs.includes(Z.bol.asig))Z.bol.asig=asigs[0]||'';
+  const rs=boletinFilas();
+  const ex=(id,per)=>Z.coms.find(c=>c.estudiante_id===id&&c.asignatura===Z.bol.asig&&c.periodo===+Z.bol.per&&c.anio===new Date().getFullYear());
+  const hdr=`<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end"><label style="font-size:12px;font-weight:700">Asignatura<br><select onchange="ACAD.bolSet('asig',this.value)" ${inp.replace('width:100%','min-width:200px')}>${asigs.map(a=>`<option ${a===Z.bol.asig?'selected':''}>${e(a)}</option>`).join('')}</select></label><label style="font-size:12px;font-weight:700">Periodo<br><select onchange="ACAD.bolSet('per',this.value)" ${inp.replace('width:100%','width:100px')}>${[1,2,3,4].map(n=>`<option ${n==Z.bol.per?'selected':''}>${n}</option>`).join('')}</select></label>
+   <button onclick="ACAD.genBol()" ${Z.busy.bol?'disabled':''} ${bt('#7c3aed')}>${Z.busy.bol?'⏳ Creando…':'🤖 Generar comentarios con IA'}</button><button onclick="ACAD.guardarBol('aprobado')" ${bt('#16a34a')}>✅ Aprobar y publicar</button><button onclick="ACAD.guardarBol('borrador')" ${bt('#0f766e')}>💾 Guardar borrador</button><button onclick="ACAD.imprimirBol()" ${bt('#1e63e9')}>🖨️ Imprimir</button></div>`;
+  if(!rs.length)return hdr+'<p style="font-size:14px;color:#b45309;margin-top:12px">No hay estudiantes con notas en esta asignatura todavía.</p>';
+  return hdr+`<p style="font-size:12.5px;color:#64748b;margin:8px 0">Escribe o genera un comentario por estudiante. Solo los comentarios <b>aprobados</b> los ve el estudiante y aparecen en el boletín.</p>
+  <div class="aic-table-wrap"><table style="min-width:760px"><thead><tr><th>ESTUDIANTE</th><th>PROM.</th><th>FALTAS</th><th style="width:48%">COMENTARIO</th><th>ESTADO</th></tr></thead><tbody>${rs.map(x=>{const c=ex(x.est),txt=Z.bol.txt[x.est]!=null?Z.bol.txt[x.est]:(c?c.texto:'');return`<tr><td>${e(x.nombre)}<br><small style="color:#64748b">${x.grado}° ${e(x.grupo||'')}</small></td><td><b style="color:${x.prom<3?'#dc2626':'#15803d'}">${N1(x.prom)}</b></td><td>${x.faltas}${x.ses?'/'+x.ses:''}</td><td><textarea rows="3" ${inp} oninput="ACAD.bolTxt('${x.est}',this.value)">${e(txt)}</textarea></td><td>${c?(c.estado==='aprobado'?'✅ Aprobado':'📝 Borrador'):'—'}</td></tr>`}).join('')}</tbody></table></div>`;
+}
+function bolSet(k,v){Z.bol[k]=v;if(k!=='per')Z.bol.txt={};R()}
+function bolTxt(id,v){Z.bol.txt[id]=v}
+async function genBol(){
+  const rs=boletinFilas();if(!rs.length)return;Z.busy.bol=true;R();
+  try{
+    const items=rs.map(x=>{const s=[...x.n].sort((a,b)=>a.nota-b.nota);return{k:x.est,nota:x.prom,faltas:x.faltas,sesiones:x.ses,debil:s.filter(y=>y.nota<3).slice(0,2).map(y=>y.titulo).join('; '),fuerte:s.filter(y=>y.nota>=4).slice(-2).map(y=>y.titulo).join('; ')}});
+    const d=await ia({modo:'boletin',asignatura:Z.bol.asig,grado:rs[0].grado+'°',periodo:Z.bol.per,items});
+    if(!d)return;(d.comentarios||[]).forEach(c=>{if(rs.some(x=>x.est===c.k))Z.bol.txt[c.k]=c.texto});toast('🤖','Comentarios listos','Revísalos y pulsa Aprobar y publicar');
+  }finally{Z.busy.bol=false;R()}
+}
+async function guardarBol(estado){
+  const rs=boletinFilas(),rows=[];
+  rs.forEach(x=>{const t=(Z.bol.txt[x.est]!=null?Z.bol.txt[x.est]:((Z.coms.find(c=>c.estudiante_id===x.est&&c.asignatura===Z.bol.asig&&c.periodo===+Z.bol.per)||{}).texto||'')).trim();if(t)rows.push({docente_id:M.id,colegio_id:M.colegio_id||null,estudiante_id:x.est,asignatura:Z.bol.asig,periodo:+Z.bol.per,anio:new Date().getFullYear(),nota:+(x.prom).toFixed(1),texto:t.slice(0,600),estado,updated_at:new Date().toISOString()})});
+  if(!rows.length)return toast('⚠️','No hay comentarios','Escribe o genera al menos uno');
+  if(estado==='aprobado'&&!confirm('¿Aprobar y publicar '+rows.length+' comentario(s)? Los estudiantes los verán.'))return;
+  const r=await sb.from('boletin_comentarios').upsert(rows,{onConflict:'docente_id,estudiante_id,asignatura,periodo,anio'}).select();if(r.error)return err(r.error);
+  const q=await sb.from('boletin_comentarios').select('*').order('updated_at',{ascending:false}).limit(1000);Z.coms=q.data||Z.coms;Z.bol.txt={};
+  toast('✅',estado==='aprobado'?'Comentarios publicados':'Borrador guardado',rows.length+' estudiante(s)');R();
+}
+function boletinHoja(est,filas){ // filas: [{asig,prom,faltas,ses,texto}]
+  const n=filas[0];return`<div style="font-family:Arial,sans-serif;font-size:12pt;text-align:justify;page-break-after:always"><h2 style="margin:0">Informe de desempeño</h2><p style="margin:2px 0 10px;color:#475569">${e(est.nombre)} · ${est.grado}° ${e(est.grupo||'')} · Periodo ${Z.bol.per||''} · ${new Date().getFullYear()}</p>
+  <table style="border-collapse:collapse;width:100%"><tr style="background:#e8eefc"><th style="border:1px solid #000;padding:4px;text-align:left">Asignatura</th><th style="border:1px solid #000;padding:4px">Nota</th><th style="border:1px solid #000;padding:4px">Faltas</th><th style="border:1px solid #000;padding:4px;text-align:left">Comentario del docente</th></tr>
+  ${filas.map(f=>`<tr><td style="border:1px solid #000;padding:4px;vertical-align:top">${e(f.asig)}</td><td style="border:1px solid #000;padding:4px;text-align:center;vertical-align:top">${f.prom!=null?N1(f.prom):'—'}</td><td style="border:1px solid #000;padding:4px;text-align:center;vertical-align:top">${f.ses?f.faltas+'/'+f.ses:'—'}</td><td style="border:1px solid #000;padding:4px;font-size:11pt">${e(f.texto||'')}</td></tr>`).join('')}</table></div>`;
+}
+function imprimirBol(){
+  const rs=boletinFilas();if(!rs.length)return;
+  const html=rs.map(x=>{const t=Z.bol.txt[x.est]!=null?Z.bol.txt[x.est]:((Z.coms.find(c=>c.estudiante_id===x.est&&c.asignatura===Z.bol.asig&&c.periodo===+Z.bol.per)||{}).texto||'');return boletinHoja(x,[{asig:x.asig,prom:x.prom,faltas:x.faltas,ses:x.ses,texto:t}])}).join('');
+  doPrint(html,{tipo:'BOL',titulo:'Boletín · '+Z.bol.asig+' · periodo '+Z.bol.per,sinCodigo:true});
+}
+function vBoletinDir(){
+  const rs=resumen().filter(x=>x.asig!=='(varias)'),est={};
+  rs.forEach(x=>{(est[x.est]||(est[x.est]={nombre:x.nombre,grado:x.grado,grupo:x.grupo,filas:[]})).filas.push(x)});
+  const per=Z.bol.per||1,coms=Z.coms.filter(c=>c.estado==='aprobado'&&c.periodo===+per);
+  const list=Object.entries(est).filter(([id,o])=>!Z.fg||String(o.grado)===String(Z.fg)).sort((a,b)=>(a[1].grado-b[1].grado)||a[1].nombre.localeCompare(b[1].nombre));
+  return`<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end"><label style="font-size:12px;font-weight:700">Periodo<br><select onchange="ACAD.bolSet('per',this.value)" ${inp.replace('width:100%','width:100px')}>${[1,2,3,4].map(n=>`<option ${n==per?'selected':''}>${n}</option>`).join('')}</select></label><select onchange="ACAD.f('fg',this.value)" ${inp.replace('width:100%','min-width:140px')}>${optsUn(rs.map(x=>x.grado),Z.fg,'Todos los grados')}</select></div>
+  <p style="font-size:12.5px;color:#64748b;margin:8px 0">Boletín consolidado con las notas y los comentarios <b>aprobados</b> por los docentes.</p>
+  ${list.length?`<div class="aic-table-wrap"><table style="min-width:600px"><thead><tr><th>ESTUDIANTE</th><th>GRADO</th><th>ASIGNATURAS</th><th>COMENTARIOS APROBADOS</th><th></th></tr></thead><tbody>${list.map(([id,o])=>`<tr><td>${e(o.nombre)}</td><td>${o.grado}° ${e(o.grupo||'')}</td><td>${o.filas.length}</td><td>${coms.filter(c=>c.estudiante_id===id).length}</td><td><button onclick="ACAD.boletinEst('${id}')" ${bt('#16a34a')}>🖨️ Boletín</button></td></tr>`).join('')}</tbody></table></div>`:'<p style="color:#b45309;font-size:14px">Aún no hay notas.</p>'}`;
+}
+function boletinEst(id){
+  const per=Z.bol.per||1,rs=resumen().filter(x=>x.est===id&&x.asig!=='(varias)');if(!rs.length)return;
+  const filas=rs.map(x=>({asig:x.asig,prom:x.prom,faltas:x.faltas,ses:x.ses,texto:(Z.coms.find(c=>c.estudiante_id===id&&c.asignatura===x.asig&&c.periodo===+per&&c.estado==='aprobado')||{}).texto||''}));
+  Z.bol.per=per;doPrint(boletinHoja(rs[0],filas),{tipo:'BOL',titulo:'Boletín · '+rs[0].nombre,sinCodigo:true});
+}
+
+/* ---------- 4. rúbricas ---------- */
+const rubTxt=c=>c.map(r=>`${r.nombre} | ${r.max} | ${r.desc||''}`).join('\n');
+function vRubricas(){
+  return`<div style="display:grid;gap:6px;max-width:640px;border:1.5px solid #c7d2fe;background:#eef2ff;border-radius:12px;padding:12px"><b>Nueva rúbrica</b>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="rb_base" onchange="ACAD.rubBase(this.value)" ${inp.replace('width:100%','flex:1;min-width:200px')}><option value="">Empezar desde una plantilla…</option>${RUB_BASE.map((r,i)=>`<option value="${i}">${e(r.nombre)}</option>`).join('')}</select></div>
+   <input id="rb_n" placeholder="Nombre (ej. Taller de álgebra)" ${inp}><div style="display:flex;gap:8px"><input id="rb_a" placeholder="Asignatura (opcional)" ${inp}><input id="rb_g" placeholder="Grado (opcional)" type="number" min="0" max="11" ${inp.replace('width:100%','width:130px')}></div>
+   <label style="font-size:12px;font-weight:700">Criterios (una línea por criterio: Nombre | máximo | qué se evalúa)</label><textarea id="rb_c" rows="5" ${inp}></textarea>
+   <label style="font-size:13px"><input type="checkbox" id="rb_s"> Compartir con los docentes de mi colegio</label>
+   <div><button onclick="ACAD.rubGuardar()" ${bt('#0f766e')}>💾 Guardar rúbrica</button></div></div>
+  <div style="margin-top:14px"><b>Mis rúbricas y las compartidas</b></div>
+  ${Z.rubs.length?`<div class="aic-table-wrap" style="margin-top:6px"><table style="min-width:560px"><thead><tr><th>NOMBRE</th><th>ASIGNATURA</th><th>CRITERIOS</th><th>DE</th><th></th></tr></thead><tbody>${Z.rubs.map(r=>`<tr><td>${e(r.nombre)}${r.compartida?' '+chip('compartida','#0891b2'):''}</td><td>${e(r.asignatura||'—')}${r.grado!=null?' · '+r.grado+'°':''}</td><td style="font-size:12px">${(r.criterios||[]).map(c=>e(c.nombre)+' ('+c.max+')').join(', ')}</td><td>${r.docente_id===M.id?'Yo':'Colegio'}</td><td>${r.docente_id===M.id?`<button onclick="ACAD.rubBorrar('${r.id}')" ${bt('#64748b')}>🗑</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p style="font-size:13.5px;color:#64748b;margin-top:6px">Aún no tienes rúbricas. Crea una arriba y úsala al calificar con IA en «Trabajos, talleres y entregas».</p>'}`;
+}
+function rubBase(i){if(i==='')return;const r=RUB_BASE[+i];document.getElementById('rb_n').value=r.nombre;document.getElementById('rb_c').value=rubTxt(r.criterios)}
+async function rubGuardar(){
+  const v=k=>(document.getElementById(k)||{}).value||'';
+  const cr=v('rb_c').split('\n').map(l=>l.split('|').map(z=>z.trim())).filter(a=>a[0]).slice(0,8).map(a=>({nombre:a[0].slice(0,100),max:Math.max(.5,Math.min(10,parseFloat(String(a[1]).replace(',','.'))||1)),desc:(a[2]||'').slice(0,300)}));
+  if(v('rb_n').trim().length<2||!cr.length)return toast('⚠️','Falta el nombre o los criterios','Formato: Nombre | máximo | qué se evalúa');
+  const r=await sb.from('rubricas').insert({colegio_id:M.colegio_id||null,nombre:v('rb_n').trim().slice(0,120),asignatura:v('rb_a').trim().slice(0,80)||null,grado:v('rb_g')===''?null:+v('rb_g'),criterios:cr,compartida:!!document.getElementById('rb_s').checked}).select().single();
+  if(r.error)return err(r.error);Z.rubs.unshift(r.data);toast('✅','Rúbrica guardada','Ya puedes usarla al calificar con IA');R();
+}
+async function rubBorrar(id){if(!confirm('¿Eliminar esta rúbrica?'))return;const r=await sb.from('rubricas').delete().eq('id',id);if(r.error)return err(r.error);Z.rubs=Z.rubs.filter(x=>x.id!==id);R()}
+
+/* ---------- 5. comparativo ---------- */
+function barras(items,max,fmt){
+  return items.map(([l,v,c])=>`<div style="display:grid;grid-template-columns:minmax(120px,200px) 1fr 52px;gap:8px;align-items:center;margin:4px 0;font-size:12.5px"><span title="${e(l)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e(l)}</span><div style="background:#e5e7eb;border-radius:6px;height:14px"><div style="width:${Math.max(2,Math.min(100,v/max*100))}%;height:14px;border-radius:6px;background:${c||(v<3?'#dc2626':v<4?'#ca8a04':'#16a34a')}"></div></div><b>${fmt?fmt(v):N1(v)}</b></div>`).join('');
+}
+function vComparativo(){
+  if(!Z.notas.length)return'<p style="font-size:14px;color:#b45309">Aún no hay notas para comparar.</p>';
+  const grp={},asg={},mes={},tit={};
+  Z.notas.forEach(x=>{const v=+x.nota;
+    (grp[x.grado+'° '+(x.grupo||'')+' · '+x.asignatura]=grp[x.grado+'° '+(x.grupo||'')+' · '+x.asignatura]||[]).push(v);
+    (asg[x.asignatura]=asg[x.asignatura]||[]).push(v);
+    const m=String(x.fecha).slice(0,7);(mes[m]=mes[m]||[]).push(v);
+    (tit[x.titulo+' ('+x.asignatura+')']=tit[x.titulo+' ('+x.asignatura+')']||[]).push(v)});
+  const MS=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  const arr=o=>Object.entries(o).map(([k,a])=>[k,avg(a)]);
+  const aprob=Z.notas.filter(x=>+x.nota>=3).length/Z.notas.length*100;
+  return`<div style="display:flex;gap:10px;flex-wrap:wrap"><div style="border:1.5px solid #cbd5e1;border-radius:12px;padding:8px 14px"><b style="font-size:22px">${N1(avg(Z.notas.map(x=>+x.nota)))}</b><div style="font-size:12px">Promedio general</div></div><div style="border:1.5px solid #cbd5e1;border-radius:12px;padding:8px 14px"><b style="font-size:22px">${Math.round(aprob)}%</b><div style="font-size:12px">Notas aprobadas (≥ 3,0)</div></div><div style="border:1.5px solid #cbd5e1;border-radius:12px;padding:8px 14px"><b style="font-size:22px">${Z.notas.length}</b><div style="font-size:12px">Notas registradas</div></div></div>
+  <h3 style="font-weight:800;margin:14px 0 4px">Promedio por asignatura</h3>${barras(arr(asg).sort((a,b)=>b[1]-a[1]),5)}
+  <h3 style="font-weight:800;margin:14px 0 4px">Promedio por grupo y asignatura</h3>${barras(arr(grp).sort((a,b)=>a[1]-b[1]).slice(0,14),5)}
+  <h3 style="font-weight:800;margin:14px 0 4px">Evolución mensual del promedio</h3>${barras(arr(mes).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,v])=>[MS[+k.slice(5)-1]+' '+k.slice(0,4),v]),5)}
+  <h3 style="font-weight:800;margin:14px 0 4px">Actividades con menor promedio (temas que más cuestan)</h3>${barras(arr(tit).sort((a,b)=>a[1]-b[1]).slice(0,8),5)}`;
+}
+
+/* ---------- 6. estudiante: mi plan de estudio ---------- */
+async function loadEst(){
+  const E=Z.est;
+  const q=await Promise.all([sb.from('planes_mejora').select('*').eq('estudiante_id',M.id).eq('estado','enviado').order('created_at',{ascending:false}),
+    sb.rpc('mis_pendientes'),sb.from('boletin_comentarios').select('asignatura,periodo,anio,nota,texto,updated_at').eq('estudiante_id',M.id).eq('estado','aprobado').order('updated_at',{ascending:false}).limit(40),
+    sb.from('virtual_entregas').select('nota,retroalimentacion,created_at,virtual_trabajos(titulo)').eq('user_id',M.id).not('retroalimentacion','is',null).order('created_at',{ascending:false}).limit(10),
+    sb.from('saber_attempts').select('por_area,created_at').eq('user_id',M.id).order('created_at',{ascending:false}).limit(30),
+    sb.rpc('mis_notas')]);
+  E.planes=q[0].data||[];E.pend=q[1].data||[];E.coms=q[2].data||[];E.retro=q[3].data||[];E.notas=q[5].data||[];
+  const ar={};(q[4].data||[]).forEach(a=>Object.entries(a.por_area||{}).forEach(([k,v])=>{if(v&&v.t){const o=ar[k]||(ar[k]={c:0,t:0});o.c+=v.c;o.t+=v.t}}));
+  E.saber=Object.keys(ar).length?ar:null;E.ok=true;
+}
+const RUTA={
+ 'Matemáticas':'Resuelve 10 problemas de práctica y repasa los errores con tu docente.','Lectura Crítica':'Lee un texto corto (noticia o columna) y escribe en 3 líneas la idea principal y la intención del autor.',
+ 'Ciencias Naturales':'Repasa un tema con un esquema y haz 8 preguntas tipo Saber.','Sociales y Ciudadanas':'Lee un caso y explica qué derechos, deberes o posiciones aparecen.','Inglés':'Escucha o lee 15 minutos en inglés y anota 5 palabras nuevas.'};
+function viewEst(){
+  const E=Z.est;if(!E.ok)return'<p>⏳ Cargando…</p>';
+  const prom={};E.notas.forEach(n=>{const v=parseFloat(String(n.nota).replace(',','.'));if(!isNaN(v)&&n.asignatura){(prom[n.asignatura]=prom[n.asignatura]||[]).push(v)}});
+  const pr=Object.entries(prom).map(([k,a])=>[k,avg(a)]).sort((a,b)=>a[1]-b[1]);
+  const sec=(t,b)=>`<div class="aic-card" style="padding:16px;margin-top:12px"><h3 style="font-weight:800;font-size:16px;margin-bottom:6px">${t}</h3>${b}</div>`;
+  let h=`<div class="aic-card" style="padding:18px"><h2 style="font-weight:800;font-size:19px">🎯 Mi plan de estudio</h2><p style="font-size:13px;color:#64748b;margin-top:4px">Aquí ves qué reforzar, qué te falta entregar y lo que dicen tus docentes.</p></div>`;
+  h+=sec('🛟 Lo que debo reforzar',E.planes.length?E.planes.map(p=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid #e2e8f0;border-radius:10px;padding:8px 12px;margin:6px 0;flex-wrap:wrap"><span><b>${e(p.asignatura)}</b> · ${fF(p.created_at)}<br><small style="color:#64748b">${e((p.contenido||{}).titulo||'Plan de mejoramiento')}</small></span><span><button onclick="ACAD.verPlanEst('${p.id}')" ${bt('#1e63e9')}>👁 Abrir</button> <button onclick="ACAD.impPlanEst('${p.id}')" ${bt('#16a34a')}>🖨️</button></span></div>`).join(''):'<p style="font-size:14px;color:#64748b">Por ahora tus docentes no te han enviado planes de mejoramiento. ¡Sigue así!</p>');
+  h+=sec('📌 Pendientes por entregar',E.pend.length?E.pend.map(p=>`<div style="padding:6px 0;border-bottom:1px solid #f1f5f9">📎 <b>${e(p.titulo)}</b> ${p.fecha_limite?`<small style="color:${new Date(p.fecha_limite)<new Date()?'#dc2626':'#64748b'}">· ${new Date(p.fecha_limite)<new Date()?'venció el ':'hasta el '}${fF(p.fecha_limite)}</small>`:''}</div>`).join('')+`<div style="margin-top:8px"><button onclick="go('virtual')" ${bt('#1e63e9')}>Ir a talleres y entregas</button></div>`:'<p style="font-size:14px;color:#15803d;font-weight:700">✅ No tienes trabajos pendientes.</p>');
+  if(pr.length)h+=sec('📊 Mi promedio por asignatura',barras(pr,5));
+  h+=sec('💬 Comentarios de mis docentes',(E.coms.length?E.coms.map(c=>`<div style="padding:8px 0;border-bottom:1px solid #f1f5f9"><b>${e(c.asignatura)}</b> · periodo ${c.periodo}${c.nota!=null?' · nota '+N1(+c.nota):''}<br><span style="font-size:13.5px">${e(c.texto)}</span></div>`).join(''):'')+(E.retro.length?E.retro.map(r=>`<div style="padding:8px 0;border-bottom:1px solid #f1f5f9"><b>${e((r.virtual_trabajos||{}).titulo||'Trabajo')}</b>${r.nota!=null?' · '+N1(+r.nota)+' / 5':''}<br><span style="font-size:13.5px">${e(r.retroalimentacion)}</span></div>`).join(''):'')||'<p style="font-size:14px;color:#64748b">Aún no tienes comentarios.</p>');
+  // ruta Saber 11
+  let ruta;
+  if(!E.saber)ruta=`<p style="font-size:14px;color:#64748b">Presenta un simulacro Saber 11 para recibir tu ruta personalizada.</p><button onclick="go('sim')" ${bt('#1e63e9')}>Ir a mis simulacros</button>`;
+  else{
+    const ar=Object.entries(E.saber).map(([k,v])=>[k,v.c/v.t*100]).sort((a,b)=>a[1]-b[1]),deb=ar.slice(0,2);
+    ruta=`<p style="font-size:13px;color:#64748b;margin-bottom:6px">Porcentaje de aciertos por área en tus simulacros:</p>${barras(ar.map(([k,v])=>[k,v/20]),5,v=>Math.round(v*20)+'%')}
+     <div style="margin-top:10px;background:#eef2ff;border-radius:10px;padding:10px 12px"><b>Tu ruta de esta semana</b> <small style="color:#64748b">(30 minutos al día)</small>${[['Lunes',deb[0]],['Martes',deb[1]||deb[0]],['Miércoles',deb[0]],['Jueves',deb[1]||deb[0]],['Viernes',null]].map(([d,a])=>`<div style="font-size:13.5px;margin-top:4px"><b>${d}:</b> ${a?e(a[0])+' — '+e(RUTA[a[0]]||'Practica 10 preguntas del banco y revisa los errores.'):'Repite 10 preguntas que fallaste esta semana y celebra tu avance 🎉'}</div>`).join('')}</div>`;
+  }
+  h+=sec('🚀 Mi ruta de preparación Saber 11',ruta);
+  return h;
+}
+function verPlanEst(id){const p=Z.est.planes.find(x=>x.id===id);if(p)modal(planHtml(p,M.full_name||'Estudiante'))}
+function impPlanEst(id){const p=Z.est.planes.find(x=>x.id===id);if(p)doPrint(planHtml(p,M.full_name||'Estudiante'),{tipo:'PLA',titulo:'Plan de mejoramiento · '+p.asignatura,sinCodigo:true})}
+
+return{load,view,viewEst,cerrar,planPara,genPlan,verPlan,impPlan,editPlan,guardarPlan,enviarPlan,borrarPlan,genBol,guardarBol,imprimirBol,boletinEst,bolSet,bolTxt,rubBase,rubGuardar,rubBorrar,imprimirAlertas,verPlanEst,impPlanEst,
+  f(k,v){Z[k]=v;R()},
+  tab(t){Z.tab=t;R()}};
+})();

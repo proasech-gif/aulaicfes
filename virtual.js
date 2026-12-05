@@ -51,6 +51,7 @@ async function verEntregas(id){
   Z.det=id;R();
   const r=await sb.from('virtual_entregas').select('id,nombre,size,comentario,nota,retroalimentacion,created_at,path,user_id,profiles(full_name)').eq('trabajo_id',id).eq('estado','enviada').order('created_at',{ascending:false});
   Z.ents[id]=r.data||[];
+  {const rb=await sb.from('rubricas').select('id,nombre,criterios').order('created_at',{ascending:false});Z.rubs=rb.data||[]}
   const ia=await sb.from('virtual_ia').select('entrega_id,resultado,estado').eq('trabajo_id',id);
   (ia.data||[]).forEach(x=>{Z.iares[x.entrega_id]={r:x.resultado,estado:x.estado}});
   const d=await sb.from('virtual_descargas').select('user_id').eq('trabajo_id',id);
@@ -121,7 +122,7 @@ function iaPanel(t,rows){
     ${rev?`<span style="font-size:12px;color:#b45309">${rev} por revisar</span>`:''}</div>
    <div style="font-size:12px;color:#475569;margin-top:4px">La IA lee fotos (jpg, png) o PDF, califica por criterio con crédito parcial y propone nota y retroalimentación. <b>Nada se guarda como nota hasta que tú aprobes.</b></div>
    ${ab?`<div style="margin-top:8px;display:grid;gap:6px">
-     <label style="font-size:12px;font-weight:700">Criterios (una línea por criterio: Nombre | máximo | qué se evalúa)</label>
+     ${(Z.rubs||[]).length?`<select onchange="VIRT.iaRub('${t.id}',this.value)" ${inp}><option value="">📐 Cargar una de mis rúbricas guardadas…</option>${Z.rubs.map(r=>`<option value="${r.id}">${e(r.nombre)}</option>`).join('')}</select>`:''}<label style="font-size:12px;font-weight:700">Criterios (una línea por criterio: Nombre | máximo | qué se evalúa)</label>
      <textarea id="ia_rub_${t.id}" rows="4" ${inp}>${e(c.criterios.map(r=>`${r.nombre} | ${r.max} | ${r.desc||''}`).join('\n'))}</textarea>
      <label style="font-size:12px;font-weight:700">Respuestas correctas o solución esperada (opcional, mejora mucho la calificación)</label>
      <textarea id="ia_sol_${t.id}" rows="3" ${inp} placeholder="Ej.: 1) a = 2 m/s²  2) x = 300 m …">${e(c.solucion||'')}</textarea>
@@ -211,7 +212,7 @@ async function iaRefuerzo(tid){
   }finally{Z.ocu['ref_'+tid]=false;R()}
 }
 const api={
-  iaAbrir(tid){Z.ia[tid]=!Z.ia[tid];R()},iaGuardarCfg,iaCalif,iaTodos,iaAprobar,iaEditar,iaRefuerzo,iaOcultar(id){Z.ia['v_'+id]=Z.ia['v_'+id]===false?true:false;R()},
+  iaRub(tid,id){const r=(Z.rubs||[]).find(x=>x.id===id),el=document.getElementById('ia_rub_'+tid);if(r&&el)el.value=r.criterios.map(c=>`${c.nombre} | ${c.max} | ${c.desc||''}`).join('\n')},iaAbrir(tid){Z.ia[tid]=!Z.ia[tid];R()},iaGuardarCfg,iaCalif,iaTodos,iaAprobar,iaEditar,iaRefuerzo,iaOcultar(id){Z.ia['v_'+id]=Z.ia['v_'+id]===false?true:false;R()},
   cat(k,v){Z[k]=v;R()},
   load,view:()=>isEst()?estView():docView(),
   set(k,v){Z.f[k]=v;if(k==='tipo')R()},
