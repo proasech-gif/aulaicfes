@@ -25,6 +25,7 @@
   const VIRT_ON_HIDE=['virtual','taller'];
   window.VMODE=VMODE;
   window.toggleVirtual=function(){const v=!VMODE.on();VMODE.set(v);if(!v&&VIRT_TABS.includes(tab))return go(M.role==='est'?'sim':M.role==='rector'||M.role==='coordinador'?'dcol':'prof');render();toast(v?'💻':'🖨️',v?'Modo virtual activado':'Modo virtual apagado',v?'Ahora puedes publicar de forma virtual.':'Todo queda para imprimir.')};
+  const SHORTL={'Documentos pedagógicos reglamentarios':'Documentos pedagógicos','Solicitudes (docentes y directivos)':'Solicitudes','Banco de preguntas (ver y subir)':'Banco de preguntas','Crear análisis de mi institución':'Análisis del colegio','Diplomas, certificados y carnés':'Diplomas y carnés','Trabajos, talleres y entregas':'Talleres y entregas','Simulacros y diagnósticos':'Simulacros y diagnósticos'};
   const SECIC={'Mis cursos':'👥','Planear':'📝','Evaluar':'📊','Evaluación':'📊','Seguimiento':'🔎','Virtual':'💻','Recursos':'📚','Documentos y mensajes':'✉️','Administración':'⚙️','Auditoría':'🛡️','Cuenta':'👤'};
   function navItems(M){
     const l=navItems0(M);return VMODE.on()?l.filter(x=>!VIRT_ON_HIDE.includes(x[0])):l.filter(x=>!VIRT_TABS.includes(x[0]));
@@ -47,7 +48,7 @@
   function shell(D,M,tab,body,live,pend){
     const name=esc(M?.full_name||'Docente'),ini=avi(M),t=[...(TITLES[tab]||['AULA360',''])];if(tab==='dcol'&&M?.school_name)t[0]=M.school_name;
     const rol=M?.role==='rector'?'Rector':M?.role==='coordinador'?'Coordinador':M?.is_admin?'Administrador':'Docente',school=M?.school_other||'';
-    let _g='';const navHtml=navItems(M).map(([k,ic,l,g])=>`${g&&g!==_g&&g!=='Inicio'&&g!=='Cuenta'?(_g=g,`<div class="aic-sec"><span class="aic-sec-ic">${SECIC[g]||'▸'}</span><span>${g}</span></div>`):(_g=g,'')}<button class="aic-nav ${(k===tab||grOf(M,tab)===k)?'active':''}" onclick="go('${k}')"><span class="aic-ico">${ico(ic)}</span>${l}${(k==='doc'&&((pend?.doc||0)+(pend?.dir||0)))?` <em class="aic-badge">${(pend.doc||0)+(pend.dir||0)}</em>`:''}</button>`).join('');
+    let _g='';const navHtml=navItems(M).map(([k,ic,l,g])=>`${g&&g!==_g&&g!=='Inicio'&&g!=='Cuenta'?(_g=g,`<div class="aic-sec"><span class="aic-sec-ic">${SECIC[g]||'▸'}</span><span>${g}</span></div>`):(_g=g,'')}<button class="aic-nav ${(k===tab||grOf(M,tab)===k)?'active':''}" onclick="go('${k}')" title="${l}"><span class="aic-ico">${ico(ic)}</span><span class="aic-lb">${SHORTL[l]||l}</span>${(k==='doc'&&((pend?.doc||0)+(pend?.dir||0)))?` <em class="aic-badge">${(pend.doc||0)+(pend.dir||0)}</em>`:''}</button>`).join('');
     return `<div class="aic-shell">
       <aside class="aic-sidebar"><div class="aic-brand"><img class="aic-brand-full" src="aula360-logo-horizontal.png" alt="AULA360 · Aprende, practica, evalúa"><img class="aic-brand-ico" src="aula360-pwa-192.png" alt=""><b class="aic-brand-txt">AULA<span>360</span></b></div>
         <button class="aic-hamb" aria-label="Abrir menú" onclick="this.closest('.aic-sidebar').classList.toggle('open')"><i></i><i></i><i></i><em>Menú</em></button>
