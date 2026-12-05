@@ -11,6 +11,8 @@
 <link rel="stylesheet" href="aula360-ui.css?v=15">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="offline.js?v=1"></script>
+
 <style>body{background:#f1f5f9;color:#0f172a;font-family:system-ui,sans-serif}.on{background:#4f46e5;color:#fff}.pop{animation:pop .4s ease}@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
 #printarea{display:none}
 .nologo{display:inline-block;border:1px dashed #94a3b8;color:#64748b;font:italic 9pt Arial,sans-serif;padding:6px 10px;margin-right:8px;border-radius:6px}
@@ -57,6 +59,7 @@
 <script>
 const HASH0=location.hash,REDIR=()=>location.origin+location.pathname;
 let sb=supabase.createClient('https://pmigzkhhqxzhspqmkbvf.supabase.co','sb_publishable_GZT40D67S2ICeD1LWOxbEQ_mimJCWlu');
+try{sb=OFFL.wrap(sb)}catch(e){}
 const IMG='https://pmigzkhhqxzhspqmkbvf.supabase.co/storage/v1/object/public/question-images/';
 const LOGO='https://pmigzkhhqxzhspqmkbvf.supabase.co/storage/v1/object/public/school-logos/';
 const LGU=p=>p?(String(p).startsWith('local:')?location.origin+'/'+String(p).slice(6):LOGO+encodeURI(p)):''; /* logo del colegio; si nadie lo ha subido NO se muestra ninguno */
@@ -1125,5 +1128,5 @@ boot();
 <script src="layout.js?v=3" defer></script>
 <script src="modo.js?v=3" defer></script>
 <script src="formatos.js?v=1" defer></script>
-<script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body></html>

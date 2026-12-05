@@ -1,0 +1,163 @@
+/* AULA360 — Modo sin internet (ONLINE / OFFLINE).
+   - Lecturas: cada consulta que sale bien se guarda en el dispositivo (IndexedDB, separada por usuario); sin internet se responde con la última copia.
+   - Escrituras: si no hay internet se guardan en una cola local y se envían solas al volver la conexión (en orden, sin repetir).
+   - No guarda contraseñas ni tokens propios; al cerrar sesión se borra la copia de lectura. Los cambios pendientes se conservan.
+   - Si algo falla aquí, la plataforma sigue funcionando como siempre (todo va envuelto en try/catch). */
+(function(){
+'use strict';
+const DB='aula360_offline',MAXC=1500000;
+const RPC_COLA=/^(submit_attempt|periodo_enviar|saber_submit|lab_guardar_entrega|lab_registrar_asistencia|mensaje_enviar|permiso_guardar)$/;
+const MUT=/^(insert|update|upsert|delete)$/;
+const RED=/failed to fetch|networkerror|network request failed|load failed|fetch failed|typeerror|timeout|offline/i;
+let idb=null,sb=null,estado={online:navigator.onLine,pend:0,sync:false,err:0,conf:0};
+/* ---------- IndexedDB mínima ---------- */
+function abre(){return idb||(idb=new Promise((ok,ko)=>{try{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('cache');d.createObjectStore('cola',{keyPath:'id'})};r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}catch(e){ko(e)}}))}
+async function tx(store,modo,fn){const d=await abre();return new Promise((ok,ko)=>{const t=d.transaction(store,modo),s=t.objectStore(store);let out;try{out=fn(s)}catch(e){return ko(e)}t.oncomplete=()=>ok(out&&out.result!==undefined?out.result:out);t.onerror=()=>ko(t.error);t.onabort=()=>ko(t.error)})}
+const gGet=(k)=>tx('cache','readonly',s=>s.get(k));
+const gPut=(k,v)=>tx('cache','readwrite',s=>s.put(v,k));
+async function limpiaCache(uid){const d=await abre();return new Promise(ok=>{const t=d.transaction('cache','readwrite'),s=t.objectStore('cache'),c=s.openCursor();c.onsuccess=()=>{const x=c.result;if(!x)return;if(!uid||String(x.key).startsWith(uid+'|'))x.delete();x.continue()};t.oncomplete=()=>ok();t.onerror=()=>ok()})}
+async function colaTodos(uid){const d=await abre();return new Promise(ok=>{const r=d.transaction('cola','readonly').objectStore('cola').getAll();r.onsuccess=()=>ok((r.result||[]).filter(o=>o.uid===uid).sort((a,b)=>a.ts-b.ts));r.onerror=()=>ok([])})}
+const colaPut=o=>tx('cola','readwrite',s=>s.put(o));
+const colaDel=id=>tx('cola','readwrite',s=>s.delete(id));
+/* ---------- usuario actual (solo lectura del id) ---------- */
+function uid(){
+  try{if(typeof M!=='undefined'&&M&&M.id)return M.id}catch(e){}
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^sb-.*-auth-token$/.test(k)){const j=JSON.parse(localStorage.getItem(k));return j&&j.user&&j.user.id||null}}}catch(e){}
+  return null;
+}
+const esRed=(r)=>!!(r&&r.error&&(RED.test(String(r.error.message||r.error))||(!navigator.onLine&&!r.error.code)));
+const uuid=()=>(crypto.randomUUID?crypto.randomUUID():'x'+Date.now()+Math.random().toString(16).slice(2));
+/* ---------- envoltura de consultas ---------- */
+function constructor_(kind,name,args0,real){
+  const mk=calls=>new Proxy(function(){},{
+    get(_,p){
+      if(p==='then')return(res,rej)=>ejecuta(calls).then(res,rej);
+      if(p==='catch'||p==='finally')return(...a)=>ejecuta(calls)[p](...a);
+      if(typeof p==='symbol')return undefined;
+      return(...a)=>mk([...calls,[p,a]]);
+    }});
+  async function ejecuta(calls){
+    const run=()=>{let b=kind==='rpc'?real.rpc(name,...args0):real.from(name);calls.forEach(([m,a])=>{b=b[m](...a)});return b};
+    let first=kind==='rpc'?'rpc':(calls[0]&&calls[0][0]);
+    const esMut=kind==='from'&&MUT.test(first||'');
+    const esRpcCola=kind==='rpc'&&RPC_COLA.test(name);
+    const u=uid();
+    let key=null;try{key=u+'|'+kind+'|'+name+'|'+JSON.stringify(args0)+'|'+JSON.stringify(calls)}catch(e){}
+    let r;
+    try{r=await run()}catch(e){r={data:null,error:{message:String(e&&e.message||e)}}}
+    if(esMut||esRpcCola){
+      if(esRed(r)||(!navigator.onLine&&r.error)){
+        if(!u)return r;
+        const op={id:uuid(),uid:u,ts:Date.now(),kind,name,calls,args:kind==='rpc'?args0:[],estado:'pend',intentos:0};
+        try{await colaPut(op)}catch(e){return r}
+        refresca();
+        const payload=esMut?(calls.find(c=>c[0]===first)||[0,[null]])[1][0]:null;
+        return{data:esMut?(Array.isArray(payload)?payload:payload?{...payload}:null):{ok:true,queued:true,sin_conexion:true},error:null,status:202,statusText:'Guardado sin conexión',queued:true,count:null};
+      }
+      if(!r.error)invalida(name);
+      return r;
+    }
+    // lectura
+    if(!r.error&&key&&u){try{const s=JSON.stringify({data:r.data,count:r.count==null?null:r.count});if(s.length<MAXC)gPut(key,{s,ts:Date.now()}).catch(()=>{})}catch(e){}}
+    else if(esRed(r)&&key&&u){
+      try{const c=await gGet(key);if(c&&c.s){const o=JSON.parse(c.s);return{data:o.data,count:o.count,error:null,status:200,statusText:'OK (copia local)',offline:true}}}catch(e){}
+    }
+    return r;
+  }
+  return mk([]);
+}
+async function invalida(tabla){/* las lecturas viejas de esa tabla se reemplazan solas en la próxima consulta en línea */}
+/* ---------- cola y sincronización ---------- */
+let sincronizando=false;
+async function refresca(){
+  try{const u=uid();const L=u?await colaTodos(u):[];estado.pend=L.filter(x=>x.estado==='pend').length;estado.err=L.filter(x=>x.estado==='error').length;estado.conf=L.filter(x=>x.estado==='conflicto').length}catch(e){}
+  pinta();
+}
+async function conflictoUpdate(real,op){
+  // No pisar información más nueva del servidor: si la fila tiene updated_at posterior al cambio local, se marca conflicto.
+  try{
+    if(op.kind!=='from'||!op.calls[0]||op.calls[0][0]!=='update')return false;
+    let b=real.from(op.name).select('updated_at');
+    op.calls.slice(1).forEach(([m,a])=>{if(/^(eq|neq|in|is|gt|gte|lt|lte|like|ilike|match|filter)$/.test(m))b=b[m](...a)});
+    const r=await b.limit(5);if(r.error||!r.data)return false;
+    return r.data.some(x=>x.updated_at&&new Date(x.updated_at).getTime()>op.ts);
+  }catch(e){return false}
+}
+async function sincroniza(manual){
+  if(sincronizando||!sb)return;const u=uid();if(!u||!navigator.onLine)return;
+  const real=sb.__real;let L=await colaTodos(u);L=L.filter(x=>x.estado==='pend'||(manual&&x.estado==='error'));
+  if(!L.length)return refresca();
+  sincronizando=true;estado.sync=true;pinta();let ok=0,fallo=false;
+  try{
+    try{await sb.auth.getSession()}catch(e){}
+    for(const op of L){
+      try{
+        if(await conflictoUpdate(real,op)){op.estado='conflicto';op.msg='El servidor tiene un cambio más reciente.';await colaPut(op);continue}
+        let q=op.kind==='rpc'?real.rpc(op.name,...(op.args||[])):real.from(op.name);
+        (op.calls||[]).forEach(([m,a])=>{q=q[m](...a)});
+        const r=await q;
+        if(esRed(r)){op.intentos++;await colaPut(op);fallo=true;break}
+        if(r.error){op.estado='error';op.msg=String(r.error.message||r.error).slice(0,200);op.intentos++;await colaPut(op);continue}
+        await colaDel(op.id);ok++;
+      }catch(e){op.intentos++;try{await colaPut(op)}catch(_){}fallo=true;break}
+    }
+  }finally{sincronizando=false;estado.sync=false;estado.fallo=fallo;await refresca()}
+  if(ok){aviso('✅ Sincronizado: '+ok+' cambio'+(ok>1?'s':'')+' enviado'+(ok>1?'s':''));try{dispatchEvent(new Event('aula360-sync'))}catch(e){}}
+}
+function aviso(t){try{if(typeof toast==='function')toast('🔄','Sincronización',t.replace(/^✅ /,''));}catch(e){}}
+/* ---------- indicador discreto ---------- */
+let el=null,panel=null;
+function pinta(){
+  try{
+    if(!document.body)return;
+    if(!el){el=document.createElement('button');el.id='offl-ind';el.onclick=abrePanel;document.body.appendChild(el);
+      const st=document.createElement('style');st.textContent=`#offl-ind{position:fixed;right:12px;bottom:12px;z-index:9000;font:700 11.5px "Segoe UI",system-ui,Arial,sans-serif;padding:6px 11px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;color:#334155;box-shadow:0 2px 8px rgba(15,23,42,.18);cursor:pointer;opacity:.92}
+#offl-ind.ok{opacity:.55}#offl-ind:hover{opacity:1}#offl-ind.off{background:#fff7ed;border-color:#fdba74;color:#9a3412}#offl-ind.pen{background:#eff6ff;border-color:#93c5fd;color:#1e40af}#offl-ind.syn{background:#f0fdf4;border-color:#86efac;color:#166534}#offl-ind.err{background:#fef2f2;border-color:#fca5a5;color:#991b1b}
+#offl-pan{position:fixed;right:12px;bottom:48px;z-index:9001;width:min(340px,calc(100vw - 24px));background:#fff;border:1px solid #dde5f0;border-radius:14px;padding:14px;box-shadow:0 12px 36px rgba(15,23,42,.28);font:13px "Segoe UI",system-ui,Arial,sans-serif;color:#1e293b}
+#offl-pan b{color:#0f2a55}#offl-pan button{margin:8px 6px 0 0;padding:7px 12px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;font-weight:700;cursor:pointer}#offl-pan .pri{background:#1d4ed8;color:#fff;border-color:#1e3a8a}`;document.head.appendChild(st)}
+    const e=estado;let t,c;
+    if(e.sync){t='🔄 Sincronizando…';c='syn'}
+    else if(e.conf||e.err||e.fallo&&e.pend){t='⚠️ Error de sincronización · '+(e.pend+e.err+e.conf)+' pendiente'+((e.pend+e.err+e.conf)>1?'s':'');c='err'}
+    else if(!e.online){t='📴 Sin conexión · trabajando sin internet'+(e.pend?' · '+e.pend+' por enviar':'');c='off'}
+    else if(e.pend){t='⏳ '+e.pend+' pendiente'+(e.pend>1?'s':'')+' de sincronizar';c='pen'}
+    else{t='● Conectado · sincronizado';c='ok'}
+    el.className=c;el.textContent=t;
+    if(!uid()&&c==='ok')el.style.display='none';else el.style.display='';
+  }catch(e){}
+}
+async function abrePanel(){
+  if(panel){panel.remove();panel=null;return}
+  const u=uid();const L=u?await colaTodos(u):[];
+  panel=document.createElement('div');panel.id='offl-pan';
+  const nom=o=>o.kind==='rpc'?o.name:(o.calls[0]?o.calls[0][0]:'')+' en '+o.name;
+  panel.innerHTML=`<b>${estado.online?'Con conexión':'Sin conexión'}</b><div style="margin-top:6px;color:#475569">${L.length?`Hay <b>${L.length}</b> cambio(s) guardados en este dispositivo:<ul style="margin:6px 0 0 16px;padding:0">${L.slice(0,8).map(o=>`<li>${nom(o).replace(/[<>&]/g,'')} — ${o.estado==='pend'?'pendiente':o.estado==='error'?'error: '+(o.msg||'').replace(/[<>&]/g,''):'conflicto: '+(o.msg||'').replace(/[<>&]/g,'')}</li>`).join('')}</ul>`:'Todo está sincronizado. Si pierdes la conexión puedes seguir trabajando: tu trabajo se guarda en este dispositivo y se envía solo al volver internet.'}</div><div><button class="pri" onclick="OFFL.sync(true);document.getElementById('offl-pan').remove()">🔄 Sincronizar ahora</button><button onclick="document.getElementById('offl-pan').remove()">Cerrar</button></div>`;
+  document.body.appendChild(panel);
+}
+/* ---------- instalación ---------- */
+function envolver(cliente){
+  try{
+    if(!cliente||cliente.__offl)return cliente;
+    sb=cliente;const real={from:cliente.from.bind(cliente),rpc:cliente.rpc.bind(cliente)};cliente.__real=real;cliente.__offl=true;
+    cliente.from=(t)=>constructor_('from',t,[],real);
+    cliente.rpc=(n,...a)=>constructor_('rpc',n,a,real);
+    // sesión: si no hay internet y el token venció, usar la sesión guardada por el propio navegador (solo para abrir la app sin conexión)
+    const gs=cliente.auth.getSession.bind(cliente.auth);
+    cliente.auth.getSession=async function(){
+      let r;try{r=await gs()}catch(e){r={data:{session:null},error:e}}
+      if(r&&r.data&&r.data.session)return r;
+      if(!navigator.onLine||(r&&r.error&&RED.test(String(r.error.message||'')))){
+        try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^sb-.*-auth-token$/.test(k)){const j=JSON.parse(localStorage.getItem(k));if(j&&j.user&&j.access_token)return{data:{session:j},error:null}}}}catch(e){}
+      }
+      return r;
+    };
+    const so=cliente.auth.signOut.bind(cliente.auth);
+    cliente.auth.signOut=async function(...a){const u=uid();try{await limpiaCache(u)}catch(e){}return so(...a)};
+    refresca();
+  }catch(e){}
+  return cliente;
+}
+addEventListener('online',()=>{estado.online=true;pinta();setTimeout(()=>sincroniza(false),800)});
+addEventListener('offline',()=>{estado.online=false;pinta()});
+document.addEventListener('DOMContentLoaded',()=>{pinta();refresca();setInterval(()=>{if(navigator.onLine&&estado.pend)sincroniza(false)},30000);setTimeout(()=>sincroniza(false),3000)});
+window.OFFL={wrap:envolver,sync:sincroniza,estado:()=>({...estado}),cola:()=>colaTodos(uid()),limpiar:()=>limpiaCache(uid())};
+})();
