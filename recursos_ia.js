@@ -38,7 +38,18 @@ function mic(k,id){
 }
 const micB=(k,id)=>`<button id="mic_${k}" type="button" onclick="RIA.mic('${k}','${id}')" title="Dictar con la voz (pulsa otra vez para parar)" style="background:#64748b;color:#fff;border-radius:8px;padding:3px 9px;font-size:13px;font-weight:800">🎤 Dictar</button>`;
 /* ---------- llamada a la IA ---------- */
+/* Modelos de la plataforma para mejorar un texto (entorno manual) */
+function mejorarModelo(t,ins){
+  const i=String(ins||'').toLowerCase(),P=t.split(/\n{2,}/).map(x=>x.trim()).filter(Boolean);
+  if(/acort|mitad|resum/.test(i)){const S=t.replace(/\s+/g,' ').match(/[^.!?]+[.!?]*/g)||[t];return S.slice(0,Math.max(1,Math.ceil(S.length/2))).join(' ').trim()}
+  if(/actividad|pregunta/.test(i))return t.trim()+'\n\nActividades\n1. Explica con tus palabras la idea principal del texto.\n2. Escribe tres palabras clave y su significado.\n3. Crea un ejemplo propio relacionado con el tema y compártelo con el grupo.';
+  if(/ampl|ejemplo|explic/.test(i))return t.trim()+'\n\nEjemplo\nEscribe aquí un ejemplo de la vida diaria que ayude a entender el tema.\n\nPara recordar\n• Idea principal:\n• Palabras clave:\n• Conclusión:';
+  if(/sencill|claro|simple/.test(i))return 'Ideas clave\n'+P.map(p=>'• '+(p.replace(/\s+/g,' ').match(/[^.!?]+[.!?]?/)||[p])[0].trim()).join('\n')+'\n\n'+t.trim();
+  if(/formal/.test(i))return t.replace(/\bpa'\b/gi,'para').replace(/\b(vamos a|vamos)\b/gi,'procederemos a').replace(/\s+/g,' ').trim();
+  return t.replace(/[ \t]+/g,' ').replace(/\s+([,.;:!?])/g,'$1').replace(/([,.;:!?])(?=[^\s\d"')\]])/g,'$1 ').replace(/(^|[.!?]\s+)([a-záéíóúñ])/g,(m,a,b)=>a+b.toUpperCase()).trim();
+}
 async function ia(body){
+  if(window.MODO&&MODO.sin()&&body.modo==='mejorar')return{ok:true,d:{texto:mejorarModelo(body.texto||'',body.instruccion)}};
   try{
     const r=await sb.functions.invoke('recursos-ia',{body});let d=r.data;
     if(r.error&&!d){try{d=await r.error.context.json()}catch(x){}}

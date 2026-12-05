@@ -90,7 +90,28 @@ function imprimirAlertas(){
 }
 
 /* ---------- 2. plan de mejora ---------- */
+/* Modelos de la plataforma (se usan en el entorno manual): plan de mejora y comentarios de boletín */
+function modelo(b){
+  const f1=n=>String(Math.round(n*10)/10).replace('.',',');
+  if(b.modo==='plan'){
+    const t=(b.temas&&b.temas.length)?b.temas:['los temas de menor desempeño'];
+    return{titulo:'Plan de mejoramiento · '+b.asignatura,
+      diagnostico:'El estudiante presenta un promedio de '+f1(b.promedio)+' en '+b.asignatura+(b.sesiones?' y registra '+b.faltas+' inasistencia(s) en '+b.sesiones+' sesiones':'')+'. Los temas con menor desempeño son: '+t.join('; ')+'.',
+      metas:['Alcanzar una nota mínima de 3,0 en cada uno de los temas por reforzar.','Entregar completas y a tiempo las actividades del plan.','Asistir a las asesorías y clases de refuerzo programadas.'],
+      ejercicios:t.slice(0,4).map(x=>({tema:x,enunciado:'Repasa «'+x+'»: (1) escribe con tus palabras los conceptos principales; (2) resuelve 5 ejercicios o preguntas del cuaderno o del libro sobre el tema; (3) crea un ejemplo propio y explícalo.',solucion:'Revisión del docente con base en los ejercicios y apuntes del estudiante.'})),
+      recomendaciones:['Estudiar 30 minutos diarios, en un lugar sin distracciones.','Repasar primero los apuntes y luego resolver los ejercicios.','Preguntar al docente las dudas antes de la evaluación de recuperación.','Pedir apoyo a un compañero o a un familiar para repasar.'],
+      cronograma:[{semana:'Semana 1',actividad:'Repaso de conceptos y apuntes de los temas por reforzar.'},{semana:'Semana 2',actividad:'Desarrollo de los ejercicios de refuerzo.'},{semana:'Semana 3',actividad:'Asesoría con el docente y corrección de dudas.'},{semana:'Semana 4',actividad:'Evaluación o actividad de recuperación.'}],
+      criterio_recuperacion:'Se considera superado el plan al obtener 3,0 o más en la actividad de recuperación y entregar los ejercicios completos.'};
+  }
+  if(b.modo==='boletin')return{comentarios:(b.items||[]).map(x=>{
+    const n=+x.nota,niv=n>=4.5?'Desempeño superior. Demuestra dominio de los temas del periodo y mantiene un excelente compromiso.':n>=4?'Desempeño alto. Cumple con las actividades y alcanza los logros esperados.':n>=3?'Desempeño básico. Alcanza los logros mínimos; puede mejorar con más constancia y repaso.':'Desempeño bajo. Aún no alcanza los logros del periodo y requiere plan de mejoramiento y acompañamiento.';
+    let t=niv;if(x.fuerte)t+=' Fortaleza: '+x.fuerte+'.';if(x.debil)t+=' Por reforzar: '+x.debil+'.';
+    if(x.sesiones>=4&&x.faltas/x.sesiones>=0.2)t+=' Se recomienda mejorar la asistencia a clase.';
+    return{k:x.k,texto:t.slice(0,600)}})};
+  return null;
+}
 async function ia(body){
+  if(window.MODO&&MODO.sin()){const m=modelo(body);if(m)return m}
   const r=await sb.functions.invoke('calificar-ia',{body});let d=r.data;
   if(r.error&&!d){try{d=await r.error.context.json()}catch(_){}}
   if(!d||d.error||d.sin_clave){toast('⚠️','No se pudo usar la IA',d&&d.sin_clave?'La IA aún no está activada en la plataforma.':(d&&d.error)||(r.error&&r.error.message)||'Intenta de nuevo');return null}
@@ -180,7 +201,7 @@ async function genBol(){
   try{
     const items=rs.map(x=>{const s=[...x.n].sort((a,b)=>a.nota-b.nota);return{k:x.est,nota:x.prom,faltas:x.faltas,sesiones:x.ses,debil:s.filter(y=>y.nota<3).slice(0,2).map(y=>y.titulo).join('; '),fuerte:s.filter(y=>y.nota>=4).slice(-2).map(y=>y.titulo).join('; ')}});
     const d=await ia({modo:'boletin',asignatura:Z.bol.asig,grado:rs[0].grado+'°',periodo:Z.bol.per,items});
-    if(!d)return;(d.comentarios||[]).forEach(c=>{if(rs.some(x=>x.est===c.k))Z.bol.txt[c.k]=c.texto});toast('🤖','Comentarios listos','Revísalos y pulsa Aprobar y publicar');
+    if(!d)return;(d.comentarios||[]).forEach(c=>{if(rs.some(x=>x.est===c.k))Z.bol.txt[c.k]=c.texto});toast('✅','Comentarios listos','Revísalos y pulsa Aprobar y publicar');
   }finally{Z.busy.bol=false;R()}
 }
 async function guardarBol(estado){

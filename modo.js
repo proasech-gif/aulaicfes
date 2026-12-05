@@ -6,25 +6,27 @@
   const set=v=>{try{localStorage.setItem(KEY(),v)}catch(e){}};
   const sin=()=>get()==='sinia';
   const IA_TXT=/(\bIA\b|inteligencia artificial|🤖)/i;
-  const IA_TABS=['exia','talleria','bancoia','recia'];          // pantallas que solo existen con IA
-  const KEEP=['ceval','claseia'];                              // menús que se quedan (sin la palabra IA)
+  const IA_TABS=['exia','bancoia'];          // pantallas que solo existen con IA
+  const KEEP=['ceval','claseia','talleria','recia'];
+  const RENAME_OC=/genPlan|genBol|RIA\.mejora|TIA\.|CIA\./;                              // menús que se quedan (sin la palabra IA)
   const IAFN=/^(calificar-ia|lab-audio|lab-generar|lab-tutor|preparar-clase|recursos-ia|taller-ia)$/;
   const ESC=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 
   function limpia(s){
-    return s.replace(/\s*(?:,|\by|\bcon|\bde|\bpor|\bmediante|\busando|\bgenerad[oa]s?\s+por)\s+(?:la\s+|el\s+)?(?:IA|inteligencia artificial)\b/gi,'')
+    return s.replace(/\b([Ll]a)\s+IA\b/g,'$1 plataforma').replace(/\s*(?:,|\by|\bcon|\bde|\bpor|\bmediante|\busando|\bgenerad[oa]s?\s+por)\s+(?:la\s+|el\s+)?(?:IA|inteligencia artificial)\b/gi,'')
             .replace(/🤖\s*/g,'').replace(/\b(?:IA|inteligencia artificial)\b[:,.]?\s*/g,m=>/[.]/.test(m)?'. ':'')
             .replace(/\s{2,}/g,' ').replace(/\s+([.,;:!?])/g,'$1');
   }
   function sanea(root){
     if(!sin())return;
     // 1) ocultar controles que solo sirven para IA
-    root.querySelectorAll('button,a,option,[onclick],label,summary').forEach(el=>{
+    root.querySelectorAll('button,a,option,[onclick]').forEach(el=>{
       if(el.closest('#modo-ov')||el.dataset.noia)return;
       const oc=el.getAttribute('onclick')||'';
       const m=oc.match(/go\('([^']+)'\)/);
       if(m&&IA_TABS.includes(m[1])){el.dataset.noia='1';el.style.display='none';return}
       if(m&&KEEP.includes(m[1]))return;
+      if(RENAME_OC.test(oc))return;
       const t=(el.textContent||'').trim();
       if(t.length<=140&&IA_TXT.test(t)){el.dataset.noia='1';el.style.display='none'}
     });
@@ -37,7 +39,7 @@
     root.querySelectorAll('[title],[placeholder]').forEach(el=>{['title','placeholder'].forEach(a=>{const v=el.getAttribute(a);if(v&&IA_TXT.test(v)&&!el.closest('#modo-ov'))el.setAttribute(a,limpia(v))})});
     document.title=limpia(document.title);
   }
-  const DEST=t=>({exia:'examc',talleria:'examc',bancoia:'perfil',recia:'claseia',ceval:'examc'}[t]||t);
+  const DEST=t=>({exia:'examc',bancoia:'perfil',ceval:'examc'}[t]||t);
   function parcha(){
     try{if(typeof go==='function'&&!window.go.__modo){const og=window.go;const ng=function(t){if(sin())t=DEST(t);return og.apply(this,[t].concat([].slice.call(arguments,1)))};ng.__modo=1;window.go=ng}}catch(e){}
     try{
