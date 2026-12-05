@@ -88,7 +88,7 @@ function docView(){
 }
 function entHtml(t){
   const rows=Z.ents[t.id];if(!rows)return'<p style="font-size:13px">Cargando…</p>';
-  return`${iaPanel(t,rows)}<div style="margin-top:10px;font-size:12px;color:#64748b">${rows.length} entrega(s) recibida(s) · ${Z.ents[t.id+'_d']||0} descarga(s) registradas</div><div class="aic-table-wrap"><table><thead><tr><th>ESTUDIANTE</th><th>ARCHIVO</th><th>FECHA</th><th>NOTA (0-5)</th><th>COMENTARIO</th><th></th></tr></thead><tbody>${rows.map(x=>`<tr><td>${e(x.profiles?.full_name||'')}</td><td><a href="#" class="aic-link" onclick="VIRT.verEnt('${x.path}');return false">${e(x.nombre)}</a> <small>${mb(x.size)}</small></td><td>${fF(x.created_at)}${t.fecha_limite&&new Date(x.created_at)>new Date(t.fecha_limite)?' <span style="color:#b91c1c">(tarde)</span>':''}</td><td><input id="n_${x.id}" type="number" step="0.1" min="0" max="5" value="${x.nota??''}" style="width:70px;border:1px solid #cbd5e1;border-radius:6px;padding:4px"></td><td><input id="r_${x.id}" value="${e(x.retroalimentacion||'')}" placeholder="Retroalimentación" style="width:100%;min-width:140px;border:1px solid #cbd5e1;border-radius:6px;padding:4px"></td><td style="white-space:nowrap"><button class="aic-link" onclick="VIRT.nota('${x.id}','${t.id}')">💾</button> <button class="aic-link" title="Calificar con IA" ${Z.ocu[x.id]?'disabled':''} onclick="VIRT.iaCalif('${x.id}','${t.id}')">${Z.ocu[x.id]?'⏳':'🤖'}</button></td></tr>${iaFila(x,t)}`).join('')||'<tr><td colspan="6">Todavía no hay entregas.</td></tr>'}</tbody></table></div>`;
+  return`${(window.MODO&&MODO.sin())?plPanel(t,rows):iaPanel(t,rows)}<div style="margin-top:10px;font-size:12px;color:#64748b">${rows.length} entrega(s) recibida(s) · ${Z.ents[t.id+'_d']||0} descarga(s) registradas</div><div class="aic-table-wrap"><table><thead><tr><th>ESTUDIANTE</th><th>ARCHIVO</th><th>FECHA</th><th>NOTA (0-5)</th><th>COMENTARIO</th><th></th></tr></thead><tbody>${rows.map(x=>`<tr><td>${e(x.profiles?.full_name||'')}</td><td><a href="#" class="aic-link" onclick="VIRT.verEnt('${x.path}');return false">${e(x.nombre)}</a> <small>${mb(x.size)}</small></td><td>${fF(x.created_at)}${t.fecha_limite&&new Date(x.created_at)>new Date(t.fecha_limite)?' <span style="color:#b91c1c">(tarde)</span>':''}</td><td><input id="n_${x.id}" type="number" step="0.1" min="0" max="5" value="${x.nota??''}" style="width:70px;border:1px solid #cbd5e1;border-radius:6px;padding:4px"></td><td><input id="r_${x.id}" value="${e(x.retroalimentacion||'')}" placeholder="Retroalimentación" style="width:100%;min-width:140px;border:1px solid #cbd5e1;border-radius:6px;padding:4px"></td><td style="white-space:nowrap"><button class="aic-link" onclick="VIRT.nota('${x.id}','${t.id}')">💾</button> <button class="aic-link" title="Calificar con IA" ${Z.ocu[x.id]?'disabled':''} onclick="VIRT.iaCalif('${x.id}','${t.id}')">${Z.ocu[x.id]?'⏳':'🤖'}</button></td></tr>${iaFila(x,t)}`).join('')||'<tr><td colspan="6">Todavía no hay entregas.</td></tr>'}</tbody></table></div>`;
 }
 /* ---------- estudiante ---------- */
 function estView(){
@@ -108,6 +108,63 @@ function estView(){
   <div class="aic-card" style="padding:14px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:16px">⬆ Subir</b>${selC('es',Z.es)}</div>${sb2}</div></div>`;
 }
 
+
+/* ---------- calificar con plantilla (entorno manual): la plataforma calcula las notas ---------- */
+const nn=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const fnum=v=>{const n=parseFloat(String(v).replace(',','.'));return isNaN(n)?null:n};
+function plPanel(t,rows){
+  const p=(Z.pl||{})[t.id];
+  const prev=p?`<div class="aic-table-wrap ac-tw" style="margin-top:10px"><table><thead><tr><th>ESTUDIANTE</th><th>DETALLE</th><th>NOTA (0-5)</th><th>ESTADO</th></tr></thead><tbody>${p.filas.map(f=>`<tr><td>${e(f.nombre)}</td><td>${e(f.detalle)}</td><td><b>${f.nota==null?'—':String(f.nota.toFixed(1)).replace('.',',')}</b></td><td>${f.entrega?'✅ Listo para aplicar':'⚠️ No encontré su entrega'}</td></tr>`).join('')}</tbody></table></div><div class="ac-actions" style="margin-top:8px"><button class="ac-btn ac-ok" onclick="VIRT.plAplicar('${t.id}')">✅ Aplicar notas (${p.filas.filter(f=>f.entrega&&f.nota!=null).length})</button><button class="ac-btn ac-neu" onclick="VIRT.plLimpiar('${t.id}')">Cancelar</button></div>`:'';
+  return`<div style="margin-top:10px;border:1.5px solid #99f6e4;background:#f0fdfa;border-radius:12px;padding:12px"><b>📋 Calificar con plantilla</b>
+   <div style="font-size:12.5px;color:#475569;margin:4px 0 8px">Descarga la plantilla, llénala (puntaje por criterio, o la clave de respuestas con las respuestas de cada estudiante) y súbela. La plataforma calcula las notas, tú las revisas y las aplicas.</div>
+   <div class="ac-actions" style="margin:0"><button class="ac-btn ac-sec" onclick="VIRT.plDescargar('${t.id}','rubrica')">⬇ Plantilla por criterios</button><button class="ac-btn ac-sec" onclick="VIRT.plDescargar('${t.id}','clave')">⬇ Plantilla de respuestas (clave)</button><label class="ac-btn ac-ok" style="cursor:pointer;margin:0">📥 Subir plantilla para calificar<input type="file" hidden accept=".xlsx,.xls,.csv" onchange="VIRT.plSubir('${t.id}',this)"></label></div>${prev}</div>`;
+}
+async function plLib(){if(!window.XLSX)await loadScript(LIB.xlsx)}
+async function plDescargar(tid,modo){
+  await plLib();const t=Z.lista.find(x=>x.id===tid),rows=Z.ents[tid]||[];
+  const nombres=[...new Set(rows.map(x=>x.profiles?.full_name).filter(Boolean))];
+  let data;
+  if(modo==='clave'){const n=10;data=[['Estudiante',...Array.from({length:n},(_,i)=>'P'+(i+1))],['CLAVE',...Array(n).fill('A')],...nombres.map(x=>[x])]}
+  else{const cr=(t.calif_cfg&&t.calif_cfg.criterios&&t.calif_cfg.criterios.length?t.calif_cfg.criterios:[{nombre:'Contenido',max:2},{nombre:'Procedimiento',max:2},{nombre:'Presentación',max:1}]);
+    data=[['Estudiante',...cr.map(c=>c.nombre+' (máx '+c.max+')')],...nombres.map(x=>[x])]}
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(data),'Plantilla');
+  XLSX.writeFile(wb,'plantilla_'+(modo==='clave'?'respuestas':'criterios')+'.xlsx');
+}
+async function plSubir(tid,input){
+  const file=input.files&&input.files[0];input.value='';if(!file)return;
+  try{
+    await plLib();const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
+    const A=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}).filter(r=>r.some(c=>String(c).trim()!==''));
+    if(A.length<2)return toast('⚠️','La plantilla está vacía','Llena al menos un estudiante.');
+    const rows=Z.ents[tid]||[],porNombre={};
+    rows.forEach(x=>{const n=nn(x.profiles?.full_name);if(!porNombre[n]||new Date(x.created_at)>new Date(porNombre[n].created_at))porNombre[n]=x});
+    const hallar=nom=>{const k=nn(nom);if(!k)return null;if(porNombre[k])return porNombre[k];const c=Object.keys(porNombre).filter(z=>z.includes(k)||k.includes(z));return c.length===1?porNombre[c[0]]:null};
+    const ki=A.findIndex(r=>String(r[0]).trim().toUpperCase()==='CLAVE');
+    let filas=[];
+    if(ki>=0){
+      const key=A[ki].slice(1).map(x=>String(x).trim().toUpperCase()),tot=key.filter(x=>x!=='').length;
+      if(!tot)return toast('⚠️','La clave está vacía','Escribe la respuesta correcta de cada pregunta en la fila CLAVE.');
+      A.slice(ki+1).forEach(r=>{if(!String(r[0]).trim())return;let ok=0;key.forEach((k,i)=>{if(k!==''&&String(r[i+1]).trim().toUpperCase()===k)ok++});
+        filas.push({nombre:String(r[0]).trim(),nota:Math.round(ok/tot*50)/10,detalle:ok+' de '+tot+' correctas',entrega:hallar(r[0])})});
+    }else{
+      const H=A[0],mx=H.slice(1).map(h=>{const m=String(h).match(/m[aá]x\.?\s*([\d.,]+)/i);return m?fnum(m[1]):5});
+      const tot=mx.reduce((a,b)=>a+(b||0),0);if(!tot)return toast('⚠️','No encontré los criterios','Usa la plantilla que descargaste.');
+      A.slice(1).forEach(r=>{if(!String(r[0]).trim())return;let sc=0,det=[];mx.forEach((m,i)=>{const v=fnum(r[i+1]);if(v!=null){const x=Math.min(Math.max(v,0),m);sc+=x;det.push(String(H[i+1]).replace(/\s*\(.*$/,'')+': '+x+'/'+m)}});
+        filas.push({nombre:String(r[0]).trim(),nota:Math.round(sc/tot*50)/10,detalle:det.join(' · ')||'Sin puntajes',entrega:hallar(r[0])})});
+    }
+    if(!filas.length)return toast('⚠️','No encontré estudiantes','Revisa la plantilla.');
+    (Z.pl=Z.pl||{})[tid]={filas};R();
+  }catch(x){toast('⚠️','No pude leer la plantilla',x.message||'Usa un archivo .xlsx o .csv')}
+}
+async function plAplicar(tid){
+  const p=(Z.pl||{})[tid];if(!p)return;const ok=p.filas.filter(f=>f.entrega&&f.nota!=null);
+  if(!ok.length)return toast('⚠️','No hay notas para aplicar','Ningún estudiante coincide con las entregas.');
+  if(!confirm('¿Aplicar '+ok.length+' nota(s)?'))return;
+  let n=0;
+  for(const f of ok){const r=await sb.from('virtual_entregas').update({nota:f.nota,retroalimentacion:('Calificado con plantilla: '+f.detalle).slice(0,1500)}).eq('id',f.entrega.id);
+    if(!r.error){n++;f.entrega.nota=f.nota;f.entrega.retroalimentacion='Calificado con plantilla: '+f.detalle}}
+  Z.pl[tid]=null;toast('✅','Notas aplicadas',n+' de '+ok.length);R();
+}
 /* ---------- calificar con IA (trabajos escritos a mano) ---------- */
 const RUB0=[{nombre:'Procedimiento',max:3,desc:'Pasos ordenados y correctos; se da crédito parcial por los pasos bien hechos'},{nombre:'Resultado',max:1.5,desc:'Respuesta final correcta y con unidades'},{nombre:'Claridad y orden',max:0.5,desc:'Letra legible, trabajo ordenado'}];
 const cfgDe=t=>t.calif_cfg||{criterios:RUB0,solucion:''};
@@ -212,6 +269,7 @@ async function iaRefuerzo(tid){
   }finally{Z.ocu['ref_'+tid]=false;R()}
 }
 const api={
+  plDescargar,plSubir,plAplicar,plLimpiar(tid){(Z.pl=Z.pl||{})[tid]=null;R()},
   iaRub(tid,id){const r=(Z.rubs||[]).find(x=>x.id===id),el=document.getElementById('ia_rub_'+tid);if(r&&el)el.value=r.criterios.map(c=>`${c.nombre} | ${c.max} | ${c.desc||''}`).join('\n')},iaAbrir(tid){Z.ia[tid]=!Z.ia[tid];R()},iaGuardarCfg,iaCalif,iaTodos,iaAprobar,iaEditar,iaRefuerzo,iaOcultar(id){Z.ia['v_'+id]=Z.ia['v_'+id]===false?true:false;R()},
   cat(k,v){Z[k]=v;R()},
   load,view:()=>isEst()?estView():docView(),
