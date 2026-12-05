@@ -1063,7 +1063,7 @@ function vEst(){return(D.mine||[]).length?`<div class="grid md:grid-cols-2 gap-4
 function vLb(){return`<div class="bg-white rounded-2xl p-4 shadow"><h3 class="font-semibold mb-2">🏅 Leaderboard${M.role==='prof'?' de tus estudiantes':' de tu curso'}</h3><table class="w-full text-sm"><tr class="text-left text-slate-500"><th>#</th><th>Estudiante</th><th>Grado</th><th>Prom.</th></tr>${(D.lb||[]).map((r,i)=>`<tr class="border-t"><td>${['🥇','🥈','🥉'][i]||i+1}</td><td>${E(r.full_name)}</td><td>${r.grade??''}°</td><td class="font-bold">${r.avg_score}</td></tr>`).join('')}</table></div>`}
 function vProf(){return window.AulaDashboard?AulaDashboard.view(D,M):'<div class="bg-white rounded-2xl p-6">Cargando dashboard…</div>'}
 function vPreg(){
-  const bar=`<div class="bg-white rounded-2xl p-3 shadow mb-3 flex flex-wrap gap-2 items-center"><span class="text-sm">¿Quieres agregar tus propias preguntas al banco?</span><button onclick="go('subirp')" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm">📥 Subir preguntas (PDF, Word o escribirlas)</button></div>`;
+  const bar='';
   return bar+vPreg0();
 }
 function vPreg0(){
@@ -1120,7 +1120,7 @@ function render(){
 }
 boot();
 </script>
-<script src="dashboard.js?v=38"></script>
+<script src="dashboard.js?v=39"></script>
 <script src="layout.js?v=3" defer></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body></html>
