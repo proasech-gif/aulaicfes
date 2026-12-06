@@ -62,23 +62,27 @@
     ov.innerHTML=`<div class="mo-box"><img src="aula360-logo-horizontal.png" alt="AULA360" class="mo-logo"><h2>¿Cómo quieres trabajar hoy?</h2><p>Elige tu entorno. Cada uno funciona completo y puedes cambiar cuando quieras.</p>
     <div class="mo-grid"><button class="mo-b mo-ia" onclick="MODO.escoger('ia')"><span class="mo-i">🤖</span><b>Trabajar con IA</b><small>La plataforma te ayuda a crear exámenes, clases, planes y calificar más rápido. Tú revisas y apruebas.</small>${actual==='ia'?'<em>Entorno actual</em>':''}</button>
     <button class="mo-b mo-no" onclick="MODO.escoger('sinia')"><span class="mo-i">✋</span><b>Trabajar sin IA</b><small>Todo se hace manual o con internet. No aparece ninguna herramienta de IA.</small>${actual==='sinia'?'<em>Entorno actual</em>':''}</button></div>
+    <button class="mo-off" onclick="document.getElementById('modo-ov').remove();OFFL.preparar()">📴 Trabajar sin internet · descargar lo necesario</button>
     ${forzar&&actual?'<button class="mo-x" onclick="document.getElementById(\'modo-ov\').remove()">Cerrar</button>':''}</div>`;
     document.body.appendChild(ov);
   }
   function botonCambio(){
-    if(document.getElementById('modo-sw'))return;
+    if(document.getElementById('modo-sw')||document.getElementById('modo-box'))return;
     const side=document.querySelector('.aic-side-bottom');
     const b=document.createElement('button');b.id='modo-sw';b.onclick=()=>pantalla(true);
     const s=sin();b.innerHTML=s?'🔄 Cambiar de entorno <small>Entorno manual</small>':'🔄 Cambiar de entorno <small>Con IA</small>';
-    if(side){side.parentElement.insertBefore(b,side);return}
-    const nav=document.querySelector('nav.aic-tabs');if(nav){b.className='modo-sw-top';nav.appendChild(b)}
+    const o=document.createElement('button');o.id='offl-sw';o.onclick=()=>{if(window.OFFL)OFFL.preparar()};o.innerHTML='📴 Trabajar sin internet <small>Descargar lo necesario</small>';
+    const brand=document.querySelector('.aic-brand');
+    if(brand){const w=document.createElement('div');w.id='modo-box';w.appendChild(b);w.appendChild(o);brand.insertAdjacentElement('afterend',w);return}
+    if(side){side.parentElement.insertBefore(b,side);side.parentElement.insertBefore(o,side);return}
+    const nav=document.querySelector('nav.aic-tabs');if(nav){b.className='modo-sw-top';o.className='modo-sw-top';nav.appendChild(b);nav.appendChild(o)}
   }
   let t=0;
   function ciclo(){
     t=0;parcha();
     if(typeof M!=='undefined'&&M&&M.id&&(document.querySelector('.aic-shell')||document.querySelector('nav.aic-tabs'))){
       if(!get())pantalla(false);
-      const old=document.getElementById('modo-sw');if(old&&!document.body.contains(old))old.remove();
+      
       botonCambio();
       document.body.classList.toggle('modo-sinia',sin());
       if(sin()){
@@ -99,9 +103,13 @@
 .mo-b .mo-i{font-size:38px}.mo-b b{font-size:19px;font-weight:800}.mo-b small{font-size:12.5px;line-height:1.4;opacity:.95}.mo-b em{font-style:normal;background:rgba(255,255,255,.25);border-radius:999px;padding:2px 10px;font-size:11px;font-weight:800;margin-top:4px}
 .mo-ia{background:linear-gradient(180deg,#8b5cf6,#5b21b6);box-shadow:0 5px 0 #3b0f87,0 12px 22px rgba(91,33,182,.3)}
 .mo-no{background:linear-gradient(180deg,#14b8a6,#0f766e);box-shadow:0 5px 0 #0b4f4a,0 12px 22px rgba(15,118,110,.3)}
+.mo-off{margin-top:14px;padding:10px 18px;border-radius:12px;border:1.5px solid #0f766e;background:#f0fdfa;color:#0f766e;font-weight:800;cursor:pointer;font-family:inherit}
 .mo-x{margin-top:16px;padding:8px 18px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#475569;font-weight:700;cursor:pointer}
-#modo-sw{margin:10px 6px 0;padding:9px 10px;border-radius:10px;font-weight:800;font-size:12px;background:#ffffff22;color:#fff;text-align:center;width:calc(100% - 12px);border:1px solid #ffffff33;cursor:pointer}
-#modo-sw.modo-sw-top{width:auto;margin:0;background:#0f766e;white-space:nowrap}
+#modo-box{padding:2px 4px 6px}#modo-box #modo-sw,#modo-box #offl-sw{display:block;margin:6px 0 0;width:100%}
+#modo-sw,#offl-sw{margin:10px 6px 0;padding:9px 10px;border-radius:10px;font-weight:800;font-size:12px;background:#ffffff22;color:#fff;text-align:center;width:calc(100% - 12px);border:1px solid #ffffff33;cursor:pointer}
+#modo-sw.modo-sw-top,#offl-sw.modo-sw-top{width:auto;margin:0;background:#0f766e;white-space:nowrap}
+#offl-sw{background:#0f766e55;border-color:#5eead4aa}
+#modo-sw small,#offl-sw small{display:block;font-weight:600;opacity:.8;font-size:10.5px}
 #modo-sw small{display:block;font-weight:600;opacity:.8;font-size:10.5px}`;
   document.head.appendChild(css);
 })();
