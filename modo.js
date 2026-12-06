@@ -62,7 +62,6 @@
     ov.innerHTML=`<div class="mo-box"><img src="aula360-logo-horizontal.png" alt="AULA360" class="mo-logo"><h2>¿Cómo quieres trabajar hoy?</h2><p>Elige tu entorno. Cada uno funciona completo y puedes cambiar cuando quieras.</p>
     <div class="mo-grid"><button class="mo-b mo-ia" onclick="MODO.escoger('ia')"><span class="mo-i">🤖</span><b>Trabajar con IA</b><small>La plataforma te ayuda a crear exámenes, clases, planes y calificar más rápido. Tú revisas y apruebas.</small>${actual==='ia'?'<em>Entorno actual</em>':''}</button>
     <button class="mo-b mo-no" onclick="MODO.escoger('sinia')"><span class="mo-i">✋</span><b>Trabajar sin IA</b><small>Todo se hace manual o con internet. No aparece ninguna herramienta de IA.</small>${actual==='sinia'?'<em>Entorno actual</em>':''}</button></div>
-    <button class="mo-off" onclick="document.getElementById('modo-ov').remove();OFFL.preparar()">📴 Trabajar sin internet · descargar lo necesario</button>
     ${forzar&&actual?'<button class="mo-x" onclick="document.getElementById(\'modo-ov\').remove()">Cerrar</button>':''}</div>`;
     document.body.appendChild(ov);
   }
@@ -71,7 +70,7 @@
     const side=document.querySelector('.aic-side-bottom');
     const b=document.createElement('button');b.id='modo-sw';b.onclick=()=>pantalla(true);
     const s=sin();b.innerHTML=s?'🔄 Cambiar de entorno <small>Entorno manual</small>':'🔄 Cambiar de entorno <small>Con IA</small>';
-    const o=document.createElement('button');o.id='offl-sw';o.onclick=()=>{if(window.OFFL)OFFL.preparar()};o.innerHTML='📴 Trabajar sin internet <small>Descargar lo necesario</small>';
+    const o=document.createElement('button');o.id='offl-sw';o.onclick=()=>{if(window.OFFL)OFFL.alterna()};setTimeout(()=>{if(window.OFFL)OFFL.botonEstado()},0);
     const brand=document.querySelector('.aic-brand');
     if(brand){const w=document.createElement('div');w.id='modo-box';w.appendChild(b);w.appendChild(o);brand.insertAdjacentElement('afterend',w);return}
     if(side){side.parentElement.insertBefore(b,side);side.parentElement.insertBefore(o,side);return}

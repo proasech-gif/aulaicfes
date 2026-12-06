@@ -370,3 +370,28 @@ button[style*="padding:9px 14px"][style*="border:1.5px solid"]:active{transform:
 .ac-tabs{overflow-y:hidden}
 .ac-vsep{flex:0 0 1px;align-self:stretch;background:#c5d2e6;margin:4px 6px}
 .aic-card:has(>.ac-tabs){margin-bottom:14px}
+
+/* ===== Menú lateral: todos los botones con el mismo formato que "Cambiar de entorno" y "Trabajar sin internet" ===== */
+.aic-sidebar .aic-nav,#modo-sw,#offl-sw{display:flex!important;align-items:center;justify-content:center!important;gap:8px;width:100%!important;box-sizing:border-box;margin:6px 0 0!important;padding:9px 10px!important;min-height:0!important;
+ background:#ffffff22!important;background-image:none!important;border:1px solid #ffffff33!important;border-radius:10px!important;box-shadow:none!important;color:#fff!important;
+ font:700 12px "Segoe UI",system-ui,Arial,sans-serif!important;text-align:center!important;cursor:pointer;transition:background .15s}
+.aic-sidebar .aic-nav:hover,#modo-sw:hover,#offl-sw:hover{background:#ffffff38!important}
+.aic-sidebar .aic-nav.active,#offl-sw.on{background:#ffffff4d!important;border-color:#ffffff99!important}
+.aic-sidebar .aic-nav .aic-lb{flex:0 1 auto!important;text-align:center!important;font:700 12px "Segoe UI",system-ui,Arial,sans-serif!important;width:auto!important}
+.aic-sidebar .aic-nav .aic-ico{width:auto!important;height:auto!important;background:transparent!important;box-shadow:none!important;font-size:14px!important;color:inherit!important}
+#modo-sw small,#offl-sw small{display:block;font-weight:600;opacity:.8;font-size:10.5px}
+#offl-sw{background:#0f766e66!important;border-color:#5eead4aa!important}
+#modo-box{padding:2px 4px 6px}
+
+/* prioridad sobre reglas anteriores del menú */
+#app .aic-sidebar nav button.aic-nav,#app .aic-sidebar nav button.aic-nav:hover,#app .aic-sidebar nav button.aic-nav:active{display:flex!important;align-items:center;justify-content:center!important;gap:8px!important;width:100%!important;margin:6px 0 0!important;padding:9px 10px!important;transform:none!important;
+ background:#ffffff22!important;background-image:none!important;border:1px solid #ffffff33!important;border-radius:10px!important;box-shadow:none!important;color:#fff!important;font:700 12px "Segoe UI",system-ui,Arial,sans-serif!important}
+#app .aic-sidebar nav button.aic-nav:hover{background:#ffffff38!important}
+#app .aic-sidebar nav button.aic-nav.active{background:#ffffff4d!important;border-color:#ffffff99!important;background-image:none!important}
+#app .aic-sidebar nav button.aic-nav.active:before,#app .aic-sidebar nav button.aic-nav.active::after{display:none!important}
+#app .aic-sidebar nav button.aic-nav .aic-lb{flex:0 1 auto!important;text-align:center!important;font-size:12px!important;font-weight:700!important;white-space:normal!important;color:#fff!important}
+#app .aic-sidebar nav button.aic-nav .aic-ico{width:auto!important;height:auto!important;background:transparent!important;box-shadow:none!important;font-size:14px!important;color:#fff!important}
+#modo-sw,#offl-sw{flex-direction:column!important;gap:1px!important;line-height:1.25}
+/* títulos de grupo del menú: texto sencillo, para que solo los botones parezcan botones */
+#app .aic-sidebar .aic-sec{background:transparent!important;background-image:none!important;box-shadow:none!important;border:0!important;border-bottom:1px solid #ffffff22!important;border-radius:0!important;padding:10px 4px 4px!important;margin:10px 0 0!important;color:#9fb6e0!important;font-size:11px!important;letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;gap:6px}
+#app .aic-sidebar .aic-sec .aic-sec-ic{background:transparent!important;box-shadow:none!important;width:auto!important;height:auto!important;font-size:13px!important}

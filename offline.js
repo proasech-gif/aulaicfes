@@ -9,6 +9,8 @@ const DB='aula360_offline',MAXC=1500000;
 const RPC_COLA=/^(submit_attempt|periodo_enviar|saber_submit|lab_guardar_entrega|lab_registrar_asistencia|mensaje_enviar|permiso_guardar)$/;
 const MUT=/^(insert|update|upsert|delete)$/;
 const RED=/failed to fetch|networkerror|network request failed|load failed|fetch failed|typeerror|timeout|offline/i;
+const FK=()=>'aula360_forzado_'+(uid()||'x');
+const forzado=()=>{try{return localStorage.getItem(FK())==='1'}catch(e){return false}};
 let idb=null,sb=null,estado={online:navigator.onLine,pend:0,sync:false,err:0,conf:0};
 /* ---------- IndexedDB mínima ---------- */
 function abre(){return idb||(idb=new Promise((ok,ko)=>{try{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('cache');d.createObjectStore('cola',{keyPath:'id'})};r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}catch(e){ko(e)}}))}
@@ -44,9 +46,12 @@ function constructor_(kind,name,args0,real){
     const u=uid();
     let key=null;try{key=u+'|'+kind+'|'+name+'|'+JSON.stringify(args0)+'|'+JSON.stringify(calls)}catch(e){}
     let r;
-    try{r=await run()}catch(e){r={data:null,error:{message:String(e&&e.message||e)}}}
+    const F=forzado()&&!!u;
+    if(F&&!esMut&&!esRpcCola&&key){try{const c=await gGet(key);if(c&&c.s){const o=JSON.parse(c.s);return{data:o.data,count:o.count,error:null,status:200,statusText:'OK (copia local)',offline:true}}}catch(e){}}
+    if(F&&(esMut||esRpcCola))r={data:null,error:{message:'Failed to fetch (modo sin internet)'}};
+    else try{r=await run()}catch(e){r={data:null,error:{message:String(e&&e.message||e)}}}
     if(esMut||esRpcCola){
-      if(esRed(r)||(!navigator.onLine&&r.error)){
+      if(esRed(r)||(!navigator.onLine&&r.error)||F){
         if(!u)return r;
         const op={id:uuid(),uid:u,ts:Date.now(),kind,name,calls,args:kind==='rpc'?args0:[],estado:'pend',intentos:0};
         let localId=null;
@@ -90,7 +95,7 @@ async function conflictoUpdate(real,op){
   }catch(e){return false}
 }
 async function sincroniza(manual){
-  if(sincronizando||!sb)return;const u=uid();if(!u||!navigator.onLine)return;
+  if(sincronizando||!sb)return;const u=uid();if(!u||!navigator.onLine||forzado())return;
   const real=sb.__real;let L=await colaTodos(u);L=L.filter(x=>x.estado==='pend'||(manual&&x.estado==='error'));
   if(!L.length)return refresca();
   sincronizando=true;estado.sync=true;pinta();let ok=0,fallo=false;
@@ -129,6 +134,7 @@ function pinta(){
     const e=estado;let t,c;
     if(e.sync){t='🔄 Sincronizando…';c='syn'}
     else if(e.conf||e.err||e.fallo&&e.pend){t='⚠️ Error de sincronización · '+(e.pend+e.err+e.conf)+' pendiente'+((e.pend+e.err+e.conf)>1?'s':'');c='err'}
+    else if(forzado()){t='📴 Modo sin internet activado'+(e.pend?' · '+e.pend+' por enviar':'');c='off'}
     else if(!e.online){t='📴 Sin conexión · trabajando sin internet'+(e.pend?' · '+e.pend+' por enviar':'');c='off'}
     else if(e.pend){t='⏳ '+e.pend+' pendiente'+(e.pend>1?'s':'')+' de sincronizar';c='pen'}
     else{t='● Conectado · sincronizado';c='ok'}
@@ -141,7 +147,7 @@ async function abrePanel(){
   const u=uid();const L=(u?await colaTodos(u):[]).filter(x=>x.estado!=='map');
   panel=document.createElement('div');panel.id='offl-pan';
   const nom=o=>o.kind==='rpc'?o.name:(o.calls[0]?o.calls[0][0]:'')+' en '+o.name;
-  panel.innerHTML=`<b>${estado.online?'Con conexión':'Sin conexión'}</b><div style="margin-top:6px;color:#475569">${L.length?`Hay <b>${L.length}</b> cambio(s) guardados en este dispositivo:<ul style="margin:6px 0 0 16px;padding:0">${L.slice(0,8).map(o=>`<li>${nom(o).replace(/[<>&]/g,'')} — ${o.estado==='pend'?'pendiente':o.estado==='error'?'error: '+(o.msg||'').replace(/[<>&]/g,''):'conflicto: '+(o.msg||'').replace(/[<>&]/g,'')}</li>`).join('')}</ul>`:'Todo está sincronizado. Si pierdes la conexión puedes seguir trabajando: tu trabajo se guarda en este dispositivo y se envía solo al volver internet.'}</div><div><button class="pri" onclick="OFFL.sync(true);document.getElementById('offl-pan').remove()">🔄 Sincronizar ahora</button><button onclick="document.getElementById('offl-pan').remove();OFFL.preparar()">📥 Preparar para trabajar sin internet</button><button onclick="document.getElementById('offl-pan').remove()">Cerrar</button></div>`;
+  panel.innerHTML=`<b>${estado.online?'Con conexión':'Sin conexión'}</b><div style="margin-top:6px;color:#475569">${L.length?`Hay <b>${L.length}</b> cambio(s) guardados en este dispositivo:<ul style="margin:6px 0 0 16px;padding:0">${L.slice(0,8).map(o=>`<li>${nom(o).replace(/[<>&]/g,'')} — ${o.estado==='pend'?'pendiente':o.estado==='error'?'error: '+(o.msg||'').replace(/[<>&]/g,''):'conflicto: '+(o.msg||'').replace(/[<>&]/g,'')}</li>`).join('')}</ul>`:'Todo está sincronizado. Si pierdes la conexión puedes seguir trabajando: tu trabajo se guarda en este dispositivo y se envía solo al volver internet.'}</div><div><button class="pri" onclick="OFFL.sync(true);document.getElementById('offl-pan').remove()">🔄 Sincronizar ahora</button><button onclick="document.getElementById('offl-pan').remove()">Cerrar</button></div>`;
   document.body.appendChild(panel);
 }
 /* ---------- preparar para trabajar sin internet ---------- */
@@ -169,6 +175,22 @@ async function preparar(){
   try{await go(start)}catch(e){}
   aviso('Listo: ya puedes trabajar sin internet con lo que descargaste.');
 }
+const hecho=()=>{try{const t=+localStorage.getItem('aula360_prep_'+uid());return t&&Date.now()-t<12*3600e3}catch(e){return false}};
+async function alterna(){
+  const u=uid();if(!u)return;
+  if(forzado()){ // volver a trabajar con internet
+    try{localStorage.removeItem(FK())}catch(e){}
+    pinta();botonEstado();
+    if(!navigator.onLine){aviso('Cuando vuelva el internet se enviará lo pendiente.');return}
+    await sincroniza(true);try{if(typeof go==='function'&&typeof tab!=='undefined')go(tab)}catch(e){}
+    return;
+  }
+  if(navigator.onLine&&!hecho())await preparar();   // con internet: primero descarga lo necesario
+  else if(!navigator.onLine&&!hecho())aviso('Aún no descargaste datos: verás solo lo que ya habías abierto.');
+  try{localStorage.setItem(FK(),'1')}catch(e){}
+  pinta();botonEstado();aviso('Modo sin internet activado. Tu trabajo se guarda aquí y se envía cuando vuelvas a trabajar con internet.');
+}
+function botonEstado(){const b=document.getElementById('offl-sw');if(!b)return;const f=forzado();b.innerHTML=f?'🌐 Volver a trabajar con internet <small>Enviar lo pendiente</small>':'📴 Trabajar sin internet <small>'+(navigator.onLine?'Descargar y activar':'Activar ahora')+'</small>';b.classList.toggle('on',f)}
 /* ---------- instalación ---------- */
 function envolver(cliente){
   try{
@@ -192,8 +214,8 @@ function envolver(cliente){
   }catch(e){}
   return cliente;
 }
-addEventListener('online',()=>{estado.online=true;pinta();setTimeout(()=>sincroniza(false),800)});
-addEventListener('offline',()=>{estado.online=false;pinta()});
+addEventListener('online',()=>{estado.online=true;pinta();botonEstado();setTimeout(()=>sincroniza(false),800)});
+addEventListener('offline',()=>{estado.online=false;pinta();botonEstado()});
 document.addEventListener('DOMContentLoaded',()=>{pinta();refresca();setInterval(()=>{if(navigator.onLine&&estado.pend)sincroniza(false)},30000);setTimeout(()=>sincroniza(false),3000)});
-window.OFFL={preparar,wrap:envolver,sync:sincroniza,estado:()=>({...estado}),cola:()=>colaTodos(uid()),limpiar:()=>limpiaCache(uid())};
+window.OFFL={alterna,botonEstado,forzado,preparar,wrap:envolver,sync:sincroniza,estado:()=>({...estado}),cola:()=>colaTodos(uid()),limpiar:()=>limpiaCache(uid())};
 })();
