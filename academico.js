@@ -81,7 +81,7 @@ function vAlertas(){
   const k=n=>rs.filter(x=>x.nivel===n).length;
   return`<div class="ac-kpis">${[3,2,1].map(n=>`<div class="ac-kpi" style="--kc:${NIV[n][1]}"><b>${k(n)}</b><span>Riesgo ${NIV[n][0].toLowerCase()}</span></div>`).join('')}</div>
   ${barraFiltros(all)}
-  <div class="aic-table-wrap ac-tw"><table style="min-width:720px"><thead><tr><th>RIESGO</th><th>ESTUDIANTE</th><th>GRADO</th><th>ASIGNATURA</th><th>SEÑALES</th><th></th></tr></thead><tbody>${rs.map((x,i)=>`<tr><td>${chip(NIV[x.nivel][0],NIV[x.nivel][1])}</td><td>${e(x.nombre)}</td><td>${x.grado}° ${e(x.grupo||'')}</td><td>${e(x.asig)}</td><td style="font-size:12.5px">${x.senales.map(s=>'• '+e(s.t)).join('<br>')}</td><td>${!isDir()&&x.prom!=null&&x.prom<3?`<button onclick="ACAD.planPara('${x.est}','${e(x.asig).replace(/'/g,'&#39;')}')" ${bt('#7c3aed')}>🛟 Crear plan</button>`:''}</td></tr>`).join('')}</tbody></table></div>
+  <div class="aic-table-wrap ac-tw"><table style="min-width:720px"><thead><tr><th>RIESGO</th><th>ESTUDIANTE</th><th>GRADO</th><th>ASIGNATURA</th><th>SEÑALES</th><th></th></tr></thead><tbody>${rs.map((x,i)=>`<tr><td>${chip(NIV[x.nivel][0],NIV[x.nivel][1])}</td><td>${e(x.nombre)}</td><td>${x.grado}° ${e(x.grupo||'')}</td><td>${e(x.asig)}</td><td style="font-size:12.5px">${x.senales.map(s=>'• '+e(s.t)).join('<br>')}</td><td>${!isDir()&&x.prom!=null&&x.prom<3?`<button onclick="ACAD.planPara('${x.est}','${e(x.asig).replace(/'/g,'&#39;')}')" ${bt('#7c3aed')}>🛟 Crear plan</button>`:''}${!isDir()&&x.asig!=='(varias)'?` <button onclick="ACAD.avisoFam('${x.est}','${e(x.asig).replace(/'/g,'&#39;')}')" ${bt('#16a34a')}>💬 Avisar a la familia</button>`:''}</td></tr>`).join('')}</tbody></table></div>
   <div class="ac-foot"><button onclick="ACAD.imprimirAlertas()" ${bt('#16a34a')}>🖨️ Imprimir lista</button></div>`;
 }
 function imprimirAlertas(){
@@ -121,7 +121,9 @@ function planPara(est,asig){Z.tab='plan';Z.pick=est+'|'+asig;R();setTimeout(()=>
 function vPlan(){
   const cand=resumen().filter(x=>x.prom!=null&&x.prom<3).sort((a,b)=>a.prom-b.prom);
   const enviados=Z.planes.filter(p=>p.estado==='enviado').length;
-  return`<div id="acad-pick" class="ac-sub"><b>Estudiantes con promedio menor a 3,0</b> <small>(${cand.length})</small></div>
+  const yr=new Date().getFullYear(),sinPlan=cand.filter(x=>!Z.planes.some(p=>p.estudiante_id===x.est&&p.asignatura===x.asig&&p.anio===yr)),borr=Z.planes.filter(p=>p.estado!=='enviado').length;
+  const lote=`<div class="ac-actions" style="margin:8px 0"><button onclick="ACAD.genTodos()" ${Z.busy.lote||!sinPlan.length?'disabled':''} ${bt('#7c3aed')}>${Z.busy.lote?'⏳ Creando planes… '+Z.busy.lote:'⚡ Crear planes para todos ('+sinPlan.length+')'}</button><button onclick="ACAD.enviarTodos()" ${!borr?'disabled':''} ${bt('#16a34a')}>📤 Enviar todos los borradores (${borr})</button></div><p class="ac-note">Crea de una vez un plan de refuerzo para cada estudiante con promedio bajo que aún no lo tiene. Quedan como borrador: tú los revisas y los envías.</p>`;
+  return`${lote}<div id="acad-pick" class="ac-sub"><b>Estudiantes con promedio menor a 3,0</b> <small>(${cand.length})</small></div>
   ${cand.length?`<div class="aic-table-wrap ac-tw" style="margin-top:6px"><table style="min-width:640px"><thead><tr><th>ESTUDIANTE</th><th>GRADO</th><th>ASIGNATURA</th><th>PROMEDIO</th><th></th></tr></thead><tbody>${cand.map(x=>{const k=x.est+'|'+x.asig,ya=Z.planes.some(p=>p.estudiante_id===x.est&&p.asignatura===x.asig&&p.anio===new Date().getFullYear());return`<tr style="${Z.pick===k?'background:#eef2ff':''}"><td>${e(x.nombre)}</td><td>${x.grado}° ${e(x.grupo||'')}</td><td>${e(x.asig)}</td><td><b>${N1(x.prom)}</b></td><td><button ${Z.busy[k]?'disabled':''} onclick="ACAD.genPlan('${x.est}','${e(x.asig).replace(/'/g,'&#39;')}')" ${bt('#7c3aed')}>${Z.busy[k]?'⏳ Creando…':ya?'🤖 Crear otro':'🤖 Crear plan con IA'}</button></td></tr>`}).join('')}</tbody></table></div>`:'<p style="font-size:14px;color:#15803d;margin-top:8px">✅ Nadie tiene promedio menor a 3,0 con los datos actuales.</p>'}
   <div class="ac-sub" style="margin-top:22px"><b>Planes creados</b> <small>(${Z.planes.length} · ${enviados} enviados)</small></div>${listaPlanes(false)}`;
 }
@@ -142,6 +144,42 @@ async function genPlan(est,asig){
     const r=await sb.from('planes_mejora').insert(row).select().single();if(r.error)return err(r.error);
     Z.planes.unshift(r.data);toast('🛟','Plan creado como borrador','Revísalo, edítalo y envíalo al estudiante');verPlan(r.data.id);
   }finally{Z.busy[k]=false;R()}
+}
+async function genTodos(){
+  if(Z.busy.lote)return;
+  const yr=new Date().getFullYear(),cand=resumen().filter(x=>x.prom!=null&&x.prom<3&&x.asig!=='(varias)'&&!Z.planes.some(p=>p.estudiante_id===x.est&&p.asignatura===x.asig&&p.anio===yr));
+  if(!cand.length)return;if(!confirm('Se crearán '+cand.length+' planes como borrador. ¿Continuar?'))return;
+  let ok=0,mal=0;
+  try{for(let i=0;i<cand.length;i++){
+    Z.busy.lote=(i+1)+'/'+cand.length;R();
+    const o=cand[i];
+    try{
+      const bajas=o.n.filter(x=>x.nota<3).sort((a,b)=>a.nota-b.nota).slice(0,6);
+      const d=await ia({modo:'plan',asignatura:o.asig,grado:o.grado+'°',promedio:o.prom,notas:o.n.slice(-12).map(x=>({titulo:x.titulo,tipo:x.tipo,nota:x.nota})),temas:bajas.map(x=>x.titulo),faltas:o.faltas,sesiones:o.ses});
+      if(!d){mal++;if(!(window.MODO&&MODO.sin()))break;continue}
+      const row={estudiante_id:o.est,colegio_id:M.colegio_id||null,asignatura:o.asig,anio:yr,temas:bajas.map(x=>x.titulo),contenido:{titulo:d.titulo,diagnostico:d.diagnostico,metas:d.metas,ejercicios:d.ejercicios,recomendaciones:d.recomendaciones,cronograma:d.cronograma,criterio_recuperacion:d.criterio_recuperacion,promedio:+N1(o.prom).replace(',','.'),grado:o.grado}};
+      const r=await sb.from('planes_mejora').insert(row).select().single();
+      if(r.error){mal++;continue}
+      Z.planes.unshift(r.data);ok++;
+    }catch(_){mal++}
+  }}finally{Z.busy.lote=false;R()}
+  toast(mal?'⚠️':'🛟',ok+' plan(es) creados como borrador',mal?mal+' no se pudieron crear. Pulsa de nuevo para reintentar.':'Revísalos y envíalos');
+}
+async function enviarTodos(){
+  const b=Z.planes.filter(p=>p.estado!=='enviado');if(!b.length)return;
+  if(!confirm('¿Enviar '+b.length+' plan(es) a sus estudiantes?'))return;
+  let ok=0;
+  for(const p of b){
+    const r=await sb.from('planes_mejora').update({estado:'enviado',enviado_at:new Date().toISOString()}).eq('id',p.id);if(r.error)continue;
+    p.estado='enviado';ok++;
+    try{await sb.rpc('mensaje_enviar',{p_para:p.estudiante_id,p_tipo:'nota',p_asunto:'Tu plan de mejoramiento de '+p.asignatura,p_texto:'Tu docente preparó un plan de mejoramiento para ti. Lo encuentras en «Mi plan de estudio».'})}catch(_){}
+  }
+  toast('📤',ok+' plan(es) enviados','Los estudiantes ya los pueden ver');R();
+}
+function avisoFam(est,asig){
+  const x=alertas().find(y=>y.est===est&&y.asig===asig);if(!x)return;
+  const t='Buen día. Le escribe '+(M.full_name||'el docente')+' de '+asig+'. Quiero contarle sobre '+x.nombre+' ('+x.grado+'° '+(x.grupo||'')+'): '+x.senales.map(s=>s.t.toLowerCase()).join('; ')+'. Estoy atento para apoyarle con actividades de refuerzo; le agradezco acompañarle en casa. Quedo atento a sus comentarios.';
+  window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');
 }
 const nomEst=id=>(Z.notas.find(x=>x.est_id===id)||{}).est_nombre||'Estudiante';
 function planHtml(p,nombre){
@@ -321,7 +359,7 @@ function viewEst(){
 function verPlanEst(id){const p=Z.est.planes.find(x=>x.id===id);if(p)modal(planHtml(p,M.full_name||'Estudiante'))}
 function impPlanEst(id){const p=Z.est.planes.find(x=>x.id===id);if(p)doPrint(planHtml(p,M.full_name||'Estudiante'),{tipo:'PLA',titulo:'Plan de mejoramiento · '+p.asignatura,sinCodigo:true})}
 
-return{load,view,viewEst,cerrar,planPara,genPlan,verPlan,impPlan,editPlan,guardarPlan,enviarPlan,borrarPlan,genBol,guardarBol,imprimirBol,boletinEst,bolSet,bolTxt,rubBase,rubGuardar,rubBorrar,imprimirAlertas,verPlanEst,impPlanEst,
+return{load,view,viewEst,cerrar,planPara,genPlan,genTodos,enviarTodos,avisoFam,verPlan,impPlan,editPlan,guardarPlan,enviarPlan,borrarPlan,genBol,guardarBol,imprimirBol,boletinEst,bolSet,bolTxt,rubBase,rubGuardar,rubBorrar,imprimirAlertas,verPlanEst,impPlanEst,
   f(k,v){Z[k]=v;R()},
   tab(t){Z.tab=t;R()}};
 })();
