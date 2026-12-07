@@ -327,7 +327,8 @@ async function loadEst(){
     sb.rpc('mis_pendientes'),sb.from('boletin_comentarios').select('asignatura,periodo,anio,nota,texto,updated_at').eq('estudiante_id',M.id).eq('estado','aprobado').order('updated_at',{ascending:false}).limit(40),
     sb.from('virtual_entregas').select('nota,retroalimentacion,created_at,virtual_trabajos(titulo)').eq('user_id',M.id).not('retroalimentacion','is',null).order('created_at',{ascending:false}).limit(10),
     sb.from('saber_attempts').select('por_area,created_at').eq('user_id',M.id).order('created_at',{ascending:false}).limit(30),
-    sb.rpc('mis_notas')]);
+    sb.rpc('mis_notas'),sb.rpc('mi_ruta_semanal')]);
+  E.sem=(q[6]&&q[6].data)||{meta:300,semanas:[]};
   E.planes=q[0].data||[];E.pend=q[1].data||[];E.coms=q[2].data||[];E.retro=q[3].data||[];E.notas=q[5].data||[];
   const ar={};(q[4].data||[]).forEach(a=>Object.entries(a.por_area||{}).forEach(([k,v])=>{if(v&&v.t){const o=ar[k]||(ar[k]={c:0,t:0});o.c+=v.c;o.t+=v.t}}));
   E.saber=Object.keys(ar).length?ar:null;E.ok=true;
@@ -354,12 +355,52 @@ function viewEst(){
      <div style="margin-top:10px;background:#eef2ff;border-radius:10px;padding:10px 12px"><b>Tu ruta de esta semana</b> <small style="color:#64748b">(30 minutos al día)</small>${[['Lunes',deb[0]],['Martes',deb[1]||deb[0]],['Miércoles',deb[0]],['Jueves',deb[1]||deb[0]],['Viernes',null]].map(([d,a])=>`<div style="font-size:13.5px;margin-top:4px"><b>${d}:</b> ${a?e(a[0])+' — '+e(RUTA[a[0]]||'Practica 10 preguntas del banco y revisa los errores.'):'Repite 10 preguntas que fallaste esta semana y celebra tu avance 🎉'}</div>`).join('')}</div>`;
   }
   h+=sec('🚀 Mi ruta de preparación Saber 11',ruta);
+  h+=sec('🗓️ Mi meta y mi avance semanal',metaHtml());
   return h;
+}
+const PES={'Lectura Crítica':3,'Matemáticas':3,'Sociales y Ciudadanas':3,'Ciencias Naturales':3,'Inglés':1};
+function globalDe(pa){ // puntaje global estimado (0-500) con la ponderación del ICFES
+  let s=0,w=0;Object.entries(PES).forEach(([a,p])=>{const v=pa&&pa[a];if(v&&v.t){s+=p*(100*v.c/v.t);w+=p}});return w?Math.round(s/w*5):null;
+}
+function metaHtml(){
+  const E=Z.est,S=E.sem||{meta:300,semanas:[]},meta=+S.meta||300;
+  const ic=(S.semanas||[]).filter(x=>x.kind==='semanal'),no=(S.semanas||[]).filter(x=>x.kind==='semanal_no');
+  const ed=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><label style="font-size:14px"><b>Mi puntaje meta en el Saber 11</b> (0 a 500)</label><input id="acad-meta" type="number" min="0" max="500" value="${meta}" style="border:1px solid #d3dbe7;border-radius:10px;padding:8px 10px;width:90px;font-size:14px"><button onclick="ACAD.guardarMeta()" ${bt('#16a34a')}>💾 Guardar meta</button></div>`;
+  if(!ic.length&&!no.length)return ed+'<p style="font-size:14px;color:#64748b">Cuando tu docente califique tus simulacros semanales, aquí verás cómo vas frente a tu meta y qué área reforzar primero.</p>';
+  let h=ed;
+  if(ic.length){
+    const rows=ic.map(x=>({t:x.titulo,f:x.fecha,g:globalDe(x.por_area)})).filter(x=>x.g!=null);
+    const ult=ic[ic.length-1],g=globalDe(ult.por_area);
+    if(rows.length){
+      const falta=Math.max(0,meta-(g||0));
+      h+=`<div style="background:${falta?'#fffbeb':'#ecfdf5'};border-radius:10px;padding:10px 12px;margin-bottom:10px"><b>Mi último simulacro ICFES: ${g}/500</b> · Meta: ${meta}/500 · ${falta?'Me faltan <b>'+falta+' puntos</b>.':'<b>¡Ya llegué a mi meta! 🎉</b> Súbela y sigue practicando.'}</div>
+      <h4 style="font-weight:800;font-size:14px;margin:8px 0 4px">Mi avance semana a semana (puntaje estimado)</h4>${barras(rows.map(x=>[fF(x.f)||x.t,x.g/100]),5,v=>Math.round(v*100)+'')}`;
+    }
+    const obj=meta/5; // porcentaje de aciertos que pide la meta, por área
+    const ar=Object.entries(PES).map(([a])=>{const v=ult.por_area&&ult.por_area[a];const p=v&&v.t?Math.round(100*v.c/v.t):null;return[a,p,p==null?0:Math.round(obj-p)]}).filter(x=>x[1]!=null).sort((a,b)=>b[2]-a[2]);
+    if(ar.length){
+      h+=`<h4 style="font-weight:800;font-size:14px;margin:12px 0 4px">Mis áreas frente a mi meta</h4><div class="aic-table-wrap ac-tw"><table style="min-width:520px"><thead><tr><th>ÁREA</th><th>MIS ACIERTOS</th><th>ACIERTOS QUE PIDE MI META</th><th>ESTADO</th></tr></thead><tbody>${ar.map(([a,p,d])=>`<tr><td>${e(a)}</td><td><b>${p}%</b></td><td>${Math.round(obj)}%</td><td>${d>0?`<span style="color:#dc2626;font-weight:700">Subir ${d} puntos</span>`:'<span style="color:#15803d;font-weight:700">✔ En la meta</span>'}</td></tr>`).join('')}</tbody></table></div>`;
+      const pri=ar.filter(x=>x[2]>0).slice(0,2);
+      h+=`<div style="margin-top:10px;background:#eef2ff;border-radius:10px;padding:10px 12px"><b>Qué hago esta semana</b>${pri.length?pri.map(x=>`<div style="font-size:13.5px;margin-top:4px">• <b>${e(x[0])}:</b> ${e(RUTA[x[0]]||'Practica 10 preguntas y revisa tus errores.')}</div>`).join(''):'<div style="font-size:13.5px;margin-top:4px">• Repite las preguntas que fallaste y practica un poco de cada área.</div>'}</div>`;
+    }
+  }
+  if(no.length){
+    const rows=no.map(x=>({f:x.fecha,p:x.total?Math.round(100*x.correct/x.total):0}));
+    h+=`<h4 style="font-weight:800;font-size:14px;margin:14px 0 4px">Mis simulacros NO ICFES (porcentaje de aciertos)</h4>${barras(rows.map(x=>[fF(x.f),x.p/20]),5,v=>Math.round(v*20)+'%')}`;
+  }
+  return h;
+}
+async function guardarMeta(){
+  const v=parseInt((document.getElementById('acad-meta')||{}).value,10);
+  if(!(v>=0&&v<=500))return toast('⚠️','Meta no válida','Escribe un número entre 0 y 500.');
+  const r=await sb.from('metas_estudiante').upsert({user_id:M.id,meta:v,updated_at:new Date().toISOString()});
+  if(r.error)return err(r.error);
+  Z.est.sem=Z.est.sem||{semanas:[]};Z.est.sem.meta=v;toast('🎯','Meta guardada','Tu ruta se ajustó a '+v+' puntos');R();
 }
 function verPlanEst(id){const p=Z.est.planes.find(x=>x.id===id);if(p)modal(planHtml(p,M.full_name||'Estudiante'))}
 function impPlanEst(id){const p=Z.est.planes.find(x=>x.id===id);if(p)doPrint(planHtml(p,M.full_name||'Estudiante'),{tipo:'PLA',titulo:'Plan de mejoramiento · '+p.asignatura,sinCodigo:true})}
 
-return{load,view,viewEst,cerrar,planPara,genPlan,genTodos,enviarTodos,avisoFam,verPlan,impPlan,editPlan,guardarPlan,enviarPlan,borrarPlan,genBol,guardarBol,imprimirBol,boletinEst,bolSet,bolTxt,rubBase,rubGuardar,rubBorrar,imprimirAlertas,verPlanEst,impPlanEst,
+return{load,view,viewEst,guardarMeta,cerrar,planPara,genPlan,genTodos,enviarTodos,avisoFam,verPlan,impPlan,editPlan,guardarPlan,enviarPlan,borrarPlan,genBol,guardarBol,imprimirBol,boletinEst,bolSet,bolTxt,rubBase,rubGuardar,rubBorrar,imprimirAlertas,verPlanEst,impPlanEst,
   f(k,v){Z[k]=v;R()},
   tab(t){Z.tab=t;R()}};
 })();
