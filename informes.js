@@ -35,7 +35,7 @@ const CSS=`<style>.inf{font:11pt/1.4 Arial,sans-serif;color:#0f172a}.inf h2{font
 function enc(titulo,sub){
   const lh=(typeof lhHtml==='function')?lhHtml(16):'';
   return`${lh}<h2>${e(titulo)}</h2><div style="font-size:10pt;color:#475569">${e(sub)}</div>`}
-function datosBase(){return`${e(Zr.imp.title)} · ${Zr.dg?'Prueba diagnóstica':'Simulacro Saber 11'}${Zr.imp.exam_date?' · aplicación '+new Date(Zr.imp.exam_date+'T12:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'}):''} · Emitido ${fF()}`}
+function datosBase(){return`${e(Zr.imp.title)} · ${Zr.imp.kind==='diagnostico'?'Prueba diagnóstica':Zr.imp.kind==='semanal'?'Simulacro semanal ICFES':Zr.imp.kind==='semanal_no'?'Simulacro semanal NO ICFES':'Simulacro Saber 11'}${Zr.imp.exam_date?' · aplicación '+new Date(Zr.imp.exam_date+'T12:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'}):''} · Emitido ${fF()}`}
 /* ---------- Individual ---------- */
 function indHtml(x){
   const g=Zr.est,cols=Zr.cols.filter(a=>x.areas[a]&&x.areas[a].t),T=tot(x),G=Zr.dg?pc(T.c,T.t):glob(x.areas);

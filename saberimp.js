@@ -8,7 +8,11 @@ const CUADS={1:'Sección 1',2:'Sección 2',3:'Inglés'};
 const W={'Lectura Crítica':3,'Matemáticas':3,'Sociales y Ciudadanas':3,'Ciencias Naturales':3,'Inglés':1};
 const AREAS=['Lectura Crítica','Matemáticas','Sociales y Ciudadanas','Ciencias Naturales','Inglés'];
 const CORTA={'Lectura Crítica':'Lectura','Matemáticas':'Mat.','Sociales y Ciudadanas':'Soc.','Ciencias Naturales':'C. Nat.','Inglés':'Inglés'};
-let Z={ia:false,cob:null,mode:'saberimp',lista:[],cursos:[],f:null,fd:null,sel:null,cont:null,est:[],res:null,cal:{items:[],busy:false,cuad:1}};
+const esSem=k=>k==='semanal'||k==='semanal_no';
+const sinGl=k=>k==='diagnostico'||k==='semanal_no';
+const nuevoS=()=>({t:'',d:'',c:[],g:0,tipo:'icfes'});
+const semana=()=>{const d=new Date(),j=new Date(d.getFullYear(),0,1);return Math.ceil(((d-j)/864e5+j.getDay()+1)/7)};
+let Z={fs:null,ia:false,cob:null,mode:'saberimp',lista:[],cursos:[],f:null,fd:null,sel:null,cont:null,est:[],res:null,cal:{items:[],busy:false,cuad:1}};
 const pc=(c,t)=>t?Math.round(100*c/t):null;
 const fF=d=>d?new Date(d+'T12:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'}):'';
 const R=()=>render();
@@ -21,7 +25,8 @@ const permitido=a=>{if(!soloMio())return true;const m=M.asignaturas||[];return m
 const nuevoD=()=>({t:'Diagnóstico',d:'',c:[],n:10,a:AREAS.filter(permitido)});
 const colsDe=f=>{const k=[...AREAS];f.forEach(x=>Object.keys(x.areas).forEach(a=>{if(!k.includes(a))k.push(a)}));return k.filter(a=>AREAS.includes(a)?f.some(x=>x.areas[a]):true)};
 async function load(t){
-  Z.mode=t==='diag'?'diag':'saberimp';
+  Z.mode=t==='diag'?'diag':t==='semanal'?'semanal':'saberimp';
+  if(!Z.fs)Z.fs=nuevoS();
   if(!Z.f)Z.f=nuevoF();if(!Z.fd)Z.fd=nuevoD();
   const [a,c]=await Promise.all([
     sb.from('saber_imp').select('*,saber_imp_courses(course_id)').order('created_at',{ascending:false}),
@@ -41,12 +46,12 @@ async function abrir(id){
 }
 function itemsDe(cu){return (Z.cont.items||[]).filter(i=>i.cuad===cu).map(i=>({...i.q,area:i.area,_gr:i.grado_ref}))}
 function cuadsDe(){return [...new Set((Z.cont.items||[]).map(i=>i.cuad))].sort()}
-function etiqueta(cu){return Z.cont.imp.kind==='diagnostico'?'Cuadernillo diagnóstico':'Cuadernillo '+CUADS[cu]}
+function etiqueta(cu){const k=Z.cont.imp.kind;return k==='diagnostico'?'Cuadernillo diagnóstico':k==='semanal'?'Simulacro semanal ICFES':k==='semanal_no'?'Simulacro semanal NO ICFES':'Cuadernillo '+CUADS[cu]}
 function logoInfo(){const L=typeof LH==='function'?LH():{l1:'',logo:''};return{colegio:L.l1||'',logo:LGU(L.logo)}}
 function specCuad(cu){
-  const imp=Z.cont.imp,li=logoInfo(),dg=imp.kind==='diagnostico';
-  const dur=dg?'Tiene una duración de 90 minutos.':cu===1?'Sesión 1: duración total de 4 horas y 30 minutos (270 minutos).':cu===2?'Sesión 2: Sección 2 e Inglés se presentan en una sola sesión de 4 horas y 30 minutos (270 minutos).':'Sesión 2: este cuadernillo se presenta junto con la Sección 2, en 4 horas y 30 minutos en total.';
-  return{titulo:imp.title,tipo:dg?'Prueba diagnóstica':'Simulacro Saber 11',colegio:li.colegio,logo:li.logo,asignatura:dg?'Lectura Crítica · Matemáticas · Sociales · Ciencias Naturales · Inglés':etiqueta(cu),curso:(Z.cont.cursos||[]).map(c=>c.name).join(', '),fecha:fF(imp.exam_date),codigo:imp.codigo,duracion:dur,preguntas:itemsDe(cu)};
+  const imp=Z.cont.imp,li=logoInfo(),dg=imp.kind==='diagnostico',sm=esSem(imp.kind);
+  const dur=sm?'Tiene 100 preguntas y una duración de 2 horas (120 minutos).':dg?'Tiene una duración de 90 minutos.':cu===1?'Sesión 1: duración total de 4 horas y 30 minutos (270 minutos).':cu===2?'Sesión 2: Sección 2 e Inglés se presentan en una sola sesión de 4 horas y 30 minutos (270 minutos).':'Sesión 2: este cuadernillo se presenta junto con la Sección 2, en 4 horas y 30 minutos en total.';
+  return{titulo:imp.title,tipo:dg?'Prueba diagnóstica':imp.kind==='semanal'?'Simulacro semanal ICFES':imp.kind==='semanal_no'?'Simulacro semanal NO ICFES':'Simulacro Saber 11',colegio:li.colegio,logo:li.logo,asignatura:imp.kind==='semanal_no'?'Tecnología · Ética · Educación económica y financiera · Artística · Educación física':(dg||sm)?'Lectura Crítica · Matemáticas · Sociales · Ciencias Naturales · Inglés':etiqueta(cu),curso:(Z.cont.cursos||[]).map(c=>c.name).join(', '),fecha:fF(imp.exam_date),codigo:imp.codigo,duracion:dur,preguntas:itemsDe(cu)};
 }
 async function prep(){try{if(!window.CUAD)await loadScript('cuadernillo.js?v=2');if(typeof HOJA==='undefined')await loadScript('hoja.js?v=3')}catch(x){err(x);return false}return true}
 async function ver(cu){if(!await prep())return;CUAD.vistaPrevia(specCuad(cu),{onPublicar:()=>imprimirCuad(cu),textoPublicar:'🖨️ Imprimir este cuadernillo'})}
@@ -54,7 +59,7 @@ async function imprimirCuad(cu){if(!await prep())return;CUAD.imprimir(specCuad(c
 async function imprimirTodos(){if(!await prep())return;const h=cuadsDe().map(cu=>CUAD.html(specCuad(cu))).join('');doPrint(h,{tipo:'CUA'})}
 function hojaHtml(cu,st){
   const imp=Z.cont.imp,li=logoInfo(),n=itemsDe(cu).length;
-  return HOJA.html(HOJA.layout(n),{titulo:imp.title+' · '+etiqueta(cu),colegio:li.colegio,nombre:st.full_name,documento:st.document||'',curso:st.course,fecha:fF(imp.exam_date),version:cu-1,codigo:imp.codigo,logo:li.logo,verLabel:imp.kind==='diagnostico'?'VERSIÓN':'CUADERNILLO'});
+  return HOJA.html(HOJA.layout(n),{titulo:imp.title+' · '+etiqueta(cu),colegio:li.colegio,nombre:st.full_name,documento:st.document||'',curso:st.course,fecha:fF(imp.exam_date),version:cu-1,codigo:imp.codigo,logo:li.logo,verLabel:(imp.kind==='diagnostico'||esSem(imp.kind))?'VERSIÓN':'CUADERNILLO'});
 }
 async function imprimirHojas(){
   if(!await prep())return;
@@ -93,6 +98,14 @@ async function crearDiag(){
   if(r.error)return err(r.error);
   toast('✅','Diagnósticos creados',r.data.length+' grupo(s).');
   Z.fd=nuevoD();await load('diag');R();if(r.data.length===1)await abrir(r.data[0]);
+}
+async function crearSem(){
+  const f=Z.fs;if(!f.c.length)return toast('⚠️','Elige los cursos','Marca al menos un curso.');
+  const no=f.tipo==='no_icfes',tit=f.t.trim()||((no?'Simulacro semanal NO ICFES':'Simulacro semanal ICFES')+' · semana '+semana());
+  toast('⏳','Armando el simulacro…','100 preguntas, 20 por área.');
+  const r=await sb.rpc('create_semanal',{p_courses:f.c,p_title:tit,p_date:f.d||null,p_tipo:f.tipo,p_per_area:20,p_grado:null});
+  if(r.error)return err(r.error);
+  Z.fs=nuevoS();Z.fs.tipo=f.tipo;await load('semanal');R();await abrir(r.data);
 }
 async function borrar(id){
   if(!confirm('¿Borrar este simulacro y todos sus resultados?'))return;
@@ -154,7 +167,7 @@ function agrupar(){
   return Object.values(por).sort((a,b)=>String(a.course).localeCompare(b.course)||String(a.name).localeCompare(b.name,'es'));
 }
 function csv(){
-  const dg=Z.cont.imp.kind==='diagnostico',f=agrupar();
+  const dg=sinGl(Z.cont.imp.kind),f=agrupar();
   const head=['Estudiante','Documento','Curso',...colsDe(f).map(a=>a+' %'),dg?'Total %':'Global estimado (0-500)'];
   const rows=[head].concat(f.map(x=>{const tot=Object.values(x.areas).reduce((s,v)=>({c:s.c+v.c,t:s.t+v.t}),{c:0,t:0});return[x.name,x.doc||'',x.course,...colsDe(f).map(a=>x.areas[a]?pc(x.areas[a].c,x.areas[a].t):''),dg?pc(tot.c,tot.t):global(x.areas)??'']}));
   const t='﻿'+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\r\n');
@@ -181,7 +194,22 @@ function cardIA(){
   ${filas.map(f=>{const lis=+f.disponibles,nec=+f.necesarias,pl=+f.por_llegar;return`<tr style="border-top:1px solid #e2e8f0"><td>${e(f.prueba)}</td><td><b>${lis}</b>${pl?` <span style="color:#7c3aed">(+${pl} en camino)</span>`:''}</td><td>${nec}</td><td>${lis>=nec?'<span style="color:#15803d;font-weight:700">✔ completo</span>':'<span style="color:#b45309;font-weight:700">faltan '+(nec-lis)+'</span>'}</td></tr>`}).join('')}</table></div>
   <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button onclick="SIMP.pedirIA()" ${B('#7c3aed','✨ Pedir a la IA que prepare lo que falta')}</button><span style="font-size:12px;color:#64748b">${ok?'Ya hay suficientes para un simulacro completo.':'Tarda unos minutos; esta pantalla se actualiza al volver a entrar.'}${c.activo?'':' <b style="color:#b91c1c">La IA está apagada: pídele al administrador que la encienda.</b>'}</span></div></div>`;
 }
+function formSemanal(){
+  const f=Z.fs,inp='style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px"',no=f.tipo==='no_icfes';
+  const nom=(no?'Simulacro semanal NO ICFES':'Simulacro semanal ICFES')+' · semana '+semana();
+  return`<div class="aic-card" style="padding:18px"><h2 style="font-weight:800;font-size:18px">🗓️ Nuevo simulacro semanal</h2>
+  <p style="font-size:13px;color:#64748b;margin:4px 0 10px">Un simulacro de <b>100 preguntas (20 de cada área)</b> para aplicar cada semana. Se imprime con su hoja de respuestas por estudiante y se califica con la foto. Cada semana trae preguntas distintas a las anteriores.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+   <button onclick="SIMP.tipoS('icfes')" style="padding:10px 14px;border-radius:12px;font-weight:800;border:2px solid ${no?'#cbd5e1':'#4f46e5'};background:${no?'#fff':'#eef2ff'};color:#1e293b;cursor:pointer">🎯 Simulacro ICFES<br><small style="font-weight:600;color:#64748b">Lectura Crítica · Matemáticas · Sociales y Ciudadanas · Ciencias Naturales · Inglés</small></button>
+   <button onclick="SIMP.tipoS('no_icfes')" style="padding:10px 14px;border-radius:12px;font-weight:800;border:2px solid ${no?'#0f766e':'#cbd5e1'};background:${no?'#f0fdfa':'#fff'};color:#1e293b;cursor:pointer">🧩 Simulacro NO ICFES<br><small style="font-weight:600;color:#64748b">Tecnología · Ética · Educación económica y financiera · Artística · Educación física</small></button></div>
+  <table style="font-size:13px;border-collapse:collapse;margin-bottom:10px">${(no?['Tecnología e Informática','Ética','Educación Económica y Financiera','Educación Artística','Educación Física']:AREAS).map(a=>`<tr style="border-top:1px solid #e2e8f0"><td style="padding:3px 14px 3px 0">${a}</td><td><b>20</b></td></tr>`).join('')}<tr style="border-top:2px solid #0f172a"><td><b>Total</b></td><td><b>100</b></td></tr></table>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px"><label style="font-size:13px">Nombre<input ${inp} value="${e(f.t)}" oninput="SIMP.setS('t',this.value)" placeholder="${e(nom)}"></label>
+   <label style="font-size:13px">Fecha de aplicación<input type="date" ${inp} value="${f.d}" onchange="SIMP.setS('d',this.value)"></label></div>
+  <div style="margin-top:10px;font-size:13px"><b>Cursos que lo presentan:</b> <button class="aic-link" onclick="SIMP.todosS()">☑ Todos</button><br>${cursosBox(f.c,'cursoSm')}</div>
+  <button onclick="SIMP.crearSem()" ${B('#4f46e5','🗓️ Crear simulacro semanal')}</button></div>`;
+}
 function formCrear(){
+  if(Z.mode==='semanal')return formSemanal();
   const dg=Z.mode==='diag',f=dg?Z.fd:Z.f,fn=dg?'cursoD':'cursoS',inp='style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px"';
   if(!dg&&!isDirec())return`<div class="aic-card" style="padding:18px"><p>Los simulacros Saber 11 los crean el rector o el coordinador. Aquí podrás ver los de tus cursos.</p></div>`;
   return`<div class="aic-card" style="padding:18px"><h2 style="font-weight:800;font-size:18px">${dg?'🩺 Nuevo diagnóstico por grupo':'🎯 Nuevo simulacro Saber 11 (impreso)'}</h2>
@@ -198,22 +226,22 @@ function formCrear(){
 }
 function detalle(){
   const c=Z.cont;if(!c)return'<p style="font-size:13px;padding:10px">Cargando…</p>';
-  const imp=c.imp,dg=imp.kind==='diagnostico',cus=cuadsDe(),cnt=cu=>itemsDe(cu).length;
+  const imp=c.imp,dg=imp.kind==='diagnostico'||esSem(imp.kind),dn=imp.kind==='diagnostico'?'Diagnóstico':'Simulacro semanal',cus=cuadsDe(),cnt=cu=>itemsDe(cu).length;
   const sinDoc=Z.est.filter(s=>!norm(s.document)).length;
   const cs=(c.cursos||[]);
   return`<div style="margin-top:12px;border-top:1px solid #e2e8f0;padding-top:12px;display:grid;gap:14px">
   <div><b>1. Cuadernillos</b> <span style="font-size:12px;color:#64748b">(${cus.map(x=>cnt(x)).reduce((a,b)=>a+b,0)} preguntas en total)</span>
-   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">${cus.map(cu=>`<div style="border:1px solid #e2e8f0;border-radius:12px;padding:10px"><div style="font-weight:700">${dg?'Diagnóstico':CUADS[cu]}</div><div style="font-size:12px;color:#64748b;margin-bottom:6px">${cnt(cu)} preguntas · ${[...new Set(itemsDe(cu).map(q=>q.area))].map(a=>CORTA[a]||a).join(', ')}</div><button class="aic-link" onclick="SIMP.ver(${cu})">👁 Vista previa</button> <button class="aic-link" onclick="SIMP.impC(${cu})">🖨️ Imprimir</button></div>`).join('')}
+   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">${cus.map(cu=>`<div style="border:1px solid #e2e8f0;border-radius:12px;padding:10px"><div style="font-weight:700">${dg?dn:CUADS[cu]}</div><div style="font-size:12px;color:#64748b;margin-bottom:6px">${cnt(cu)} preguntas · ${[...new Set(itemsDe(cu).map(q=>q.area))].map(a=>CORTA[a]||a).join(', ')}</div><button class="aic-link" onclick="SIMP.ver(${cu})">👁 Vista previa</button> <button class="aic-link" onclick="SIMP.impC(${cu})">🖨️ Imprimir</button></div>`).join('')}
    </div><div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap"><button class="aic-link" onclick="SIMP.impTodos()">🖨️ Imprimir todos los cuadernillos</button><button class="aic-link" onclick="SIMP.claves()">🔑 Imprimir claves (solo docente)</button></div>
    ${imp.completo?'':'<p style="font-size:12px;color:#b45309;margin-top:6px">⚠️ El banco no alcanzó para todas las preguntas pedidas; este simulacro quedó parcial.</p>'}</div>
   <div><b>2. Hojas de respuestas con los datos de cada estudiante</b> <span style="font-size:12px;color:#64748b">(${Z.est.length} estudiantes${sinDoc?` · <span style="color:#b91c1c">${sinDoc} sin número de documento: no se podrán calificar por foto</span>`:''})</span>
    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px">
-    <select id="si_hc" style="border:1px solid #cbd5e1;border-radius:8px;padding:7px"><option value="all">Todas las hojas${dg?'':' (A, B y C)'}</option>${cus.map(cu=>`<option value="${cu}">${dg?'Diagnóstico':CUADS[cu]}</option>`).join('')}</select>
+    <select id="si_hc" style="border:1px solid #cbd5e1;border-radius:8px;padding:7px"><option value="all">Todas las hojas${dg?'':' (A, B y C)'}</option>${cus.map(cu=>`<option value="${cu}">${dg?dn:CUADS[cu]}</option>`).join('')}</select>
     <select id="si_hs" style="border:1px solid #cbd5e1;border-radius:8px;padding:7px"><option value="">Todos los cursos</option>${cs.map(x=>`<option value="${x.id}">${e(x.name)}</option>`).join('')}</select>
     <button onclick="SIMP.impHojas()" ${B('#4f46e5','🖨️ Imprimir hojas de respuestas')}</button><button class="aic-link" onclick="SIMP.hojaBlanco()">Hoja en blanco</button></div>
    <p style="font-size:12px;color:#64748b;margin-top:4px">Imprime en tamaño real (100 %). ${dg?'':'La hoja marca el cuadernillo: A = Sección 1, B = Sección 2, C = Inglés.'}</p></div>
   <div><b>3. Calificar hojas por foto</b>
-   <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px"><select id="si_cc" style="border:1px solid #cbd5e1;border-radius:8px;padding:7px">${cus.map(cu=>`<option value="${cu}" ${Z.cal.cuad===cu?'selected':''}>${dg?'Diagnóstico':CUADS[cu]}</option>`).join('')}</select>
+   <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px"><select id="si_cc" style="border:1px solid #cbd5e1;border-radius:8px;padding:7px">${cus.map(cu=>`<option value="${cu}" ${Z.cal.cuad===cu?'selected':''}>${dg?dn:CUADS[cu]}</option>`).join('')}</select>
     <input id="si_files" type="file" accept="image/*,.pdf,application/pdf" multiple><button onclick="SIMP.calStart()" ${B('#0ea5e9','📷 Calificar')}</button></div>
    <p style="font-size:12px;color:#64748b;margin-top:4px">Hoja plana, sobre mesa oscura, con buena luz y los 4 cuadros negros de las esquinas visibles. Califica una sección a la vez.</p>
    ${calHtml()}</div>
@@ -234,9 +262,9 @@ function calHtml(){
 function resHtml(){
   if(!Z.res)return'';
   if(!Z.res.length)return'<p style="font-size:13px;color:#64748b;margin-top:6px">Todavía no hay hojas calificadas.</p>';
-  const dg=Z.cont.imp.kind==='diagnostico',f=agrupar(),prom=a=>{const v=f.filter(x=>x.areas[a]&&x.areas[a].t).map(x=>pc(x.areas[a].c,x.areas[a].t));return v.length?Math.round(v.reduce((s,y)=>s+y,0)/v.length):'—'};
+  const dg=sinGl(Z.cont.imp.kind),f=agrupar(),prom=a=>{const v=f.filter(x=>x.areas[a]&&x.areas[a].t).map(x=>pc(x.areas[a].c,x.areas[a].t));return v.length?Math.round(v.reduce((s,y)=>s+y,0)/v.length):'—'};
   let gr='';
-  if(dg){const g={};f.forEach(x=>Object.entries(x.grados).forEach(([k,v])=>{const o=g[k]=g[k]||{c:0,t:0};o.c+=v.c;o.t+=v.t}));
+  if(Z.cont.imp.kind==='diagnostico'){const g={};f.forEach(x=>Object.entries(x.grados).forEach(([k,v])=>{const o=g[k]=g[k]||{c:0,t:0};o.c+=v.c;o.t+=v.t}));
     gr=`<div style="margin-top:10px"><b style="font-size:13px">Dominio por grado anterior (grupo completo)</b><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">${Object.keys(g).sort((a,b)=>a-b).map(k=>{const p=pc(g[k].c,g[k].t);return`<div style="border:1px solid #e2e8f0;border-radius:10px;padding:6px 10px;font-size:13px;background:${p<50?'#fff1f2':p<70?'#fffbeb':'#ecfdf5'}">Grado ${k}.°<br><b>${p}%</b></div>`}).join('')}</div><p style="font-size:12px;color:#64748b">Los grados en rojo son los temas que el grupo debe reforzar.</p></div>`}
   return`<div class="aic-table-wrap" style="margin-top:8px"><table><thead><tr><th>ESTUDIANTE</th><th>CURSO</th>${colsDe(f).map(a=>`<th>${CORTA[a]||a}</th>`).join('')}<th>${dg?'TOTAL':'GLOBAL EST.'}</th></tr></thead><tbody>
    ${f.map(x=>{const tot=Object.values(x.areas).reduce((s,v)=>({c:s.c+v.c,t:s.t+v.t}),{c:0,t:0});return`<tr><td><b>${e(x.name)}</b> <button class="aic-link" onclick="SIMP.informe('ind',${f.indexOf(x)})" title="Informe y plan individual">📄 Informe</button></td><td>${e(x.course)}</td>${colsDe(f).map(a=>`<td>${x.areas[a]&&x.areas[a].t?pc(x.areas[a].c,x.areas[a].t)+'%':'—'}</td>`).join('')}<td><b>${dg?pc(tot.c,tot.t)+'%':(global(x.areas)??'—')}</b></td></tr>`}).join('')}
@@ -244,14 +272,14 @@ function resHtml(){
    ${dg?'':'<p style="font-size:12px;color:#64748b">Global estimado (0-500) con la ponderación del ICFES. Si falta una sección, el estimado se calcula con las áreas calificadas; el puntaje oficial se calcula con otro método.</p>'}${gr}`;
 }
 function lista(){
-  const L=Z.lista.filter(x=>Z.mode==='diag'?x.kind==='diagnostico':x.kind==='saber');
-  return`<div class="aic-card" style="padding:18px"><h3 style="font-weight:800;margin-bottom:10px">${Z.mode==='diag'?'Diagnósticos creados':'Simulacros creados'}</h3>${L.map(x=>`<div style="border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:10px"><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center"><div><b>${e(x.title)}</b> <span style="font-size:12px;color:#64748b">· código ${e(x.codigo)}${x.exam_date?' · '+fF(x.exam_date):''} · ${(x.saber_imp_courses||[]).map(c=>cN(c.course_id)).filter(Boolean).join(', ')}</span></div><div style="display:flex;gap:6px"><button class="aic-link" onclick="SIMP.abrir('${x.id}')">${Z.sel===x.id?'▲ Cerrar':'▼ Abrir'}</button>${x.creator_id===M.id?`<button class="aic-link" style="color:#b91c1c" onclick="SIMP.borrar('${x.id}')">🗑</button>`:''}</div></div>${Z.sel===x.id?detalle():''}</div>`).join('')||'<p style="color:#64748b;font-size:13px">Todavía no hay ninguno.</p>'}</div>`;
+  const L=Z.lista.filter(x=>Z.mode==='diag'?x.kind==='diagnostico':Z.mode==='semanal'?esSem(x.kind):x.kind==='saber');
+  return`<div class="aic-card" style="padding:18px"><h3 style="font-weight:800;margin-bottom:10px">${Z.mode==='diag'?'Diagnósticos creados':Z.mode==='semanal'?'Simulacros semanales creados':'Simulacros creados'}</h3>${L.map(x=>`<div style="border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:10px"><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center"><div><b>${e(x.title)}</b> <span style="font-size:12px;color:#64748b">· código ${e(x.codigo)}${x.exam_date?' · '+fF(x.exam_date):''} · ${(x.saber_imp_courses||[]).map(c=>cN(c.course_id)).filter(Boolean).join(', ')}</span></div><div style="display:flex;gap:6px"><button class="aic-link" onclick="SIMP.abrir('${x.id}')">${Z.sel===x.id?'▲ Cerrar':'▼ Abrir'}</button>${x.creator_id===M.id?`<button class="aic-link" style="color:#b91c1c" onclick="SIMP.borrar('${x.id}')">🗑</button>`:''}</div></div>${Z.sel===x.id?detalle():''}</div>`).join('')||'<p style="color:#64748b;font-size:13px">Todavía no hay ninguno.</p>'}</div>`;
 }
 function view(){return`<div style="display:grid;gap:16px">${formCrear()}${lista()}</div>`}
 async function informe(modo,i){
   try{if(!Z.res||!Z.res.length)return toast('⚠️','Sin resultados','Primero califica y guarda las hojas.');
-    if(!window.INF)await loadScript('informes.js?v=2');
-    const f=agrupar();INF.abrir({imp:Z.cont.imp,dg:Z.cont.imp.kind==='diagnostico',est:f,cols:colsDe(f)});
+    if(!window.INF)await loadScript('informes.js?v=3');
+    const f=agrupar();INF.abrir({imp:Z.cont.imp,dg:sinGl(Z.cont.imp.kind),est:f,cols:colsDe(f)});
     modo==='gru'?INF.grupal():modo==='todos'?INF.todosInd():INF.individual(i)}catch(x){err(x)}
 }
 return{load,view,informe,
@@ -263,6 +291,7 @@ return{load,view,informe,
   cursoD(id,on){const s=new Set(Z.fd.c);on?s.add(id):s.delete(id);Z.fd.c=[...s];},
   todos(){Z.fd.c=Z.cursos.map(c=>c.id);R()},
   setIa(v){Z.ia=!!v;R()},async pedirIA(){const r=await sb.rpc('banco_saber_pedir');if(r.error)return err(r.error);toast('✨',r.data?'La IA se puso a trabajar':'Ya está todo listo',r.data?'Se programaron '+r.data+' lotes. En unos minutos aparecerán las preguntas.':'Hay suficientes preguntas.');try{const q=await sb.rpc('banco_saber_cobertura');if(!q.error)Z.cob=q.data}catch(x){}R()},
+  setS(k,v){Z.fs[k]=v},tipoS(t){Z.fs.tipo=t;R()},cursoSm(id,on){const s=new Set(Z.fs.c);on?s.add(id):s.delete(id);Z.fs.c=[...s]},todosS(){Z.fs.c=Z.cursos.map(c=>c.id);R()},crearSem,
   crearSaber,crearDiag,borrar,abrir,ver,impC:imprimirCuad,impTodos:imprimirTodos,impHojas:imprimirHojas,hojaBlanco,claves,
   calStart,asignar:calAssign,calSave,resultados,csv};
 })();
