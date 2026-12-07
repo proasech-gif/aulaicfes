@@ -10,7 +10,7 @@ const AREAS=['Lectura Crítica','Matemáticas','Sociales y Ciudadanas','Ciencias
 const CORTA={'Lectura Crítica':'Lectura','Matemáticas':'Mat.','Sociales y Ciudadanas':'Soc.','Ciencias Naturales':'C. Nat.','Inglés':'Inglés'};
 const esSem=k=>k==='semanal'||k==='semanal_no';
 const sinGl=k=>k==='diagnostico'||k==='semanal_no';
-const nuevoS=()=>({t:'',d:'',c:[],g:0,tipo:'icfes'});
+const nuevoS=()=>({t:'',d:'',c:[],g:0,tipo:'ambos'});
 const semana=()=>{const d=new Date(),j=new Date(d.getFullYear(),0,1);return Math.ceil(((d-j)/864e5+j.getDay()+1)/7)};
 let Z={fs:null,ia:false,cob:null,mode:'saberimp',lista:[],cursos:[],f:null,fd:null,sel:null,cont:null,est:[],res:null,cal:{items:[],busy:false,cuad:1}};
 const pc=(c,t)=>t?Math.round(100*c/t):null;
@@ -101,11 +101,16 @@ async function crearDiag(){
 }
 async function crearSem(){
   const f=Z.fs;if(!f.c.length)return toast('⚠️','Elige los cursos','Marca al menos un curso.');
-  const no=f.tipo==='no_icfes',tit=f.t.trim()||((no?'Simulacro semanal NO ICFES':'Simulacro semanal ICFES')+' · semana '+semana());
-  toast('⏳','Armando el simulacro…','100 preguntas, 20 por área.');
-  const r=await sb.rpc('create_semanal',{p_courses:f.c,p_title:tit,p_date:f.d||null,p_tipo:f.tipo,p_per_area:20,p_grado:null});
-  if(r.error)return err(r.error);
-  Z.fs=nuevoS();Z.fs.tipo=f.tipo;await load('semanal');R();await abrir(r.data);
+  const tipos=f.tipo==='ambos'?['icfes','no_icfes']:[f.tipo],base=f.t.trim(),ids=[];
+  toast('⏳','Armando '+(tipos.length>1?'los simulacros…':'el simulacro…'),'100 preguntas cada uno, 20 por área.');
+  for(const t of tipos){
+    const nm=t==='no_icfes'?'NO ICFES':'ICFES',tit=(base?base+' · ':'')+'Simulacro semanal '+nm+' · semana '+semana();
+    const r=await sb.rpc('create_semanal',{p_courses:f.c,p_title:tit,p_date:f.d||null,p_tipo:t,p_per_area:20,p_grado:null});
+    if(r.error)return err(r.error);ids.push(r.data);
+  }
+  const tp=f.tipo;Z.fs=nuevoS();Z.fs.tipo=tp;await load('semanal');R();
+  if(ids.length>1)toast('✅','Listos los dos simulacros','Ábrelos en la lista de abajo: ICFES y NO ICFES.');
+  await abrir(ids[0]);
 }
 async function borrar(id){
   if(!confirm('¿Borrar este simulacro y todos sus resultados?'))return;
@@ -196,17 +201,18 @@ function cardIA(){
 }
 function formSemanal(){
   const f=Z.fs,inp='style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px"',no=f.tipo==='no_icfes';
-  const nom=(no?'Simulacro semanal NO ICFES':'Simulacro semanal ICFES')+' · semana '+semana();
+  const nom=(f.tipo==='ambos'?'Simulacro semanal':no?'Simulacro semanal NO ICFES':'Simulacro semanal ICFES')+' · semana '+semana();
   return`<div class="aic-card" style="padding:18px"><h2 style="font-weight:800;font-size:18px">🗓️ Nuevo simulacro semanal</h2>
-  <p style="font-size:13px;color:#64748b;margin:4px 0 10px">Un simulacro de <b>100 preguntas (20 de cada área)</b> para aplicar cada semana. Se imprime con su hoja de respuestas por estudiante y se califica con la foto. Cada semana trae preguntas distintas a las anteriores. Las preguntas salen del banco de la plataforma, que incluye las que crea la IA cada noche.${no?' En el NO ICFES la plataforma <b>elige las 5 áreas al azar</b> entre Tecnología e Informática, Ética, Educación Económica y Financiera, Artística, Educación Física, Religión, Filosofía y Agroambiental; cada semana pueden cambiar.':''}</p>
+  <p style="font-size:13px;color:#64748b;margin:4px 0 10px">Cada semana son <b>dos simulacros de 100 preguntas</b> (20 de cada área): uno con las <b>5 áreas que evalúa el ICFES</b> y otro con <b>5 áreas que no evalúa</b>. Se imprime con su hoja de respuestas por estudiante y se califica con la foto. Cada semana trae preguntas distintas a las anteriores. Las preguntas salen del banco de la plataforma, que incluye las que crea la IA cada noche.${no?' En el NO ICFES la plataforma <b>elige las 5 áreas al azar</b> entre Tecnología e Informática, Ética, Educación Económica y Financiera, Artística, Educación Física, Religión, Filosofía y Agroambiental; cada semana pueden cambiar.':''}</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-   <button onclick="SIMP.tipoS('icfes')" style="padding:10px 14px;border-radius:12px;font-weight:800;border:2px solid ${no?'#cbd5e1':'#4f46e5'};background:${no?'#fff':'#eef2ff'};color:#1e293b;cursor:pointer">🎯 Simulacro ICFES<br><small style="font-weight:600;color:#64748b">Lectura Crítica · Matemáticas · Sociales y Ciudadanas · Ciencias Naturales · Inglés</small></button>
-   <button onclick="SIMP.tipoS('no_icfes')" style="padding:10px 14px;border-radius:12px;font-weight:800;border:2px solid ${no?'#0f766e':'#cbd5e1'};background:${no?'#f0fdfa':'#fff'};color:#1e293b;cursor:pointer">🧩 Simulacro NO ICFES<br><small style="font-weight:600;color:#64748b">5 áreas que el ICFES no evalúa, elegidas al azar por la plataforma</small></button></div>
-  <table style="font-size:13px;border-collapse:collapse;margin-bottom:10px">${(no?['Área al azar 1','Área al azar 2','Área al azar 3','Área al azar 4','Área al azar 5']:AREAS).map(a=>`<tr style="border-top:1px solid #e2e8f0"><td style="padding:3px 14px 3px 0">${a}</td><td><b>20</b></td></tr>`).join('')}<tr style="border-top:2px solid #0f172a"><td><b>Total</b></td><td><b>100</b></td></tr></table>
+   <button onclick="SIMP.tipoS('ambos')" style="padding:10px 14px;border-radius:12px;font-weight:800;border:2px solid ${f.tipo==='ambos'?'#16a34a':'#cbd5e1'};background:${f.tipo==='ambos'?'#f0fdf4':'#fff'};color:#1e293b;cursor:pointer">✅ Los dos de la semana<br><small style="font-weight:600;color:#64748b">Crea el ICFES y el NO ICFES juntos (200 preguntas)</small></button>
+   <button onclick="SIMP.tipoS('icfes')" style="padding:10px 14px;border-radius:12px;font-weight:800;border:2px solid ${f.tipo==='icfes'?'#4f46e5':'#cbd5e1'};background:${f.tipo==='icfes'?'#eef2ff':'#fff'};color:#1e293b;cursor:pointer">🎯 Simulacro ICFES<br><small style="font-weight:600;color:#64748b">Lectura Crítica · Matemáticas · Sociales y Ciudadanas · Ciencias Naturales · Inglés</small></button>
+   <button onclick="SIMP.tipoS('no_icfes')" style="padding:10px 14px;border-radius:12px;font-weight:800;border:2px solid ${f.tipo==='no_icfes'?'#0f766e':'#cbd5e1'};background:${f.tipo==='no_icfes'?'#f0fdfa':'#fff'};color:#1e293b;cursor:pointer">🧩 Simulacro NO ICFES<br><small style="font-weight:600;color:#64748b">5 áreas que el ICFES no evalúa, elegidas al azar por la plataforma</small></button></div>
+  ${f.tipo==='ambos'?'':`<table style="font-size:13px;border-collapse:collapse;margin-bottom:10px">${(no?['Área al azar 1','Área al azar 2','Área al azar 3','Área al azar 4','Área al azar 5']:AREAS).map(a=>`<tr style="border-top:1px solid #e2e8f0"><td style="padding:3px 14px 3px 0">${a}</td><td><b>20</b></td></tr>`).join('')}<tr style="border-top:2px solid #0f172a"><td><b>Total</b></td><td><b>100</b></td></tr></table>`}
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px"><label style="font-size:13px">Nombre<input ${inp} value="${e(f.t)}" oninput="SIMP.setS('t',this.value)" placeholder="${e(nom)}"></label>
    <label style="font-size:13px">Fecha de aplicación<input type="date" ${inp} value="${f.d}" onchange="SIMP.setS('d',this.value)"></label></div>
   <div style="margin-top:10px;font-size:13px"><b>Cursos que lo presentan:</b> <button class="aic-link" onclick="SIMP.todosS()">☑ Todos</button><br>${cursosBox(f.c,'cursoSm')}</div>
-  <button onclick="SIMP.crearSem()" ${B('#4f46e5','🗓️ Crear simulacro semanal')}</button></div>`;
+  <button onclick="SIMP.crearSem()" ${B('#4f46e5',f.tipo==='ambos'?'🗓️ Crear los dos simulacros de la semana':'🗓️ Crear simulacro semanal')}</button></div>`;
 }
 function formCrear(){
   if(Z.mode==='semanal')return formSemanal();
