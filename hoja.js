@@ -43,7 +43,8 @@ function html(L,info){
   const doc=String(info.documento||'').replace(/\D/g,'').padStart(L.idcols.length,'0').slice(-L.idcols.length);
   L.idcols.forEach((col,i)=>col.forEach((o,r)=>{h+=bub(o,String(r)===doc[i])}));
   L.ver.forEach((o,i)=>{h+=txt(o[0]/P-9,o[1]/P-1.7,`<span style="font-size:8pt">${'ABCDEF'[i]}</span>`);h+=bub(o,i===(info.version|0))});
-  h+=txt(134,53,`<div style="font-size:7pt;line-height:1.5;width:46mm">Marca solo una opción por pregunta.<br>Rellena el óvalo por completo con lápiz o bolígrafo negro.<br>No uses X ni chulos.<br>No dobles ni arrugues la hoja.</div>`);
+  h+=txt(134,53,`<div style="font-size:7pt;line-height:1.5;width:46mm;white-space:normal">Marca solo una opción por pregunta.<br>Rellena el óvalo por completo con lápiz o bolígrafo negro.<br>No uses X ni chulos.<br>No dobles ni arrugues la hoja.</div>`);
+  if(info.areas&&info.areas.length){h+=txt(134,70.5,`<div style="font-size:6.3pt;line-height:1.35;width:49mm;white-space:normal"><b>Preguntas de esta hoja:</b>${info.areas.slice(0,5).map(x=>'<br>'+esc(x.n)+': <b>'+x.d+' a '+x.h+'</b>').join('')}</div>`)}
   L.heads.forEach(hd=>{const fy=96.5,fb=102+L.pitch*L.rows+1;h+=frame(hd.x0-2,fy,45.5,fb-fy);h+=box(0,0,0,0);for(let k=5;k<L.rows;k+=5)h+=box((hd.x0-2)*L.px,(102+L.pitch*k)*L.px,45.5*L.px,0,'border-top:0.15mm solid #888;');h+=`<div style="position:absolute;left:${hd.x0-2}mm;top:${fy}mm;width:45.5mm;height:4.2mm;background:#222;${pc}"></div>`;['A','B','C','D'].forEach((t,k)=>{h+=txt(hd.x0+13.5+k*8.5-0.9,hd.y-1.6,`<b style="font-size:8pt;color:#fff;${pc}">${t}</b>`)})});
   L.nums.forEach(n=>{h+=txt(n.x+(n.q>99?0:n.q>9?1.5:3),n.y-1.8,`<b style="font-size:8pt">${n.q}</b>`)});
   L.preguntas.forEach(row=>{for(let k=1;k<row.length;k++)h+=bub(row[k],false)});
