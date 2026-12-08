@@ -1,10 +1,10 @@
 /* AulaICFES — Simulacros Saber 11 IMPRESOS (rector / coordinador) y Pruebas diagnósticas por grupo.
-   Saber 11: Sección 1 (120), Sección 2 (79) e Inglés (55) = 254 preguntas, igual que el ICFES.
+   Saber 11: Primera sesión (120) y Segunda sesión (134, con Inglés) = 254 preguntas, igual que el ICFES.
    Cada estudiante recibe su hoja de respuestas impresa con sus datos; se califica por foto. */
 window.SIMP=(function(){
 const e=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const isDirec=()=>M&&(M.role==='rector'||M.role==='coordinador'||M.is_admin);
-const CUADS={1:'Sección 1',2:'Sección 2',3:'Inglés'};
+const CUADS={1:'Primera sesión',2:'Segunda sesión',3:'Inglés (sesión 2, formato anterior)'};
 const W={'Lectura Crítica':3,'Matemáticas':3,'Sociales y Ciudadanas':3,'Ciencias Naturales':3,'Inglés':1};
 const AREAS=['Lectura Crítica','Matemáticas','Sociales y Ciudadanas','Ciencias Naturales','Inglés'];
 const CORTA={'Lectura Crítica':'Lectura','Matemáticas':'Mat.','Sociales y Ciudadanas':'Soc.','Ciencias Naturales':'C. Nat.','Inglés':'Inglés'};
@@ -50,10 +50,10 @@ function etiqueta(cu){const k=Z.cont.imp.kind;return k==='diagnostico'?'Cuaderni
 function logoInfo(){const L=typeof LH==='function'?LH():{l1:'',logo:''};return{colegio:L.l1||'',logo:LGU(L.logo)}}
 function specCuad(cu){
   const imp=Z.cont.imp,li=logoInfo(),dg=imp.kind==='diagnostico',sm=esSem(imp.kind);
-  const dur=sm?'Tiene 100 preguntas y una duración de 2 horas (120 minutos).':dg?'Tiene una duración de 90 minutos.':cu===1?'Sesión 1: duración total de 4 horas y 30 minutos (270 minutos).':cu===2?'Sesión 2: Sección 2 e Inglés se presentan en una sola sesión de 4 horas y 30 minutos (270 minutos).':'Sesión 2: este cuadernillo se presenta junto con la Sección 2, en 4 horas y 30 minutos en total.';
+  const dur=sm?'Tiene 100 preguntas y una duración de 2 horas (120 minutos).':dg?'Tiene una duración de 90 minutos.':cu===1?'Sesión 1: duración total de 4 horas y 30 minutos (270 minutos).':cu===2?'Sesión 2: duración total de 4 horas y 30 minutos (270 minutos).':'Sesión 2: este cuadernillo se presenta junto con la Segunda sesión, en 4 horas y 30 minutos en total.';
   return{titulo:imp.title,tipo:dg?'Prueba diagnóstica':imp.kind==='semanal'?'Simulacro semanal ICFES':imp.kind==='semanal_no'?'Simulacro semanal NO ICFES':'Simulacro Saber 11',colegio:li.colegio,logo:li.logo,asignatura:imp.kind==='semanal_no'?[...new Set(itemsDe(cu).map(q=>q.area))].join(' · '):(dg||sm)?'Lectura Crítica · Matemáticas · Sociales · Ciencias Naturales · Inglés':etiqueta(cu),curso:(Z.cont.cursos||[]).map(c=>c.name).join(', '),fecha:fF(imp.exam_date),codigo:imp.codigo,duracion:dur,preguntas:itemsDe(cu)};
 }
-async function prep(){try{if(!window.CUAD)await loadScript('cuadernillo.js?v=2');if(typeof HOJA==='undefined')await loadScript('hoja.js?v=6')}catch(x){err(x);return false}return true}
+async function prep(){try{if(!window.CUAD)await loadScript('cuadernillo.js?v=2');if(typeof HOJA==='undefined')await loadScript('hoja.js?v=7')}catch(x){err(x);return false}return true}
 async function ver(cu){if(!await prep())return;CUAD.vistaPrevia(specCuad(cu),{onPublicar:()=>imprimirCuad(cu),textoPublicar:'🖨️ Imprimir este cuadernillo'})}
 async function imprimirCuad(cu){if(!await prep())return;CUAD.imprimir(specCuad(cu),false)}
 async function imprimirTodos(){if(!await prep())return;const h=cuadsDe().map(cu=>CUAD.html(specCuad(cu))).join('');doPrint(h,{tipo:'CUA'})}
@@ -124,7 +124,7 @@ async function calStart(){
   const files=[...(document.getElementById('si_files')?.files||[])];
   if(!files.length)return toast('⚠️','Faltan las fotos','Elige las fotos (JPG o PNG) o un PDF escaneado.');
   C.cuad=+(document.getElementById('si_cc')?.value)||cuadsDe()[0];C.items=[];C.busy=true;R();
-  try{if(typeof OMR==='undefined')await loadScript('omr.js?v=2');if(typeof HOJA==='undefined')await loadScript('hoja.js?v=6')}catch(x){C.busy=false;R();return err(x)}
+  try{if(typeof OMR==='undefined')await loadScript('omr.js?v=2');if(typeof HOJA==='undefined')await loadScript('hoja.js?v=7')}catch(x){C.busy=false;R();return err(x)}
   const L=HOJA.layout(itemsDe(C.cuad).length),jobs=[];
   for(const f of files){
     if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){try{jobs.push(...await calPdfJobs(f))}catch(x){C.items.push({name:f.name,status:'err',err:x.message||'No se pudo leer el PDF.'})}}
@@ -220,7 +220,7 @@ function formCrear(){
   const dg=Z.mode==='diag',f=dg?Z.fd:Z.f,fn=dg?'cursoD':'cursoS',inp='style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px"';
   if(!dg&&!isDirec())return`<div class="aic-card" style="padding:18px"><p>Los simulacros Saber 11 los crean el rector o el coordinador. Aquí podrás ver los de tus cursos.</p></div>`;
   return`<div class="aic-card" style="padding:18px"><h2 style="font-weight:800;font-size:18px">${dg?'🩺 Nuevo diagnóstico por grupo':'🎯 Nuevo simulacro Saber 11 (impreso)'}</h2>
-  <p style="font-size:13px;color:#64748b;margin:4px 0 10px">${dg?'Se crea <b>un diagnóstico para cada grupo</b> que marques, con temas y preguntas de los grados anteriores a ese grupo (Lectura Crítica, Matemáticas, Sociales, Ciencias Naturales e Inglés). Se imprime y se califica con la hoja de respuestas.':'Estructura oficial del ICFES: <b>3 cuadernillos</b> (Sección 1, Sección 2 e Inglés) y una hoja de respuestas por estudiante, con sus datos.'}</p>
+  <p style="font-size:13px;color:#64748b;margin:4px 0 10px">${dg?'Se crea <b>un diagnóstico para cada grupo</b> que marques, con temas y preguntas de los grados anteriores a ese grupo (Lectura Crítica, Matemáticas, Sociales, Ciencias Naturales e Inglés). Se imprime y se califica con la hoja de respuestas.':'Estructura oficial del ICFES: <b>2 sesiones</b> (Primera sesión de 120 preguntas y Segunda sesión de 134, con Inglés) y una hoja de respuestas por sesión para cada estudiante, con sus datos.'}</p>
   ${dg?'':`<div style="margin-bottom:10px">${estructura()}</div>${cardIA()}`}
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px"><label style="font-size:13px">Nombre<input ${inp} value="${e(f.t)}" oninput="SIMP.set('t',this.value)" placeholder="${dg?'Diagnóstico 2027':'Simulacro 1 · 2026'}"></label>
    ${dg?'':`<label style="font-size:13px">Grado del simulacro<select ${inp} onchange="SIMP.set('g',+this.value)">${[...Array(11).keys()].map(i=>i+1).map(g=>`<option value="${g}" ${f.g===g?'selected':''}>${g}°</option>`).join('')}</select></label>`}
@@ -243,10 +243,10 @@ function detalle(){
    ${imp.completo?'':'<p style="font-size:12px;color:#b45309;margin-top:6px">⚠️ El banco no alcanzó para todas las preguntas pedidas; este simulacro quedó parcial.</p>'}</div>
   <div><b>2. Hojas de respuestas con los datos de cada estudiante</b> <span style="font-size:12px;color:#64748b">(${Z.est.length} estudiantes${sinDoc?` · <span style="color:#b91c1c">${sinDoc} sin número de documento: no se podrán calificar por foto</span>`:''})</span>
    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px">
-    <select id="si_hc" style="border:1px solid #cbd5e1;border-radius:8px;padding:7px"><option value="all">Todas las hojas${dg?'':' (A, B y C)'}</option>${cus.map(cu=>`<option value="${cu}">${dg?dn:CUADS[cu]}</option>`).join('')}</select>
+    <select id="si_hc" style="border:1px solid #cbd5e1;border-radius:8px;padding:7px"><option value="all">Todas las hojas${dg?'':' (A y B)'}</option>${cus.map(cu=>`<option value="${cu}">${dg?dn:CUADS[cu]}</option>`).join('')}</select>
     <select id="si_hs" style="border:1px solid #cbd5e1;border-radius:8px;padding:7px"><option value="">Todos los cursos</option>${cs.map(x=>`<option value="${x.id}">${e(x.name)}</option>`).join('')}</select>
     <button onclick="SIMP.impHojas()" ${B('#4f46e5','🖨️ Imprimir hojas de respuestas')}</button><button class="aic-link" onclick="SIMP.hojaBlanco()">Hoja en blanco</button></div>
-   <p style="font-size:12px;color:#64748b;margin-top:4px">Imprime en tamaño real (100 %). ${dg?'':'La hoja marca el cuadernillo: A = Sección 1, B = Sección 2, C = Inglés.'}</p></div>
+   <p style="font-size:12px;color:#64748b;margin-top:4px">Imprime en tamaño real (100 %). ${dg?'':'La hoja marca el cuadernillo: A = Primera sesión, B = Segunda sesión.'}</p></div>
   <div><b>3. Calificar hojas por foto</b>
    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px"><select id="si_cc" style="border:1px solid #cbd5e1;border-radius:8px;padding:7px">${cus.map(cu=>`<option value="${cu}" ${Z.cal.cuad===cu?'selected':''}>${dg?dn:CUADS[cu]}</option>`).join('')}</select>
     <input id="si_files" type="file" accept="image/*,.pdf,application/pdf" multiple><button onclick="SIMP.calStart()" ${B('#0ea5e9','📷 Calificar')}</button></div>

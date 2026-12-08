@@ -1,11 +1,11 @@
-/* Hoja de respuestas de AulaICFES: se adapta al número de preguntas (hasta 120).
+/* Hoja de respuestas de AulaICFES (estilo ICFES: una hoja por sesión, burbujas A B C D): se adapta al número de preguntas (hasta 134).
    La misma función dibuja la hoja para imprimir y entrega las posiciones que usa el lector de fotos. */
 const HOJA=(function(){
 const PX=8,PW=210,PH=297;           // 8 píxeles por mm, hoja A4
-const NDIG=11,NVER=6,MAXQ=120;
+const NDIG=11,NVER=6,MAXQ=134;
 function layout(nq){
   nq=Math.max(1,Math.min(MAXQ,nq|0));
-  const cols=Math.ceil(nq/30),rows=Math.ceil(nq/cols),top=102,bottom=274,pitch=Math.min(7,(bottom-top)/rows),d=4.0;
+  const cols=nq>120?4:Math.ceil(nq/30),rows=Math.ceil(nq/cols),top=102,bottom=274,pitch=Math.min(7,(bottom-top)/rows),d=4.0;
   const o=(cx,cy,dd)=>[cx*PX,cy*PX,dd*PX,dd*PX];
   const marks=[[16,16],[194,16],[16,280],[194,280]].map(p=>[p[0]*PX,p[1]*PX,8*PX,8*PX]);
   const preguntas=[],nums=[],heads=[];
@@ -36,8 +36,8 @@ function html(L,info){
   h+=txt(tx0,22.6,`<span style="font-size:7pt;color:#ddd;${pc}">${esc(info.colegio||'')}</span>`);
   h+=frame(26,29.5,158,16.5);
   h+=txt(28,32,`<span style="font-size:9pt">Estudiante: <b>${esc(info.nombre||'')}</b></span>`);
-  h+=txt(28,37.5,`<span style="font-size:9pt">Documento: <b>${esc(info.documento||'')}</b> &nbsp; Curso: <b>${esc(info.curso||'')}</b> &nbsp; Fecha: <b>${esc(info.fecha||'')}</b></span>`);
-  h+=txt(28,43,`<span style="font-size:7.5pt;color:#333">Código del examen: ${esc(info.codigo||'')}</span>`);
+  h+=txt(28,37.5,`<span style="font-size:9pt">No. de registro (documento): <b>${esc(info.documento||'')}</b> &nbsp; No. de cuadernillo: <b>${(info.version|0)+1}</b> &nbsp; Curso: <b>${esc(info.curso||'')}</b></span>`);
+  h+=txt(28,42.2,`<span style="font-size:7.5pt;color:#333">Fecha: ${esc(info.fecha||'')} &nbsp; · &nbsp; Código: ${esc(info.codigo||'')} &nbsp; · &nbsp; Firma (solo cuando se le indique): ____________________</span>`);
   h+=frame(15,47,79,48.5,'NÚMERO DE DOCUMENTO (ya marcado)');h+=frame(108,47,22,48.5,info.verLabel||'VERSIÓN');h+=frame(132,47,53,48.5,'INSTRUCCIONES');
   L.idlabels.forEach(l=>{h+=txt(l.x-1.2,l.y-1.6,`<span style="font-size:6pt">${l.d}</span>`)});
   const doc=String(info.documento||'').replace(/\D/g,'').padStart(L.idcols.length,'0').slice(-L.idcols.length);
