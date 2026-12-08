@@ -9,7 +9,7 @@ const fmtF=d=>d?new Date(d).toLocaleString('es-CO',{day:'2-digit',month:'short',
 const nuevoF=()=>({titulo:'',asig:'',periodo:1,min:60,intentos:1,abre:'',cierra:'',cursos:[]});
 async function load(t){
   Z.tipo=t==='examc'?'clase':t==='recup'?'recuperacion':'periodo';
-  if(!isEst()&&!window.CUAD)await loadScript('cuadernillo.js?v=1');
+  if(!isEst()&&!window.CUAD)await loadScript('cuadernillo.js?v=3');
   if(isEst()){
     const r=await sb.from('periodo_pruebas').select('id,titulo,asignatura,periodo,minutos,max_intentos,abre,cierra').eq('estado','publicada').order('created_at',{ascending:false});
     if(r.error)throw r.error;Z.lista=r.data||[];
@@ -107,7 +107,7 @@ function viewDoc(){
     <input placeholder="Buscar…" value="${e(Z.q)}" oninput="PER.buscar(this.value)" style="border:1px solid #cbd5e1;border-radius:8px;padding:6px 10px"></div>
     ${temas.length?`<div style="margin-top:8px;font-size:13px"><b>Según tu plan de área (periodo ${f.periodo}):</b> <select onchange="PER.buscar(this.value)" style="border:1px solid #cbd5e1;border-radius:8px;padding:6px"><option value="">Ver todas las preguntas</option>${temas.map(t=>`<option value="${e(t)}">${e(t)}</option>`).join('')}</select></div>`:`<div style="margin-top:8px;font-size:12px;color:#b45309">Sube tu plan de área (menú “Plan de área”) y aquí podrás filtrar las preguntas por los temas de tu plan.</div>`}
     <div style="max-height:460px;overflow:auto;margin-top:10px;display:grid;gap:8px">
-    ${grupos.map(g=>`<div style="border:1px solid #e2e8f0;border-radius:12px;padding:8px">${g.k?`<div style="background:#f8fafc;border-radius:8px;padding:8px;font-size:13px;margin-bottom:6px"><b>${e(g.items[0].stimulus_title||'Contexto compartido')}</b> <button class="aic-link" onclick="PER.grupo('${g.k}')">☑ Marcar todo el grupo (${g.items.length})</button><div style="white-space:pre-wrap;color:#475569;margin-top:4px">${e(g.items[0].stimulus_content)}</div></div>`:''}
+    ${grupos.map(g=>`<div style="border:1px solid #e2e8f0;border-radius:12px;padding:8px">${g.k?`<div style="background:#f8fafc;border-radius:8px;padding:8px;font-size:13px;margin-bottom:6px"><b>${e(g.items[0].stimulus_title||'Contexto compartido')}</b> <button class="aic-link" onclick="PER.grupo('${g.k}')">☑ Marcar todo el grupo (${g.items.length})</button><div style="white-space:pre-wrap;color:#475569;margin-top:4px">${FIGH(e(g.items[0].stimulus_content))}</div></div>`:''}
       ${g.items.map(x=>`<label style="display:flex;gap:8px;align-items:flex-start;padding:4px 2px;font-size:13px;cursor:pointer"><input type="checkbox" ${Z.sel.has(x.id)?'checked':''} onchange="PER.marca('${x.id}',this.checked)"><span>${x.image_path?`<img src="${IM()}${encodeURI(x.image_path)}" style="max-width:340px;max-height:140px;object-fit:contain;display:block">`:e(x.body)}${x.difficulty?` <small style="color:#64748b">(${x.difficulty})</small>`:''}</span></label>`).join('')}</div>`).join('')||'<p style="color:#64748b;font-size:13px">No hay preguntas para esta asignatura.</p>'}</div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
      <button onclick="PER.previa()" style="padding:10px 16px;border-radius:10px;background:#4f46e5;color:#fff;font-weight:700;border:0">👁 Vista previa</button>
@@ -128,7 +128,7 @@ function viewEst(){
   if(R){
     const q=R.qs[R.i],prev=R.qs[R.i-1],nuevoCtx=q.stimulus_content&&!(prev&&prev.grupo_key&&prev.grupo_key===q.grupo_key);
     const mm=Math.floor(R.left/60),ss=String(R.left%60).padStart(2,'0');
-    const ctx=q.stimulus_content&&!q.image_path?`<div style="border:1px solid #cbd5e1;background:#f8fafc;border-radius:12px;padding:12px;margin-bottom:10px;font-size:14px;white-space:pre-wrap">${q.stimulus_title?`<b>${e(q.stimulus_title)}</b><br>`:''}${e(q.stimulus_content)}</div>`:'';
+    const ctx=q.stimulus_content&&!q.image_path?`<div style="border:1px solid #cbd5e1;background:#f8fafc;border-radius:12px;padding:12px;margin-bottom:10px;font-size:14px;white-space:pre-wrap">${q.stimulus_title?`<b>${e(q.stimulus_title)}</b><br>`:''}${FIGH(e(q.stimulus_content))}</div>`:'';
     return`<div class="aic-card" style="padding:18px"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><b>${e(R.p.titulo)} · Pregunta ${R.i+1} de ${R.qs.length}</b><span id="perclk" style="font-family:monospace;font-size:22px;font-weight:800;color:${R.left<60?'#dc2626':'#4338ca'}">${mm}:${ss}</span></div>
     <div style="display:flex;flex-wrap:wrap;gap:4px;margin:10px 0">${R.qs.map((x,k)=>`<button onclick="PER.ir(${k})" style="width:32px;height:32px;border-radius:8px;border:2px solid ${k===R.i?'#1d4ed8':'transparent'};background:${R.ans[x.id]!=null?'#2864e8':'#e2e8f0'};color:${R.ans[x.id]!=null?'#fff':'#334155'};font-weight:700;font-size:12px">${k+1}</button>`).join('')}</div>
     ${ctx}${q.image_path?`<img src="${IM()}${encodeURI(q.image_path)}" style="max-width:100%;display:block;margin:0 auto 10px">`:`<p style="font-weight:600;margin-bottom:10px">${e(q.body)}</p>`}

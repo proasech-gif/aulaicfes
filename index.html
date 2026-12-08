@@ -61,6 +61,8 @@ const HASH0=location.hash,REDIR=()=>location.origin+location.pathname;
 let sb=supabase.createClient('https://pmigzkhhqxzhspqmkbvf.supabase.co','sb_publishable_GZT40D67S2ICeD1LWOxbEQ_mimJCWlu');
 try{sb=OFFL.wrap(sb)}catch(e){}
 const IMG='https://pmigzkhhqxzhspqmkbvf.supabase.co/storage/v1/object/public/question-images/';
+/* Figuras de las preguntas de la IA: el texto trae [[IMG:ruta]] y aquí se convierte en imagen (recibe el texto ya escapado) */
+window.FIGH=function(s,b){return String(s==null?'':s).replace(/\[\[IMG:([^\]\s]+)\]\]/g,function(m,p){return '<img src="'+(b==null?IMG:b)+encodeURI(p)+'" alt="Figura" style="display:block;max-width:100%;max-height:70mm;margin:8px auto;background:#fff">'})};
 const LOGO='https://pmigzkhhqxzhspqmkbvf.supabase.co/storage/v1/object/public/school-logos/';
 const LGU=p=>p?(String(p).startsWith('local:')?location.origin+'/'+String(p).slice(6):LOGO+encodeURI(p)):''; /* logo del colegio; si nadie lo ha subido NO se muestra ninguno */
 const MEDALS={first:['🥇','Primer Paso','Completar tu primer simulacro'],perfect:['🧠','Mente Brillante','100% de respuestas correctas'],clock:['⏱️','Contra el Reloj','Terminar con más de la mitad del tiempo restante'],streak:['🔥','Constante','Completar 3 simulacros'],high:['⭐','Alto Puntaje','Obtener 80 o más']};
@@ -435,7 +437,7 @@ async function go(t){
     if(t==='aud'){await loadScript('auditor.js?v=13');await AUD.load()}
     if(t==='msus'||t==='pcu'){await loadScript('suscripcion.js?v=4');if(t==='msus')await SUB.recargar()}
     if(t==='sop'){await loadScript('soporte.js?v=1');await SUP.load()}
-    if(t==='bancoia'){await loadScript('bancoia.js?v=2');await BIA.load()}
+    if(t==='bancoia'){await loadScript('bancoia.js?v=3');await BIA.load()}
     if(t==='talleria'){await loadScript('taller_ia.js?v=1');await TIA.load()}
     if(t==='claseia'){await loadScript('clase_ia.js?v=2');await CIA.load()}
     if(t==='formatos'){await FMI.load()}
@@ -449,7 +451,7 @@ async function go(t){
     if(t==='permisos'){await loadScript('permisos.js?v=7');await PERM.load()}
     if(['periodo','examc','recup','virtual','plan','saberimp','diag','semanal'].includes(t)){
       const MOD={periodo:['periodo.js','PER'],examc:['periodo.js','PER'],recup:['periodo.js','PER'],virtual:['virtual.js','VIRT'],plan:['docente.js','DOCP'],diario:['docente.js','DOCP'],saberimp:['saberimp.js','SIMP'],diag:['saberimp.js','SIMP'],semanal:['saberimp.js','SIMP']}[t];
-      await loadScript(MOD[0]+'?v=17');await window[MOD[1]].load(t)}
+      await loadScript(MOD[0]+'?v=18');await window[MOD[1]].load(t)}
     if(t==='perfil'){const {data:u}=await sb.auth.getUser();D.email=(u&&u.user&&u.user.email)||''}
     if(['dcol','ddoc','dest','dcoo','dhist','dadm'].includes(t)){await loadScript('colegio.js?v=16');await DIR.load(t)}
     if(['dhor','mhor'].includes(t)){await loadScript('horarios.js?v=5');await HZUI.load(t)}
@@ -806,7 +808,7 @@ function lhHtml(h){
 }
 function qHtml(q,i){
   if(q.image_path)return`<div class="q"><b>${i+1}.</b><img src="${IMG}${encodeURI(q.image_path)}"></div>`;
-  const st=q.stimulus_content?`<div class="st">${q.stimulus_title?`<b>${E(q.stimulus_title)}</b><br>`:''}<span style="white-space:pre-wrap">${E(q.stimulus_content)}</span></div>`:'';
+  const st=q.stimulus_content?`<div class="st">${q.stimulus_title?`<b>${E(q.stimulus_title)}</b><br>`:''}<span style="white-space:pre-wrap">${FIGH(E(q.stimulus_content))}</span></div>`:'';
   return`<div class="q"><b>${i+1}.</b> ${st}<div>${E(q.body)}</div>${q.options.map((o,k)=>`<div class="op">${'ABCD'[k]}. ${E(o)}</div>`).join('')}</div>`;
 }
 function idTable(e){
@@ -821,7 +823,7 @@ async function previewJob(){
   if(!D.job)return;
   const ex=D.job.exams.filter(e=>(!PJ.st||e.roster_id===PJ.st)&&(!PJ.ver||String(e.version)===PJ.ver));
   if(!ex.length)return toast('⚠️','Nada para ver','Revisa los filtros de estudiante y versión.');
-  try{if(typeof CUAD==='undefined')await loadScript('cuadernillo.js?v=1');await CUAD.vistaPrevia(cuadSpec(ex[0]),{onPublicar:()=>printKind('ex'),textoPublicar:'🖨️ Imprimir todos los exámenes'})}catch(x){err(x)}
+  try{if(typeof CUAD==='undefined')await loadScript('cuadernillo.js?v=3');await CUAD.vistaPrevia(cuadSpec(ex[0]),{onPublicar:()=>printKind('ex'),textoPublicar:'🖨️ Imprimir todos los exámenes'})}catch(x){err(x)}
 }
 function examHtml(e){
   if(typeof CUAD!=='undefined')return CUAD.html(cuadSpec(e));
@@ -866,7 +868,7 @@ async function doPrint(html,opts){
 }
 async function printKind(k){
   if(!D.job)return;
-  try{if(k==='ex'&&typeof CUAD==='undefined')await loadScript('cuadernillo.js?v=1')}catch(e){return err(e)}
+  try{if(k==='ex'&&typeof CUAD==='undefined')await loadScript('cuadernillo.js?v=3')}catch(e){return err(e)}
   if(k==='sh'){try{if(typeof HOJA==='undefined')await loadScript('hoja.js?v=7')}catch(e){return err(e)}}
   const ex=D.job.exams.filter(e=>(!PJ.st||e.roster_id===PJ.st)&&(!PJ.ver||String(e.version)===PJ.ver));
   if(!ex.length)return toast('⚠️','Nada para imprimir','Revisa los filtros de estudiante y versión.');
@@ -1006,7 +1008,7 @@ function vImp(){
   <div class="grid sm:grid-cols-2 gap-3"><label class="text-sm">Estudiante<select class="w-full border rounded-lg p-2 mt-1" onchange="PJ.st=this.value"><option value="">Todos los estudiantes</option>${sts.map(([id,n])=>`<option value="${id}" ${id===PJ.st?'selected':''}>${E(n)}</option>`).join('')}</select></label><label class="text-sm">Versión<select class="w-full border rounded-lg p-2 mt-1" onchange="PJ.ver=this.value"><option value="">Todas las versiones</option>${vers.map(x=>`<option value="${x}" ${String(x)===PJ.ver?'selected':''}>Versión ${vl(x)}</option>`).join('')}</select></label></div>
   <div class="flex flex-wrap gap-2"><button onclick="previewJob()" class="px-4 py-2 rounded-lg bg-amber-500 text-white">👁️ Vista previa</button><button onclick="printKind('ex')" class="px-4 py-2 rounded-lg bg-emerald-600 text-white">🖨️ Imprimir cuadernillos</button><button onclick="printKind('sh')" class="px-4 py-2 rounded-lg bg-indigo-600 text-white">🖨️ Imprimir hojas de respuestas</button><button onclick="printKind('key')" class="px-4 py-2 rounded-lg bg-slate-200">🔑 Imprimir claves (solo docente)</button></div>
   <p class="text-xs text-slate-500">Las preguntas que son una imagen traen impreso su número original; para impresión funcionan mejor las preguntas escritas en texto.</p></div>`:''}</div>`}
-function vStim(q){return q.stimulus_content?`<div class="rounded-xl bg-slate-50 border border-slate-200 p-4 text-sm">${q.stimulus_title?`<div class="font-semibold mb-2">${E(q.stimulus_title)}</div>`:''}<div style="white-space:pre-wrap">${E(q.stimulus_content)}</div></div>`:''}
+function vStim(q){return q.stimulus_content?`<div class="rounded-xl bg-slate-50 border border-slate-200 p-4 text-sm">${q.stimulus_title?`<div class="font-semibold mb-2">${E(q.stimulus_title)}</div>`:''}<div style="white-space:pre-wrap">${FIGH(E(q.stimulus_content))}</div></div>`:''}
 function qImg(q){return`<img src="${IMG}${encodeURI(q.image_path)}" alt="${E(q.body)}" loading="lazy" style="max-width:100%;height:auto;display:block;margin:0 auto;border:1px solid #e2e8f0;border-radius:12px;background:#fff">`}
 function vQBody(q,big){return q.image_path?qImg(q):vStim(q)+`<p class="${big?'text-lg':'font-semibold'}">${E(q.body)}</p>`}
 const optT=(q,i)=>q.image_path?'ABCD'[i]:E(q.options[i]);

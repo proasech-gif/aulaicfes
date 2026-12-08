@@ -61,9 +61,10 @@ function prepararPreguntas(items){
   }
   return{bloques:out,total:n};
 }
+const FG=(s,b)=>window.FIGH?window.FIGH(s,b):s;
 function qHtml(q,img){
   if(q.image_path)return`<div class="cq-q"><span class="cq-n">${q._num}.</span><div><img src="${img}${encodeURI(q.image_path)}" alt=""></div></div>`;
-  const ctx=(!q.__enGrupo&&q.stimulus_content)?`<div class="cq-ctx"><div class="tx">${e(q.stimulus_content)}</div></div>`:'';
+  const ctx=(!q.__enGrupo&&q.stimulus_content)?`<div class="cq-ctx"><div class="tx">${FG(e(q.stimulus_content),img)}</div></div>`:'';
   return`<div class="cq-q"><span class="cq-n">${q._num}.</span><div>${ctx}<div>${e(q.body)}</div>${(q.options||[]).map((o,k)=>`<div class="op"><b>${L[k]}.</b><span>${e(o)}</span></div>`).join('')}</div></div>`;
 }
 function bloqueHtml(b,img){
@@ -71,7 +72,7 @@ function bloqueHtml(b,img){
   if(b.tipo==='sola')return qHtml(b.preguntas[0],img);
   b.preguntas.forEach(p=>p.__enGrupo=true);
   const enc=b.desde===b.hasta?`Responda la pregunta ${b.desde}`:`Responda las preguntas ${b.desde} a ${b.hasta}`;
-  return`<div class="cq-ctx"><div class="h">${enc} de acuerdo con la siguiente información</div>${b.titulo?`<div class="tt">${e(b.titulo)}</div>`:''}<div class="tx">${e(b.texto)}</div></div>`+b.preguntas.map(p=>qHtml(p,img)).join('');
+  return`<div class="cq-ctx"><div class="h">${enc} de acuerdo con la siguiente información</div>${b.titulo?`<div class="tt">${e(b.titulo)}</div>`:''}<div class="tx">${FG(e(b.texto),img)}</div></div>`+b.preguntas.map(p=>qHtml(p,img)).join('');
 }
 /* spec: {titulo, tipo('Prueba de periodo'|'Simulacro'|'Examen'), colegio, logo, asignatura, curso, fecha, estudiante, documento, codigo, version, minutos, preguntas:[...], img(base URL de imágenes)} */
 function html(spec){
@@ -86,7 +87,7 @@ function html(spec){
     <div class="cq-sub">${e(spec.asignatura||'')}</div>
     <table class="cq-id">${filas.map(r=>`<tr><td class="k">${e(r[0])}</td><td>${e(r[1])}</td></tr>`).join('')}</table>
     <div class="cq-ins"><h4>Instrucciones</h4><ol>
-      <li>Este cuadernillo contiene <b>${P.total}</b> preguntas${spec.duracion?`. ${e(spec.duracion)}`:spec.minutos?` y tiene una duración de <b>${spec.minutos} minutos</b>`:''}.</li>
+      <li>Este cuadernillo contiene <b>${P.total}</b> preguntas${spec.duracion?`. ${e(String(spec.duracion).replace(/\.+$/,''))}`:spec.minutos?` y tiene una duración de <b>${spec.minutos} minutos</b>`:''}.</li>
       <li>Cada pregunta tiene cuatro opciones de respuesta (A, B, C, D) y <b>solo una</b> es correcta.</li>
       <li>Lea con atención. Algunas preguntas comparten una misma información: está al comienzo del grupo ("Responda las preguntas … de acuerdo con la siguiente información").</li>
       <li>Marque sus respuestas <b>únicamente en la hoja de respuestas</b>, rellenando por completo un solo óvalo por pregunta, con lápiz o bolígrafo negro.</li>
