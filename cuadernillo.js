@@ -106,7 +106,7 @@ function hojaRespuestas(spec){
 }
 async function imprimir(spec,conHoja){
   css();
-  if(conHoja&&typeof HOJA==='undefined')await loadScript('hoja.js?v=5');
+  if(conHoja&&typeof HOJA==='undefined')await loadScript('hoja.js?v=6');
   const h=html(spec)+(conHoja?'<div class="pg">'+hojaRespuestas(spec)+'</div>':'');
   if(typeof doPrint==='function')return doPrint(h);
   const w=window.open('','_blank');w.document.write(h);w.document.close();w.print();
@@ -114,7 +114,7 @@ async function imprimir(spec,conHoja){
 /* Vista previa antes de imprimir o publicar. opciones: {onPublicar:fn, textoPublicar} */
 async function vistaPrevia(spec,op){
   css();op=op||{};
-  if(typeof HOJA==='undefined'){try{await loadScript('hoja.js?v=5')}catch(_){}}
+  if(typeof HOJA==='undefined'){try{await loadScript('hoja.js?v=6')}catch(_){}}
   const d=document.createElement('div');d.className='cq-prev';d.id='cq-prev';
   const hoja=(()=>{try{return typeof HOJA!=='undefined'?hojaRespuestas(spec):''}catch(_){return''}})();
   d.innerHTML=`<div class="bar"><b>👁️ Vista previa · ${e(spec.titulo||'')}</b>

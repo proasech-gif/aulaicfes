@@ -53,7 +53,7 @@ function specCuad(cu){
   const dur=sm?'Tiene 100 preguntas y una duración de 2 horas (120 minutos).':dg?'Tiene una duración de 90 minutos.':cu===1?'Sesión 1: duración total de 4 horas y 30 minutos (270 minutos).':cu===2?'Sesión 2: Sección 2 e Inglés se presentan en una sola sesión de 4 horas y 30 minutos (270 minutos).':'Sesión 2: este cuadernillo se presenta junto con la Sección 2, en 4 horas y 30 minutos en total.';
   return{titulo:imp.title,tipo:dg?'Prueba diagnóstica':imp.kind==='semanal'?'Simulacro semanal ICFES':imp.kind==='semanal_no'?'Simulacro semanal NO ICFES':'Simulacro Saber 11',colegio:li.colegio,logo:li.logo,asignatura:imp.kind==='semanal_no'?[...new Set(itemsDe(cu).map(q=>q.area))].join(' · '):(dg||sm)?'Lectura Crítica · Matemáticas · Sociales · Ciencias Naturales · Inglés':etiqueta(cu),curso:(Z.cont.cursos||[]).map(c=>c.name).join(', '),fecha:fF(imp.exam_date),codigo:imp.codigo,duracion:dur,preguntas:itemsDe(cu)};
 }
-async function prep(){try{if(!window.CUAD)await loadScript('cuadernillo.js?v=2');if(typeof HOJA==='undefined')await loadScript('hoja.js?v=5')}catch(x){err(x);return false}return true}
+async function prep(){try{if(!window.CUAD)await loadScript('cuadernillo.js?v=2');if(typeof HOJA==='undefined')await loadScript('hoja.js?v=6')}catch(x){err(x);return false}return true}
 async function ver(cu){if(!await prep())return;CUAD.vistaPrevia(specCuad(cu),{onPublicar:()=>imprimirCuad(cu),textoPublicar:'🖨️ Imprimir este cuadernillo'})}
 async function imprimirCuad(cu){if(!await prep())return;CUAD.imprimir(specCuad(cu),false)}
 async function imprimirTodos(){if(!await prep())return;const h=cuadsDe().map(cu=>CUAD.html(specCuad(cu))).join('');doPrint(h,{tipo:'CUA'})}
@@ -124,7 +124,7 @@ async function calStart(){
   const files=[...(document.getElementById('si_files')?.files||[])];
   if(!files.length)return toast('⚠️','Faltan las fotos','Elige las fotos (JPG o PNG) o un PDF escaneado.');
   C.cuad=+(document.getElementById('si_cc')?.value)||cuadsDe()[0];C.items=[];C.busy=true;R();
-  try{if(typeof OMR==='undefined')await loadScript('omr.js?v=2');if(typeof HOJA==='undefined')await loadScript('hoja.js?v=5')}catch(x){C.busy=false;R();return err(x)}
+  try{if(typeof OMR==='undefined')await loadScript('omr.js?v=2');if(typeof HOJA==='undefined')await loadScript('hoja.js?v=6')}catch(x){C.busy=false;R();return err(x)}
   const L=HOJA.layout(itemsDe(C.cuad).length),jobs=[];
   for(const f of files){
     if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){try{jobs.push(...await calPdfJobs(f))}catch(x){C.items.push({name:f.name,status:'err',err:x.message||'No se pudo leer el PDF.'})}}

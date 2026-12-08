@@ -305,7 +305,7 @@ function LH(){const d=D.letter;if(!d)return defLT();return{l1:d.line1||'',l2:d.l
 
 /* ===== Calificar hojas por foto: usa los exámenes impresos y las claves guardadas en la plataforma ===== */
 const CAL={jobId:'',job:null,exams:[],done:new Set(),items:[],busy:false};
-function calLoad(){return Promise.all([typeof OMR==='undefined'?loadScript('omr.js?v=2'):0,typeof HOJA==='undefined'?loadScript('hoja.js?v=5'):0])}
+function calLoad(){return Promise.all([typeof OMR==='undefined'?loadScript('omr.js?v=2'):0,typeof HOJA==='undefined'?loadScript('hoja.js?v=6'):0])}
 const calNorm=d=>String(d||'').replace(/\D/g,'').replace(/^0+/,'');
 function calFind(doc,ver){const d=calNorm(doc);return d?(CAL.exams.find(e=>calNorm(e.roster?.document)===d&&vl(e.version)===ver)||null):null}
 function calSleep(ms){return new Promise(r=>setTimeout(r,ms))}
@@ -867,7 +867,7 @@ async function doPrint(html,opts){
 async function printKind(k){
   if(!D.job)return;
   try{if(k==='ex'&&typeof CUAD==='undefined')await loadScript('cuadernillo.js?v=1')}catch(e){return err(e)}
-  if(k==='sh'){try{if(typeof HOJA==='undefined')await loadScript('hoja.js?v=5')}catch(e){return err(e)}}
+  if(k==='sh'){try{if(typeof HOJA==='undefined')await loadScript('hoja.js?v=6')}catch(e){return err(e)}}
   const ex=D.job.exams.filter(e=>(!PJ.st||e.roster_id===PJ.st)&&(!PJ.ver||String(e.version)===PJ.ver));
   if(!ex.length)return toast('⚠️','Nada para imprimir','Revisa los filtros de estudiante y versión.');
   doPrint(k==='ex'?ex.map(examHtml).join(''):k==='sh'?ex.map(sheetHtml).join(''):keyHtml(ex),{hoja:k!=='sh',sinCodigo:k==='sh',tipo:k==='ex'?'EXA':k==='ke'||k==='key'?'CLV':undefined});
