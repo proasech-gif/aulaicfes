@@ -7,7 +7,9 @@ const R=()=>render();
 const ft=x=>x?new Date(x).toLocaleDateString('es-CO'):'';
 const gl=g=>g===0?'Transición':g+'°';
 const PLAT=['Tema','Objetivo','Competencias','Inicio (exploración de saberes previos)','Desarrollo','Cierre','Recursos','Evaluación','Tarea'];
-let Z={temas:'',grado:'',asig:'',horas:1,fmt:'plataforma',cfg:null,planes:[],lista:[],res:null,busy:false,aviso:''};
+const hoy=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fl=f=>{if(!f)return'';const d=new Date(f+'T12:00:00');return isNaN(d)?'':d.toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long',year:'numeric'})};
+let Z={fecha:hoy(),temas:'',grado:'',asig:'',horas:1,fmt:'plataforma',cfg:null,planes:[],lista:[],res:null,busy:false,aviso:''};
 const inp='style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px"';
 async function load(){
   const [c,p,l]=await Promise.all([
@@ -51,24 +53,26 @@ function vForm(){
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:10px">
    <label style="font-size:13px">Grado<select ${inp} onchange="CIA.set('grado',this.value)"><option value="">Elige…</option>${gs.map(g=>`<option value="${g}" ${String(g)===String(Z.grado)?'selected':''}>${gl(g)}</option>`).join('')}</select></label>
    <label style="font-size:13px">Asignatura<select ${inp} onchange="CIA.set('asig',this.value)"><option value="">Elige…</option>${as.map(a=>`<option ${a===Z.asig?'selected':''}>${e(a)}</option>`).join('')}</select></label>
+   <label style="font-size:13px">Fecha de la clase<input type="date" ${inp} value="${e(Z.fecha)}" onchange="CIA.set('fecha',this.value)"></label>
    <label style="font-size:13px">Duración<select ${inp} onchange="CIA.set('horas',+this.value)"><option value="1" ${Z.horas===1?'selected':''}>1 hora (60 min)</option><option value="2" ${Z.horas===2?'selected':''}>2 horas (120 min)</option></select></label>
    <label style="font-size:13px">Formato<select ${inp} onchange="CIA.set('fmt',this.value)"><option value="plataforma" ${Z.fmt==='plataforma'?'selected':''}>Formato de la plataforma</option>${Z.cfg?`<option value="colegio" ${Z.fmt==='colegio'?'selected':''}>Formato del colegio</option>`:''}</select></label></div>
   <div style="margin-top:12px"><button onclick="CIA.preparar()" ${Z.busy?'disabled':''} style="background:#7c3aed;color:#fff;padding:11px 18px;border-radius:10px;font-weight:800">${Z.busy?'⏳ Preparando…':'✨ Preparar clase'}</button></div></div>`;
 }
 function vRes(){
   const r=Z.res;if(!r)return'';
-  return`<div class="aic-card" style="padding:16px;border:2px solid #7c3aed"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><h3 style="font-weight:800;font-size:17px">Tu clase</h3><span style="font-size:12px;color:#64748b">${r.usa_ia?'Preparada con IA':'Preparada con la plantilla'} · ${gl(+r.grado)} · ${e(r.asignatura||'')} · ${r.horas} h</span></div>
+  return`<div class="aic-card" style="padding:16px;border:2px solid #7c3aed"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><h3 style="font-weight:800;font-size:17px">Tu clase</h3><span style="font-size:12px;color:#64748b">${r.usa_ia?'Preparada con IA':'Preparada con la plantilla'} · ${gl(+r.grado)} · ${e(r.asignatura||'')} · ${r.horas} h${r.fecha?' · 📅 '+e(fl(r.fecha)):''}</span></div>
+  <label style="font-size:13px;display:block;margin-top:8px">Fecha de la clase<input type="date" ${inp} value="${e(r.fecha||'')}" oninput="CIA.res.fecha=this.value"></label>
   <label style="font-size:13px;display:block;margin-top:8px">Título<input ${inp} value="${e(r.titulo)}" oninput="CIA.res.titulo=this.value"></label>
   ${r.secciones.map((s,i)=>`<label style="font-size:13px;font-weight:700;display:block;margin-top:10px">${e(s.titulo)}<textarea rows="${Math.min(10,Math.max(3,Math.ceil((s.contenido||'').length/90)))}" ${inp} style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-weight:400" oninput="CIA.res.secciones[${i}].contenido=this.value">${e(s.contenido)}</textarea></label>`).join('')}
   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button onclick="CIA.guardar()" style="background:#16a34a;color:#fff;padding:10px 16px;border-radius:10px;font-weight:800">💾 Guardar</button><button onclick="CIA.imprimir()" style="background:#246be0;color:#fff;padding:10px 16px;border-radius:10px;font-weight:800">🖨️ Imprimir</button><button onclick="CIA.copiar()" style="background:#e2e8f0;padding:10px 16px;border-radius:10px;font-weight:700">📋 Copiar texto</button></div></div>`;
 }
 function vLista(){
-  return`<div class="aic-card" style="padding:16px"><h3 style="font-weight:800;font-size:16px">Mis clases preparadas</h3>${Z.lista.map(c=>`<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;border:1px solid #e2e8f0;border-radius:12px;padding:8px 12px;margin-top:8px"><div><b>${e(c.titulo)}</b><div style="font-size:12px;color:#64748b">${c.grado!=null?gl(c.grado)+' · ':''}${e(c.asignatura||'')} · ${c.horas} h · ${ft(c.created_at)}</div></div><div style="display:flex;gap:8px"><button class="aic-link" onclick="CIA.abrir('${c.id}')">Abrir</button><button class="aic-link" onclick="CIA.borrar('${c.id}')">🗑</button></div></div>`).join('')||'<p style="font-size:13px;color:#64748b;margin-top:6px">Todavía no has guardado clases.</p>'}</div>`;
+  return`<div class="aic-card" style="padding:16px"><h3 style="font-weight:800;font-size:16px">Mis clases preparadas</h3>${Z.lista.map(c=>`<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;border:1px solid #e2e8f0;border-radius:12px;padding:8px 12px;margin-top:8px"><div><b>${e(c.titulo)}</b><div style="font-size:12px;color:#64748b">${c.grado!=null?gl(c.grado)+' · ':''}${e(c.asignatura||'')} · ${c.horas} h · ${(c.contenido&&c.contenido.fecha)?'📅 clase del '+e(fl(c.contenido.fecha)):ft(c.created_at)}</div></div><div style="display:flex;gap:8px"><button class="aic-link" onclick="CIA.abrir('${c.id}')">Abrir</button><button class="aic-link" onclick="CIA.borrar('${c.id}')">🗑</button></div></div>`).join('')||'<p style="font-size:13px;color:#64748b;margin-top:6px">Todavía no has guardado clases.</p>'}</div>`;
 }
 function html(){
   const r=Z.res;
   return`<div style="font-family:Arial,Helvetica,sans-serif;color:#000">${lhHtml(18)}<h2 style="text-align:center;margin:10px 0 2px;font-size:14pt">PREPARACIÓN DE CLASE</h2>
-  <p style="text-align:center;font-size:10.5pt;margin:0 0 8px">${e(r.titulo)} · ${gl(+r.grado)}${r.asignatura?' · '+e(r.asignatura):''} · ${r.horas} hora${r.horas>1?'s':''}<br>Docente: ${e(M.full_name)}</p>
+  <p style="text-align:center;font-size:10.5pt;margin:0 0 8px">${e(r.titulo)} · ${gl(+r.grado)}${r.asignatura?' · '+e(r.asignatura):''} · ${r.horas} hora${r.horas>1?'s':''}<br>${r.fecha?'Fecha de la clase: <b>'+e(fl(r.fecha))+'</b><br>':''}Docente: ${e(M.full_name)}</p>
   <table style="width:100%;border-collapse:collapse;font-size:10.5pt">${r.secciones.map(s=>`<tr><td style="border:1px solid #000;padding:6px;width:26%;font-weight:700;background:#f1f5f9;vertical-align:top">${e(s.titulo)}</td><td style="border:1px solid #000;padding:6px;white-space:pre-wrap">${e(s.contenido)}</td></tr>`).join('')}</table></div>`;
 }
 const api={
@@ -93,21 +97,21 @@ const api={
       else Z.aviso='No pude comunicarme con la IA. Te armé la clase con la plantilla.';
     }catch(x){Z.aviso='No pude comunicarme con la IA. Te armé la clase con la plantilla.'}
     if(!out)out=plantilla(temas,secs,Z.horas);
-    Z.res={titulo:out.titulo,secciones:out.secciones,grado:Z.grado,asignatura:Z.asig,horas:Z.horas,usa_ia:ia,id:null};
+    Z.res={titulo:out.titulo,secciones:out.secciones,grado:Z.grado,asignatura:Z.asig,horas:Z.horas,fecha:Z.fecha,usa_ia:ia,id:null};
     Z.busy=false;R();setTimeout(()=>window.scrollTo({top:document.body.scrollHeight*0.35,behavior:'smooth'}),80);
   },
   async guardar(){
     const r=Z.res;if(!r)return;
-    const row={docente_id:M.id,titulo:r.titulo||'Clase',grado:+r.grado,asignatura:r.asignatura||null,horas:r.horas,usa_ia:!!r.usa_ia,contenido:{secciones:r.secciones}};
+    const row={docente_id:M.id,titulo:r.titulo||'Clase',grado:+r.grado,asignatura:r.asignatura||null,horas:r.horas,usa_ia:!!r.usa_ia,contenido:{secciones:r.secciones,fecha:r.fecha||null}};
     const q=await sb.from('clases_preparadas').insert(row);if(q.error)return err(q.error);
     toast('✅','Clase guardada','La encuentras en Mis clases preparadas.');await load();R();
   },
   imprimir(){if(Z.res)doPrint(html(),{hoja:true})},
-  copiar(){const r=Z.res;if(!r)return;const t=r.titulo+'\n\n'+r.secciones.map(s=>s.titulo.toUpperCase()+'\n'+s.contenido).join('\n\n');
+  copiar(){const r=Z.res;if(!r)return;const t=r.titulo+(r.fecha?'\nFecha de la clase: '+fl(r.fecha):'')+'\n\n'+r.secciones.map(s=>s.titulo.toUpperCase()+'\n'+s.contenido).join('\n\n');
     (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('✅','Copiado','Ya puedes pegarlo donde quieras.')).catch(()=>toast('⚠️','No se pudo copiar','Selecciona el texto y cópialo a mano.'))},
   async abrir(id){
     const q=await sb.from('clases_preparadas').select('*').eq('id',id).single();if(q.error)return err(q.error);
-    const c=q.data;Z.res={titulo:c.titulo,secciones:(c.contenido&&c.contenido.secciones)||[],grado:c.grado,asignatura:c.asignatura,horas:c.horas,usa_ia:c.usa_ia,id:c.id};R();window.scrollTo({top:300,behavior:'smooth'});
+    const c=q.data;Z.res={titulo:c.titulo,secciones:(c.contenido&&c.contenido.secciones)||[],grado:c.grado,asignatura:c.asignatura,horas:c.horas,fecha:(c.contenido&&c.contenido.fecha)||'',usa_ia:c.usa_ia,id:c.id};R();window.scrollTo({top:300,behavior:'smooth'});
   },
   async borrar(id){if(!confirm('¿Borrar esta clase?'))return;const q=await sb.from('clases_preparadas').delete().eq('id',id);if(q.error)return err(q.error);await load();R()}
 };
