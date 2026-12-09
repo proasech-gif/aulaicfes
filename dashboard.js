@@ -50,7 +50,7 @@
     const rol=M?.role==='rector'?'Rector':M?.role==='coordinador'?'Coordinador':M?.is_admin?'Administrador':'Docente',school=M?.school_other||'';
     let _g='';const navHtml=navItems(M).map(([k,ic,l,g])=>`${g&&g!==_g&&g!=='Inicio'&&g!=='Cuenta'?(_g=g,`<div class="aic-sec"><span class="aic-sec-ic">${SECIC[g]||'▸'}</span><span>${g}</span></div>`):(_g=g,'')}<button class="aic-nav ${(k===tab||grOf(M,tab)===k)?'active':''}" onclick="go('${k}')" title="${l}"><span class="aic-ico">${ico(ic)}</span><span class="aic-lb">${SHORTL[l]||l}</span>${(k==='doc'&&((pend?.doc||0)+(pend?.dir||0)))?` <em class="aic-badge">${(pend.doc||0)+(pend.dir||0)}</em>`:''}</button>`).join('');
     return `<div class="aic-shell">
-      <aside class="aic-sidebar"><div class="aic-brand"><img class="aic-brand-full" src="V2/brand/kairuna-logo.svg" alt="KAIRUNA · Aprende, practica, evalúa"><img class="aic-brand-ico" src="aula360-pwa-192.png" alt=""><b class="aic-brand-txt">AULA<span>360</span></b></div>
+      <aside class="aic-sidebar"><div class="aic-brand"><img class="aic-brand-full" src="V2/brand/kairuna-logo.svg" alt="KAIRUNA · Gestión educativa inteligente"><img class="aic-brand-ico" src="V2/brand/kairuna-logo.svg" alt="Kairuna Educación"></div>
         <button class="aic-hamb" aria-label="Abrir menú" onclick="this.closest('.aic-sidebar').classList.toggle('open')"><i></i><i></i><i></i><em>Menú</em></button>
         <div class="aic-back" onclick="this.closest('.aic-sidebar').classList.remove('open')"></div>
         <div class="aic-drawer">
