@@ -1,0 +1,70 @@
+# Auditoría del Centro de Evaluaciones — Supabase actual
+
+Fecha de revisión: 2026-12-09.
+Proyecto revisado: `aulaicfes` (`pmigzkhhqxzhspqmkbvf`).
+Tipo de operación realizada: consultas de solo lectura. No se ejecutaron migraciones ni escrituras.
+
+## Inventario de capacidades existentes
+
+| Capacidad | Tablas existentes | Estado observado |
+|---|---|---|
+| Banco de preguntas | `questions`, `question_keys` | 10.342 preguntas registradas en la inspección |
+| Simulacro virtual | `simulacros`, `simulacro_targets`, `attempts` | Estructura existente |
+| Saber 11 virtual | `saber_sims`, `saber_sim_items`, `saber_sim_targets`, `saber_attempts` | Estructura existente |
+| Exámenes de clase/periodo/recuperación | `periodo_pruebas`, `periodo_items`, `periodo_targets`, `periodo_intentos` | Estructura existente |
+| Saber 11 impreso y diagnósticos | `saber_imp`, `saber_imp_items`, `saber_imp_courses`, `saber_imp_results` | Estructura existente |
+| Impresión | `print_jobs`, `print_exams`, `print_results` | Estructura existente |
+| Usuarios e instituciones | `profiles`, `colegios`, `courses`, `roster` | Estructura existente |
+
+El repositorio también contiene los módulos `saber.js`, `saberimp.js`, `periodo.js`, `hoja.js`, `omr.js`, `cuadernillo.js` e `icfes.js`.
+
+## Hallazgo importante: diagnóstico por áreas
+
+La función actual `create_diag(p_courses, p_title, p_date, p_per_area, p_areas)`:
+- Crea un diagnóstico por curso.
+- Calcula el total como preguntas por área multiplicado por áreas seleccionadas.
+- Rechaza totales menores de 20 o mayores de 120.
+- Para grados 4 a 11, intenta seleccionar preguntas de grados anteriores.
+- Puede marcar el diagnóstico como incompleto cuando no consigue todas las preguntas solicitadas.
+
+Por tanto, **no cumple todavía** la especificación nueva de mínimo 30 preguntas por cada área seleccionada en todos los casos. Cinco áreas a 30 preguntas sumarían 150, por encima del límite actual. No se debe cambiar el RPC actual sin preservar su contrato: hay clientes existentes que lo llaman.
+
+## Cobertura observada del banco
+
+La consulta por asignatura y grado muestra que la cobertura es desigual. Ejemplos de preguntas publicadas y activas al momento de la consulta:
+- Matemáticas grado 11: 530.
+- Lectura Crítica grado 11: 289.
+- Inglés grado 11: 204.
+- Ciencias Sociales grado 11: 104.
+- Ciencias Naturales grado 11: 66.
+- Competencias Ciudadanas grado 11: 28.
+- Biología grado 8: 14.
+- Química grado 6: 14.
+
+Los diagnósticos no deben prometer un número de preguntas por área sin comprobar primero la cobertura elegible, el grado, la asignatura equivalente y la no repetición. En ciencias naturales hay preguntas en subasignaturas (Biología, Química y Física), que deben mapearse de forma explícita.
+
+## Seguridad observada
+
+Las tablas de evaluación revisadas tienen RLS activado. Existen políticas específicas para docentes, directivos, estudiantes y cursos. Algunas RPC existentes usan `SECURITY DEFINER`; por tanto, su control interno y su `search_path` son parte esencial de la seguridad. No se deben crear funciones nuevas con permisos elevados sin revisar el código y el modelo de autorización.
+
+## Siguiente cambio recomendado
+
+Crear una nueva RPC aditiva, por ejemplo `create_diag_v2`, que:
+1. No reemplace ni cambie la firma de `create_diag`.
+2. Valide permisos de cada curso y asignatura en servidor.
+3. Permita un mínimo de 30 preguntas por área, con máximo total configurable y explícito.
+4. Compruebe la cobertura antes de insertar cualquier registro; si falta cobertura, devuelva un diagnóstico de faltantes y no cree simulacros parciales.
+5. No repita preguntas dentro de un mismo diagnóstico y mantenga trazabilidad de área, grado y competencia.
+6. Mantenga compatible la lectura por `saber_imp_contenido`, impresión, hojas y resultados.
+7. Se pruebe con un curso de prueba y sin afectar registros reales.
+8. Use una transacción: todo se crea o no se crea.
+
+## Cambios realizados en esta entrega
+
+- Se agregó el panel unificado `V2/centro-evaluaciones.js`.
+- Se agregó la ruta `ceval` a la navegación de la aplicación.
+- Se agregó el acceso de directivos en `dashboard.js`.
+- Se actualizó la documentación V2 para usar la Supabase existente.
+- Se retiraron los borradores de esquema paralelo `v2_*` de esta rama.
+- No se cambió ninguna tabla, registro, función, política, bucket ni cálculo en Supabase.
+- No se modificó el módulo Informe ICFES.
