@@ -55,3 +55,14 @@ La RPC V2 ya está aplicada a la misma Supabase. Falta prueba funcional autentic
 
 - [x] Reportar competencias y componentes ya clasificados en el banco.
 - [x] Mantener transparentes las preguntas sin competencia o componente.
+
+## Entrega — importación asistida de Plan de Área
+- [x] Reutilizar tabla y bucket existentes.
+- [x] Extraer texto de PDF seleccionable, DOCX, XLS y XLSX en el navegador.
+- [x] Proponer temas, estándares/DBA y competencias/indicadores.
+- [x] Revisión y corrección humana antes de agregar a la malla.
+- [x] Guardado manual explícito de la malla; no hay escritura automática.
+- [x] Mantener carga manual y formatos existentes.
+- [ ] Prueba visual con documento real de un docente.
+- [ ] Probar un PDF escaneado y confirmar mensaje de OCR requerido.
+- [ ] Probar límites de acceso de dos docentes distintos.
