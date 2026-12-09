@@ -27,3 +27,5 @@ El módulo y sus cálculos quedan fuera del alcance de esta entrega. Toda integr
 
 ## Importante
 Las migraciones V2 de identidad multiinstitución y currículo que se habían bosquejado para una base independiente fueron retiradas de esta rama porque la decisión actual es trabajar con la base existente. No ejecutar esquemas duplicados.
+
+La RPC aditiva `create_diag_v2` ya está aplicada a la misma base. Mantiene intacta la función `create_diag` original y divide las hojas diagnósticas en bloques de máximo 134 preguntas.
