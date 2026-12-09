@@ -14,3 +14,18 @@ La inspección confirmó que el repositorio ya consulta `planes_area` desde el m
 
 ## Regla de seguridad
 No modificar la estructura actual de `planes_area`, Storage ni políticas hasta completar una auditoría de esquema y RLS. Los cambios futuros deben ser aditivos y probados en una transacción o migración revisada.
+
+## Importación asistida del archivo (rama V2)
+
+Se amplió el módulo existente `docente.js` sin crear otra tabla ni duplicar el Plan de Área:
+- Conserva `planes_area`, su JSONB `malla` y el bucket privado `planes-area`.
+- Acción “Extraer temas y DBA” en cada plan.
+- Lectura local en navegador de PDF con texto seleccionable, DOCX y XLS/XLSX.
+- Clasificación preliminar de líneas como tema/contenido, DBA/estándar o competencia/indicador.
+- Pantalla de revisión con casillas y campos editables antes de agregar al borrador de la malla.
+- El usuario debe guardar expresamente la malla; el archivo original no se modifica.
+- PDF escaneado sin texto y DOC antiguo requieren conversión/OCR; no se finge extracción.
+- Los lectores se cargan desde CDN al solicitar la extracción; por tanto esta acción requiere conexión. La consulta/edición manual de la malla se conserva.
+- Se incrementó el loader de módulos y la versión de caché offline.
+
+Verificación de configuración: bucket privado `planes-area` existe, límite 15 MB y MIME permitidos PDF, DOC, DOCX, XLS y XLSX. Las políticas de Storage limitan escritura a carpeta del usuario autenticado con perfil docente; lectura directiva está separada.
