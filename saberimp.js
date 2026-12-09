@@ -165,7 +165,7 @@ async function calSave(){
 function global(areas){let s=0,w=0;AREAS.forEach(a=>{const x=areas[a];if(x&&x.t){s+=W[a]*(x.c/x.t*100);w+=W[a]}});return w?Math.round(s/w*5):null}
 async function resultados(forzar){
   if(Z.res&&!forzar)return;
-  const r=await sb.rpc('saber_imp_resultados',{p_imp:Z.sel});if(r.error)return err(r.error);
+  const r=await sb.rpc('saber_imp_resultados_v2',{p_imp:Z.sel});if(r.error)return err(r.error);
   Z.res=r.data||[];R();
 }
 function agrupar(){
