@@ -39,8 +39,8 @@ function view(){
    <b>Conexión segura con la base actual:</b> este centro reutiliza el banco de preguntas, las tablas de evaluaciones, los intentos, los cuadernillos y los resultados que ya existen en la Supabase de AULA ICFES. No crea tablas duplicadas ni cambia el Informe ICFES.
   </section>
   <section><h3 style="font-weight:900;font-size:17px;margin-bottom:10px">${role}: herramientas disponibles</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:11px">${items.map(card).join('')}</div></section>
-  <section style="background:#fff7ed;border:1px solid #fed7aa;border-radius:14px;padding:13px;color:#9a3412;font-size:12px;line-height:1.55">
-   <b>Nota de validación:</b> el diagnóstico actual de la base tiene un límite de 20 a 120 preguntas en total. La regla solicitada de mínimo 30 por cada área seleccionada requiere ampliar esa validación mediante una función nueva y pruebas de disponibilidad del banco; no se ha cambiado todavía.
+  <section style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:14px;padding:13px;color:#1e3a8a;font-size:12px;line-height:1.55">
+   <b>Diagnósticos ampliados:</b> el generador nuevo exige de 30 a 60 preguntas por área, verifica la disponibilidad del banco y organiza los cuadernillos en hojas de respuesta de hasta 134 preguntas. La función anterior se conserva para no interrumpir evaluaciones existentes.
   </section>
  </div>`;
 }
