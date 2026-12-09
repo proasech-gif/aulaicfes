@@ -339,6 +339,86 @@ function rUsar(idx){
   toast('✅','Referente agregado','Recuerda guardar la malla.');render();
 }
 
+
+/* ===== Importación asistida del documento del Plan de Área ===== */
+let extraccionPendiente=null;
+function cargarScript(src,globalName){
+  if(window[globalName])return Promise.resolve();
+  return new Promise((resolve,reject)=>{
+    const old=document.querySelector('script[data-dcp-lib="'+globalName+'"]');
+    if(old){old.addEventListener('load',resolve,{once:true});old.addEventListener('error',reject,{once:true});return}
+    const x=document.createElement('script');x.src=src;x.async=true;x.dataset.dcpLib=globalName;
+    x.onload=()=>window[globalName]?resolve():reject(new Error('No se pudo cargar '+globalName));
+    x.onerror=()=>reject(new Error('No se pudo descargar el lector de documentos'));document.head.appendChild(x);
+  });
+}
+async function textoDocumento(p){
+  if(!p||!p.archivo_path)throw new Error('Primero sube el documento del Plan de Área.');
+  const r=await sb.storage.from('planes-area').createSignedUrl(p.archivo_path,120);
+  if(r.error)throw r.error;
+  const f=await fetch(r.data.signedUrl);if(!f.ok)throw new Error('No se pudo descargar el documento almacenado.');
+  const blob=await f.blob(),ext=String(p.archivo_nombre||'').split('.').pop().toLowerCase();
+  if(ext==='pdf'){
+    await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','pdfjsLib');
+    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf=await pdfjsLib.getDocument({data:await blob.arrayBuffer()}).promise;let out='';
+    for(let n=1;n<=pdf.numPages;n++){const page=await pdf.getPage(n),c=await page.getTextContent();out+=c.items.map(x=>x.str).join(' ')+'\n'}
+    if(!out.trim())throw new Error('El PDF parece escaneado o no contiene texto seleccionable. Requiere OCR antes de extraer su contenido.');
+    return out;
+  }
+  if(ext==='docx'){
+    await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js','mammoth');
+    const x=await mammoth.extractRawText({arrayBuffer:await blob.arrayBuffer()});return x.value||'';
+  }
+  if(ext==='xlsx'||ext==='xls'){
+    await cargarScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js','XLSX');
+    const wb=XLSX.read(await blob.arrayBuffer(),{type:'array'});return wb.SheetNames.map(n=>'HOJA: '+n+'\n'+XLSX.utils.sheet_to_csv(wb.Sheets[n])).join('\n');
+  }
+  if(ext==='doc')throw new Error('El formato .doc antiguo no se puede leer directamente en el navegador. Convierte el archivo a .docx o PDF con texto y vuelve a subirlo.');
+  throw new Error('Formato no compatible.');
+}
+function proponerFilas(texto){
+  const lineas=String(texto||'').replace(/\r/g,'\n').split(/[\n•;]+/).map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>x.length>12&&x.length<500);
+  const out=[],seen=new Set();
+  const reTema=/tema|contenido|unidad|eje tem[aá]tico|aprendizaje|saber|pensamiento/i;
+  const reDba=/\bDBA\b|derecho b[aá]sico/i,reEst=/est[aá]ndar|competencia|evidencia|indicador|desempe[nñ]o/i;
+  for(const line of lineas){
+    const k=norm(line);if(seen.has(k))continue;seen.add(k);
+    let tipo=reDba.test(line)?'estandar':reEst.test(line)?'indicador':reTema.test(line)?'tema':'';
+    if(!tipo&&out.length<40&&line.length<180)tipo='tema';
+    if(tipo)out.push({tipo,texto:line.slice(0,450),ok:true});
+    if(out.length>=100)break;
+  }
+  return out;
+}
+async function analizar(id){
+  const p=planById(id);if(!p)return;
+  await run(async()=>{
+    toast('⏳','Leyendo Plan de Área','Se extraerá texto del archivo. Aún no se guardará nada.');
+    const txt=await textoDocumento(p),items=proponerFilas(txt);
+    if(!items.length)throw new Error('No se encontraron líneas que puedan proponerse. Revisa que el archivo tenga texto legible.');
+    extraccionPendiente={id,items};
+    const rows=items.map((x,i)=>'<label style="display:flex;gap:8px;padding:8px;border-bottom:1px solid #e2e8f0;align-items:flex-start"><input type="checkbox" class="dcp-ex-check" data-i="'+i+'" checked><span><b>'+({tema:'Tema / contenido',estandar:'DBA / estándar',indicador:'Competencia / evidencia'}[x.tipo])+'</b><br><textarea class="dcp-ex-text" data-i="'+i+'" style="width:100%;min-height:48px;margin-top:4px">'+esc(x.texto)+'</textarea></span></label>').join('');
+    modalDoc('<h2 style="font-size:18px;font-weight:700;margin-bottom:8px">Revisar extracción del Plan de Área</h2><p>Se encontraron '+items.length+' posibles elementos. La clasificación es automática y puede equivocarse. Revisa, corrige o desmarca lo que no corresponda. Nada se guarda hasta que pulses «Agregar a borrador» y luego «Guardar malla».</p><div style="max-height:55vh;overflow:auto;border:1px solid #cbd5e1;border-radius:10px">'+rows+'</div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="dcp-btn sec" onclick="document.getElementById(\'dcp-m\').remove()">Cancelar</button><button class="dcp-btn" onclick="DOCP.aplicarExtract()">Agregar a borrador</button></div>');
+  });
+}
+function aplicarExtract(){
+  const x=extraccionPendiente;if(!x)return;
+  const p=planById(x.id);if(!p)return;
+  const checks=[...document.querySelectorAll('.dcp-ex-check:checked')],m=draftOf(x.id);
+  let pi=S.mp[x.id]||0,added=0;
+  checks.forEach(c=>{
+    const i=Number(c.dataset.i),item=x.items[i],el=document.querySelector('.dcp-ex-text[data-i="'+i+'"]');
+    const value=(el?el.value:item.texto).trim();if(!value)return;
+    let f={tema:'',estandar:'',indicador:'',evaluacion:'',semanas:''};
+    if(item.tipo==='tema')f.tema=value;else if(item.tipo==='estandar')f.estandar=value;else f.indicador=value;
+    m.periodos[pi].filas.push(f);added++;
+  });
+  S.dirty[x.id]=true;extraccionPendiente=null;
+  const modal=byId('dcp-m');if(modal)modal.remove();
+  S.mopen[x.id]=true;toast('✅','Elementos agregados',added+' propuestas en el borrador del periodo '+(pi+1)+'. Revisa y guarda la malla.');render();
+}
+
 /* ===== Vistas: Plan de área ===== */
 function gradosOpc(){
   const s=new Set([6,7,8,9,10,11]);(D.courses||[]).forEach(c=>{const g=parseInt(c.grade,10);if(g>=0&&g<=11)s.add(g)});
@@ -387,6 +467,7 @@ function vPlanCard(p){
   <div class="dcp-row">${p.archivo_path?`<button class="dcp-btn sec sm" onclick="DOCP.bajar('${p.id}')">Descargar</button>`:''}
   <label class="dcp-btn sec sm" style="margin:0">Cambiar archivo<input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx" style="display:none" onchange="DOCP.cambiar('${p.id}',this)"></label>
   <button class="dcp-btn sm" onclick="DOCP.vistaPlan('${p.id}')">👁 Vista previa</button>
+  <button class="dcp-btn sm" onclick="DOCP.analizar('${p.id}')">✨ Extraer temas y DBA</button>
   <button class="dcp-btn sm" onclick="DOCP.mAbrir('${p.id}')">${S.mopen[p.id]?'Ocultar malla':'Malla de periodos'}</button>
   <button class="dcp-btn red sm" onclick="DOCP.borrar('${p.id}')">Eliminar</button></div></div>
   ${S.mopen[p.id]?vMalla(p):''}</div>`;
@@ -636,7 +717,7 @@ window.DOCP={
     try{return t==='diario'?vDiario():vPlan()}
     catch(e){console.error(e);return'<div class="dcp"><div class="dcp-aviso">Algo salió mal al mostrar esta pantalla. Recarga la página e inténtalo de nuevo.</div></div>'}
   },
-  subir,cambiar,bajar,borrar,mAbrir,mPer,mCampo,mAdd,mDel,mGuardar,rAbrir,rArea,rBuscar,rTodos,rUsar,
+  subir,cambiar,bajar,borrar,analizar,aplicarExtract,mAbrir,mPer,mCampo,mAdd,mDel,mGuardar,rAbrir,rArea,rBuscar,rTodos,rUsar,
   fd:irFecha,mover,hoy,generar,manualToggle,addManual,tg,sv,auto,quitar,copiar,imprimir,vistaPlan,vistaSemana
 };
 })();
