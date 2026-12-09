@@ -70,6 +70,7 @@ function css(){
 .dcp-tab.on{background:#2864e8;color:#fff;border-color:#2864e8}
 .dcp-fila{display:grid;grid-template-columns:1.2fr 1.4fr 1.4fr 1.2fr .5fr;gap:8px;padding:10px;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:8px;background:#fcfdff}
 .dcp-fila textarea{min-height:56px}
+.dcp-kpi{background:#f3f7f4;border:1px solid #dce9df;border-radius:11px;padding:10px 12px}.dcp-kpi b{display:block;color:#123c35;font-size:21px;font-weight:900}.dcp-kpi span{display:block;color:#647b70;font-size:11px;font-weight:700;margin-top:2px}
 .dcp-fila-b{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}
 .dcp-ref{border:1px dashed #2864e8;background:#f3f7ff;border-radius:12px;padding:10px;margin:8px 0}
 .dcp-ref-i{display:flex;gap:8px;justify-content:space-between;align-items:flex-start;padding:7px 0;border-top:1px solid #dbe5f8;font-size:13px}
@@ -452,10 +453,28 @@ function vRef(id){
   <label class="dcp-help" style="display:block;margin:6px 0"><input type="checkbox" ${r.todos?'checked':''} onchange="DOCP.rTodos(this)"> Mostrar de todos los grados</label>
   <div class="dcp-ref-l">${l.length?l.map((x,k)=>`<div class="dcp-ref-i"><div><span class="dcp-chip">${x.tipo==='dba'?'DBA':'Estándar'}</span> ${x.grado_min!=null?`<span class="dcp-help">grados ${x.grado_min}–${x.grado_max??x.grado_min}</span>`:''}<div>${x.codigo?`<b>${esc(x.codigo)}</b> `:''}${esc(x.titulo)}</div></div><button class="dcp-btn sm" onclick="DOCP.rUsar(${k})">Usar</button></div>`).join(''):`<div class="dcp-help">${r.area?'No hay referentes para ese grado con esa búsqueda.':'Elige un área para ver los referentes.'}</div>`}</div></div>`;
 }
+function estadoMalla(per){
+  const filas=(per.filas||[]).filter(f=>String(f.tema||'').trim());
+  const campos=['tema','estandar','indicador','evaluacion','semanas'];
+  const completos=filas.filter(f=>campos.every(k=>String(f[k]||'').trim())).length;
+  const pendientes=filas.length-completos;
+  const pct=filas.length?Math.round(completos/filas.length*100):0;
+  return {filas:filas.length,completos,pendientes,pct};
+}
 function vMalla(p){
-  const id=p.id,m=draftOf(id),pi=S.mp[id]||0,per=m.periodos[pi];
-  return `<div class="dcp-malla"><p class="dcp-help" style="margin:0 0 10px">Llena, por periodo, lo que vas a enseñar. Esto después te ayuda a llenar tu planeación diaria con un clic.</p>
-  <div class="dcp-tabs">${m.periodos.map((x,k)=>`<button class="dcp-tab${k===pi?' on':''}" onclick="DOCP.mPer('${id}',${k})">Periodo ${x.n}${x.filas.length?' ('+x.filas.length+')':''}</button>`).join('')}</div>
+  const id=p.id,m=draftOf(id),pi=S.mp[id]||0,per=m.periodos[pi],st=estadoMalla(per);
+  const resumen=m.periodos.map(x=>({n:x.n,...estadoMalla(x)}));
+  const total=resumen.reduce((a,x)=>a+x.filas,0),ok=resumen.reduce((a,x)=>a+x.completos,0);
+  return `<div class="dcp-malla"><p class="dcp-help" style="margin:0 0 10px">Organiza los temas por periodo. Completa estándares/DBA, indicadores, evaluación y semanas para que el planeador diario pueda reutilizar la información.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:10px 0">
+   <div class="dcp-kpi"><b>${total}</b><span>Temas registrados</span></div>
+   <div class="dcp-kpi"><b>${ok}</b><span>Filas completas</span></div>
+   <div class="dcp-kpi"><b>${total-ok}</b><span>Por completar</span></div>
+   <div class="dcp-kpi"><b>${total?Math.round(ok/total*100):0}%</b><span>Completitud</span></div>
+  </div>
+  <div class="dcp-tabs">${m.periodos.map((x,k)=>{const q=resumen[k];return `<button class="dcp-tab${k===pi?' on':''}" onclick="DOCP.mPer('${id}',${k})">Periodo ${x.n}<small style="display:block;font-size:10px">${q.completos}/${q.filas} completas</small></button>`}).join('')}</div>
+  <div style="background:#e8eee9;height:7px;border-radius:99px;overflow:hidden;margin:8px 0 12px"><i style="display:block;height:100%;width:${st.pct}%;background:#168675;border-radius:99px"></i></div>
+  <p class="dcp-help" style="margin:0 0 8px">${st.filas?st.completos+' de '+st.filas+' temas tienen los cinco campos completos en este periodo. '+(st.pendientes?st.pendientes+' requieren revisión.':'Periodo completo.'):'Aún no hay temas registrados en este periodo.'}</p>
   ${per.filas.length?per.filas.map((f,i)=>vMallaFila(id,pi,i,f)).join(''):`<div class="dcp-vacio" style="margin:0 0 8px;padding:14px">Este periodo aún no tiene temas. Pulsa «Agregar fila».</div>`}
   ${vRef(id)}
   <div class="dcp-sticky"><button class="dcp-btn sec" onclick="DOCP.mAdd('${id}',${pi})">+ Agregar fila</button><button class="dcp-btn" onclick="DOCP.mGuardar('${id}')">Guardar malla</button><span class="dcp-dirty" id="dcp-dirty-${id}" style="${S.dirty[id]?'':'display:none'}">Hay cambios sin guardar</span></div></div>`;
