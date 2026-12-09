@@ -94,3 +94,13 @@ No se generaron datos nuevos de diagnóstico durante la implementación. No se m
 - Los informes individual y grupal incorporan tablas de desempeño por competencia.
 - La función fue aplicada a la misma Supabase y se verificó que anon no tiene EXECUTE y authenticated sí.
 - No se crearon resultados de prueba ni se modificaron calificaciones existentes.
+
+## Cobertura de clasificación pedagógica del banco
+
+Consulta de solo lectura al banco activo y publicado:
+- 10.178 preguntas activas y publicadas.
+- 8.698 tienen competencia registrada (aprox. 85,5 %).
+- 7.061 tienen componente registrado (aprox. 69,4 %).
+- 1.480 no tienen competencia clasificada.
+
+Los informes muestran únicamente la clasificación disponible. Los registros sin clasificación no se inventan ni se asignan automáticamente; aparecen como “Sin clasificar” en el agregado.
