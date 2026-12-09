@@ -52,3 +52,6 @@ La RPC V2 ya está aplicada a la misma Supabase. Falta prueba funcional autentic
 - [x] Tablas de desempeño por competencia en informes individuales y grupales.
 - [ ] Prueba visual con un diagnóstico ya calificado y datos reales autorizados.
 - [ ] Verificar calidad de clasificación: preguntas sin competencia aparecen como “Sin clasificar”.
+
+- [x] Reportar competencias y componentes ya clasificados en el banco.
+- [x] Mantener transparentes las preguntas sin competencia o componente.
