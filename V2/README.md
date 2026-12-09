@@ -1,31 +1,30 @@
-# AULA ICFES PROFESIONAL V2
+# KAIRUNA EDUCACIÓN
 
-Esta rama desarrolla una evolución gradual de la aplicación existente sobre **la misma Supabase de AULA ICFES**: `pmigzkhhqxzhspqmkbvf`.
+**Gestión educativa inteligente.**
+
+Esta rama desarrolla Kairuna Educación como marca nueva e independiente. La plataforma reutiliza gradualmente el sistema existente y **la misma instancia Supabase**: `pmigzkhhqxzhspqmkbvf`.
 
 ## Protección de producción
 - No borrar, renombrar ni reemplazar tablas existentes.
 - No modificar datos, funciones, políticas o cálculos del Informe ICFES.
-- Reutilizar las tablas y RPC existentes cuando ya resuelvan la necesidad.
-- Cualquier cambio de base debe ser estrictamente aditivo, revisado, probado y documentado.
+- Reutilizar tablas y RPC existentes cuando ya resuelvan la necesidad.
+- Cualquier cambio de base debe ser aditivo, revisado, probado y documentado.
 - Nunca almacenar claves secretas en el frontend.
 
-## Inventario confirmado en Supabase
-La base actual ya contiene:
-- Banco: `questions` (10.342 registros al momento de la revisión) y `question_keys`.
-- Simulacros virtuales: `simulacros`, `simulacro_targets`, `attempts`.
-- Saber 11 virtual: `saber_sims`, `saber_sim_items`, `saber_sim_targets`, `saber_attempts`.
-- Pruebas de periodo/clase/recuperación: `periodo_pruebas`, `periodo_items`, `periodo_targets`, `periodo_intentos`.
-- Pruebas impresas: `saber_imp`, `saber_imp_items`, `saber_imp_courses`, `saber_imp_results`.
-- Impresión y resultados: `print_jobs`, `print_exams`, `print_results`.
-- Perfiles y colegios: `profiles`, `colegios`, `courses`, `roster`.
+## Identidad
+- Marca: **Kairuna Educación**
+- Descriptor: **Gestión educativa inteligente**
+- Logo vectorial: `V2/brand/kairuna-logo.svg`
+- Manual de identidad: `V2/brand/IDENTIDAD.md`
 
-## Centro de Evaluaciones
-El nuevo panel `V2/centro-evaluaciones.js` unifica el acceso a los módulos que ya existen. No duplica datos ni requiere una nueva base.
+## Inventario confirmado en Supabase
+La base actual contiene banco de preguntas, simulacros, evaluaciones, hojas impresas, perfiles, colegios, cursos y estudiantes. Se prioriza reutilizar lo existente y evitar duplicación.
+
+## Módulos y continuidad
+La evolución incluye gestión académica, Plan de Área, currículo, evaluaciones, asistencia, recursos pedagógicos, informes, IA educativa y trabajo offline.
 
 ## Informe ICFES
-El módulo y sus cálculos quedan fuera del alcance de esta entrega. Toda integración futura debe pasar pruebas de regresión antes de tocar sus archivos o funciones.
+El módulo y sus cálculos quedan fuera del alcance de cambios de marca y de las entregas funcionales. Toda integración futura debe pasar pruebas de regresión.
 
-## Importante
-Las migraciones V2 de identidad multiinstitución y currículo que se habían bosquejado para una base independiente fueron retiradas de esta rama porque la decisión actual es trabajar con la base existente. No ejecutar esquemas duplicados.
-
-La RPC aditiva `create_diag_v2` ya está aplicada a la misma base. Mantiene intacta la función `create_diag` original y divide las hojas diagnósticas en bloques de máximo 134 preguntas.
+## Regla fundamental
+La marca visible cambia a Kairuna Educación; los nombres técnicos heredados permanecen intactos mientras sean necesarios para garantizar compatibilidad.
