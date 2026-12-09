@@ -1,0 +1,30 @@
+# Matriz de pruebas de seguridad y aceptación V2
+
+Estas pruebas son criterios de aceptación. Deben ejecutarse en un proyecto Supabase V2 aislado, nunca en el proyecto legado.
+
+| Caso | Actor | Acción | Resultado esperado |
+|---|---|---|---|
+| TEN-001 | Docente institución A | Leer institución B | Denegado / cero filas |
+| TEN-002 | Coordinador A | Actualizar asignatura B | Denegado |
+| ROLE-001 | Secretaría | Crear asignación docente | Denegado |
+| ROLE-002 | Secretaría | Aprobar Plan de Área | Denegado |
+| PLAN-001 | Docente asignado | Crear documento de su asignación | Permitido |
+| PLAN-002 | Docente no asignado | Crear documento | Denegado |
+| PLAN-003 | Docente asignado | Proponer DBA/tema | Permitido, estado no aprobado |
+| PLAN-004 | Estudiante | Insertar elemento curricular | Denegado |
+| PLAN-005 | Docente | Enviar ruta de documento de otra institución | Denegado por RLS/Storage |
+| DATA-001 | Cualquier usuario | Asociar asignatura de A con grado de B | Rechazo por FK compuesta |
+| DATA-002 | Usuario anónimo | Consultar tablas V2 | Denegado |
+| REG-001 | Usuario | Consultar Informe ICFES legado | Resultado idéntico a línea base |
+
+## Regresión Informe ICFES
+Antes de cada integración, guardar un conjunto de entradas de prueba y salidas esperadas del motor de análisis actual. Comparar:
+- indicadores y porcentajes;
+- agrupaciones por área, competencia y componente;
+- redondeos;
+- filtros por año/grado/grupo;
+- orden de resultados y exportaciones.
+No se acepta una variación no explicada y aprobada.
+
+## Estado
+Documentación preparada. Las pruebas no se han ejecutado porque la base V2 todavía no existe y no se autorizó incurrir en costos.
