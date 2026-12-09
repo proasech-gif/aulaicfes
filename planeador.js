@@ -144,7 +144,21 @@ function cfgPanel(){
   ${c.modo==='propio'?`<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="pl_fmt" type="file" accept=".pdf,.doc,.docx" style="border:1px solid #cbd5e1;border-radius:8px;padding:8px"><button onclick="PLN.subirFmt()" style="background:#246be0;color:#fff;padding:10px 14px;border-radius:10px;font-weight:700">⬆ Subir formato</button>${c.archivo_nombre?`<span style="font-size:13px">Actual: <b>${e(c.archivo_nombre)}</b></span>`:'<span style="font-size:13px;color:#b45309">Aún no has subido el formato.</span>'}</div>`:''}</div>`;
 }
 function recibidos(){
-  return`<div class="aic-card" style="padding:16px"><h3 style="font-weight:800;margin-bottom:8px">📥 Planeadores recibidos</h3><div class="aic-table-wrap"><table style="min-width:640px"><thead><tr><th>ENVIADO</th><th>DOCENTE</th><th>FECHA CLASE</th><th>ASIGNATURA</th><th>GRADO</th><th>ESTADO</th><th></th></tr></thead><tbody>${Z.rec.map(x=>`<tr><td>${fF(x.enviado_at)}</td><td>${e(x.docente)}</td><td>${fF(x.fecha)}</td><td>${e(x.asignatura||'')}</td><td>${e(x.grado||'')} ${e(x.grupo||'')}</td><td>${x.estado==='revisado'?'✅ Revisado':'🟡 Por revisar'}</td><td><button class="aic-link" onclick="PLN.verRec('${x.id}')">Ver</button> <button class="aic-link" onclick="PLN.imprimirRec('${x.id}')">Imprimir</button>${x.estado!=='revisado'?` <button class="aic-link" onclick="PLN.revisado('${x.id}')">Marcar revisado</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7">Aún no has recibido planeadores.</td></tr>'}</tbody></table></div>
+  const total=Z.rec.length;
+  const pendientes=Z.rec.filter(x=>x.estado!=='revisado').length;
+  const revisados=total-pendientes;
+  const docentes=new Set(Z.rec.map(x=>x.docente).filter(Boolean)).size;
+  const recientes=[...Z.rec].sort((a,b)=>String(b.enviado_at||'').localeCompare(String(a.enviado_at||'')));
+  const k=(v,l)=>`<div class="dcp-kpi"><b>${v}</b><span>${l}</span></div>`;
+  return`<div class="aic-card" style="padding:16px;margin-bottom:14px">
+    <h3 style="font-weight:800;margin-bottom:4px">📊 Seguimiento de planeadores recibidos</h3>
+    <p style="font-size:13px;color:#64748b;margin:4px 0 10px">Indicadores de los registros que esta bandeja tiene autorizados para mostrar; no representan el total histórico de clases ni de toda la institución.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px">
+      ${k(total,'Planeadores recibidos')}${k(pendientes,'Pendientes de revisión')}${k(revisados,'Revisados')}${k(docentes,'Docentes que han enviado')}
+    </div>
+    ${total?`<p style="font-size:12px;color:#64748b;margin:10px 0 0">Último envío recibido: <b>${fF(recientes[0].enviado_at)}</b>.</p>`:'<p style="font-size:13px;color:#64748b;margin:10px 0 0">Cuando los docentes envíen sus planeadores, aparecerán aquí.</p>'}
+  </div>
+  <div class="aic-card" style="padding:16px"><h3 style="font-weight:800;margin-bottom:8px">📥 Planeadores recibidos</h3><div class="aic-table-wrap"><table style="min-width:640px"><thead><tr><th>ENVIADO</th><th>DOCENTE</th><th>FECHA CLASE</th><th>ASIGNATURA</th><th>GRADO</th><th>ESTADO</th><th></th></tr></thead><tbody>${recientes.map(x=>`<tr><td>${fF(x.enviado_at)}</td><td>${e(x.docente)}</td><td>${fF(x.fecha)}</td><td>${e(x.asignatura||'')}</td><td>${e(x.grado||'')} ${e(x.grupo||'')}</td><td>${x.estado==='revisado'?'✅ Revisado':'🟡 Por revisar'}</td><td><button class="aic-link" onclick="PLN.verRec('${x.id}')">Ver</button> <button class="aic-link" onclick="PLN.imprimirRec('${x.id}')">Imprimir</button>${x.estado!=='revisado'?` <button class="aic-link" onclick="PLN.revisado('${x.id}')">Marcar revisado</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7">Aún no has recibido planeadores.</td></tr>'}</tbody></table></div>
   ${Z.ver?`<div style="margin-top:14px;border-top:1px solid #e2e8f0;padding-top:10px"><button class="aic-link" onclick="PLN.cerrarVer()" style="font-size:14px">✖ Cerrar vista</button>${Z.ver.datos&&Z.ver.datos.archivo?`<p style="margin-top:8px"><button onclick="PLN.bajar('${e(Z.ver.datos.archivo.path)}')" style="background:#246be0;color:#fff;padding:10px 14px;border-radius:10px;font-weight:700">⬇ Descargar ${e(Z.ver.datos.archivo.nombre)}</button></p>`:`<div style="margin-top:8px;max-height:70vh;overflow:auto;border:1px solid #e2e8f0;padding:10px;background:#fff">${printHtml(Z.ver)}</div>`}</div>`:''}</div>`;
 }
 function lista(){
