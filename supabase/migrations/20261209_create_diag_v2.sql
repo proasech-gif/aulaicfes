@@ -33,6 +33,7 @@ declare
   lo integer;
   hi integer;
   available integer;
+  total_questions integer;
 begin
   if auth.uid() is null then
     raise exception 'Debes iniciar sesión.';
@@ -56,6 +57,10 @@ begin
   ]);
   if cardinality(areas)<1 or cardinality(areas)>15 then
     raise exception 'Selecciona entre 1 y 15 áreas o asignaturas.';
+  end if;
+  total_questions := p_per_area * cardinality(areas);
+  if total_questions > 402 then
+    raise exception 'El diagnóstico supera 402 preguntas. Divide las áreas en dos diagnósticos para imprimir y calificar en hojas de máximo 134 preguntas.';
   end if;
   if (select count(distinct x) from unnest(areas) as u(x)) <> cardinality(areas) then
     raise exception 'No repitas áreas o asignaturas.';
@@ -145,21 +150,21 @@ begin
     insert into public.saber_imp_courses(imp_id,course_id)
     values(sid,cid);
 
-    pos:=0;
-    foreach a in array areas loop
-      select array_agg(x::uuid) into got
-      from jsonb_array_elements_text(picked_by_area->a) as e(x);
-
-      insert into public.saber_imp_items(
-        imp_id,cuad,pos,area,grado_ref,question_id
-      )
-      select
-        sid,1,pos+row_number() over(order by q.grade,q.ext_id),a,q.grade,q.id
-      from public.questions q
-      where q.id=any(got);
-
-      pos:=pos+cardinality(got);
-    end loop;
+    -- Split automatically into up to three printable answer sheets (134 items each).
+    -- This matches HOJA.layout's current hard limit and saber_imp_items.cuad constraint.
+    insert into public.saber_imp_items(
+      imp_id,cuad,pos,area,grado_ref,question_id
+    )
+    with picked as (
+      select a.area, a.ord, q.id as question_id, q.grade,
+        row_number() over(order by a.ord, q.ext_id, q.id) as rn
+      from unnest(areas) with ordinality as a(area,ord)
+      cross join lateral jsonb_array_elements_text(picked_by_area->a.area) as j(question_id)
+      join public.questions q on q.id=j.question_id::uuid
+    )
+    select sid, ((rn-1)/134)+1, ((rn-1)%134)+1, area, grade, question_id
+    from picked
+    order by rn;
 
     update public.saber_imp
     set resumen=res, completo=true
