@@ -28,3 +28,8 @@ No se acepta una variación no explicada y aprobada.
 
 ## Estado
 Documentación preparada. Las pruebas no se han ejecutado porque la base V2 todavía no existe y no se autorizó incurrir en costos.
+
+
+## Actualización — Diagnósticos ampliados
+
+La nueva función `create_diag_v2` ya está aplicada a Supabase. La prueba de permisos confirmó que `anon` no puede ejecutarla y `authenticated` sí. La prueba de creación con un curso real está pendiente para no generar diagnósticos de prueba dentro de cursos activos.
