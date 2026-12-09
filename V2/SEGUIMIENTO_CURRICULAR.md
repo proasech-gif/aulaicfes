@@ -26,6 +26,13 @@ Las cinco tablas principales (`planes_area`, `planeador_diario`, `courses`, `pla
 
 No se deben duplicar ni sustituir estas reglas en el navegador. Los filtros de institución/docente son de presentación; RLS sigue siendo la autoridad.
 
+## RPC directiva existente
+La función `planeador_recibidos()` devuelve `id`, nombre del docente, fecha, asignatura, grado, grupo, estado, destinatarios, fecha de envío, datos JSON y fecha de revisión. Filtra por `mi_colegio()`, el rol autenticado (rector/coordinador) y destinatario correspondiente. Está declarada `SECURITY DEFINER` y tiene un límite fijo de 500 filas ordenadas por fecha de envío. Por tanto:
+- Es adecuada para la bandeja de planeadores enviados que ya consume el módulo actual.
+- No es una fuente completa para calcular el total histórico de clases dictadas/no dictadas ni la cobertura curricular.
+- No se debe ampliar ni reemplazar sin auditoría de seguridad y aprobación explícita.
+- Antes de un tablero directivo nuevo, probar el resultado con sesiones reales de rector y coordinador y validar los permisos efectivos.
+
 ## Indicadores propuestos (solo con datos existentes)
 1. **Temas planeados:** filas con tema en la malla del periodo.
 2. **Clases registradas:** registros de `planeador_diario` dentro del periodo.
@@ -47,8 +54,6 @@ No se deben duplicar ni sustituir estas reglas en el navegador. Los filtros de i
 - Rector: consulta planeadores enviados a rectoría y docentes bajo su alcance institucional, conforme a RLS/RPC.
 - Secretaría: solo datos administrativos autorizados; no obtiene acceso a notas o planeación pedagógica por defecto.
 
-La RPC existente `planeador_recibidos` es el camino directivo usado por el módulo actual. Antes de construir un tablero directivo nuevo, hay que inspeccionar su definición y probar qué columnas devuelve con sesión real de rector y coordinador. No se debe reemplazar por una consulta directa más amplia.
-
 ## Reglas de cálculo
 - Denominador de ejecución = registros con fecha dentro del periodo y estado válido.
 - Mostrar conteos por estado y tamaño de muestra. No presentar una tasa única hasta confirmar el significado operativo de cada estado y validar los registros reales.
@@ -59,7 +64,7 @@ La RPC existente `planeador_recibidos` es el camino directivo usado por el módu
 
 ## Etapas de implementación segura
 1. Esquema y RLS verificados en el proyecto Supabase existente.
-2. Inspeccionar la definición de `planeador_recibidos` y probarla con roles reales.
+2. Probar `planeador_recibidos` con roles reales; la definición se inspeccionó, pero aún no se ha probado con sesiones de rector y coordinador.
 3. Construir consultas de solo lectura usando columnas confirmadas y permisos actuales.
 4. Validar los conteos contra muestras anonimizadas con cada rol.
 5. Implementar tarjetas y tablas sin alterar formularios actuales.
