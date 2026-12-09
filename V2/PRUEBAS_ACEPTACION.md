@@ -39,3 +39,5 @@ La nueva función `create_diag_v2` ya está aplicada a Supabase. La prueba de pe
 La RPC `saber_imp_resultados_v2` se aplicó a Supabase y se comprobó su permiso de ejecución. Los módulos de la rama V2 ahora la utilizan para calcular los informes por competencia y componente a partir de respuestas y preguntas reales. La prueba visual con una cuenta docente/directiva autenticada sigue pendiente.
 
 La auditoría del banco activo y publicado encontró 8.698 preguntas con competencia y 7.061 con componente; 1.480 no tienen competencia registrada. El informe no inventa clasificación para esas preguntas.
+
+El módulo Plan de Área ya incluye una importación asistida con revisión humana. No se aplicaron cambios de esquema ni se crearon tablas: usa `planes_area`, `malla` y el bucket privado existente. La extracción requiere conexión y un PDF con texto seleccionable, DOCX o Excel. La validación final de usuario real y aislamiento entre docentes sigue pendiente.
