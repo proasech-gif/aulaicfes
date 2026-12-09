@@ -22,7 +22,7 @@ const OTRAS=['Biología','Química','Física','Lenguaje','Ciencias Sociales','Fi
 const ICM={'Lectura Crítica':['Lectura Crítica','Lengua Castellana','Lenguaje'],'Matemáticas':['Matemáticas'],'Sociales y Ciudadanas':['Ciencias Sociales','Competencias Ciudadanas','Economía','Ciencias Políticas','Democracia','Filosofía'],'Ciencias Naturales':['Ciencias Naturales','Biología','Química','Física','Agroambiental'],'Inglés':['Inglés']};
 const soloMio=()=>M&&M.role==='prof'&&!M.is_admin;
 const permitido=a=>{if(!soloMio())return true;const m=M.asignaturas||[];return m.includes(a)||(ICM[a]||[]).some(x=>m.includes(x))};
-const nuevoD=()=>({t:'Diagnóstico',d:'',c:[],n:10,a:AREAS.filter(permitido)});
+const nuevoD=()=>({t:'Diagnóstico',d:'',c:[],n:30,a:AREAS.filter(permitido)});
 const colsDe=f=>{const k=[...AREAS];f.forEach(x=>Object.keys(x.areas).forEach(a=>{if(!k.includes(a))k.push(a)}));return k.filter(a=>AREAS.includes(a)?f.some(x=>x.areas[a]):true)};
 async function load(t){
   Z.mode=t==='diag'?'diag':t==='semanal'?'semanal':'saberimp';
@@ -89,15 +89,16 @@ async function crearSaber(){
   if(r.error)return err(r.error);
   Z.f=nuevoF();await load('saberimp');R();await abrir(r.data);
 }
-function totHtml(){const f=Z.fd,t=(+f.n||0)*(f.a||[]).length,bien=t>=20&&t<=120;
-  return`<b>Total del diagnóstico: ${t} preguntas</b> <span style="color:${bien?'#15803d':'#b91c1c'}">${bien?'✔ válido':'✖ debe estar entre 20 y 120'}</span>`}
+function totHtml(){const f=Z.fd,t=(+f.n||0)*(f.a||[]).length,bien=(+f.n||0)>=30&&(+f.n||0)<=60&&t<=402;
+  const hojas=Math.ceil(t/134);
+  return`<b>Total del diagnóstico: ${t} preguntas · ${hojas} hoja(s) de respuestas</b> <span style="color:${bien?'#15803d':'#b91c1c'}">${bien?'✔ válido':'✖ mínimo 30 por área, máximo 60 por área y 402 preguntas en total'}</span><div style="font-size:11px;color:#64748b;margin-top:3px">Se generan cuadernillos de máximo 134 preguntas para que coincidan con las hojas de respuestas existentes. La plataforma verifica la cobertura antes de guardar.</div>`}
 function totDiag(){const el=document.getElementById('dg-tot');if(el)el.innerHTML=totHtml()}
 async function crearDiag(){
   const f=Z.fd;if(!f.c.length)return toast('⚠️','Elige los grupos','Marca uno o más grupos.');
-  const tt=(+f.n||0)*(f.a||[]).length;if(f.a.length&&(tt<20||tt>120))return toast('⚠️','Cantidad no válida','El diagnóstico debe tener entre 20 y 120 preguntas en total. Ahora tiene '+tt+'. Cambia las preguntas por área o las áreas marcadas.');
+  const tt=(+f.n||0)*(f.a||[]).length;if((+f.n||0)<30||(+f.n||0)>60||tt>402)return toast('⚠️','Cantidad no válida','El diagnóstico requiere mínimo 30 y máximo 60 preguntas por área, con un máximo total de 402.');
   toast('⏳','Armando diagnósticos…','Uno por cada grupo.');
   if(!f.a.length)return toast('⚠️','Elige qué evaluar','Marca al menos un área o asignatura.');
-  const r=await sb.rpc('create_diag',{p_courses:f.c,p_title:f.t||'Diagnóstico',p_date:f.d||null,p_per_area:+f.n||10,p_areas:f.a});
+  const r=await sb.rpc('create_diag_v2',{p_courses:f.c,p_title:f.t||'Diagnóstico',p_date:f.d||null,p_per_area:+f.n||30,p_areas:f.a});
   if(r.error)return err(r.error);
   toast('✅','Diagnósticos creados',r.data.length+' grupo(s).');
   Z.fd=nuevoD();await load('diag');R();if(r.data.length===1)await abrir(r.data[0]);
@@ -227,7 +228,7 @@ function formCrear(){
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px"><label style="font-size:13px">Nombre<input ${inp} value="${e(f.t)}" oninput="SIMP.set('t',this.value)" placeholder="${dg?'Diagnóstico 2027':'Simulacro 1 · 2026'}"></label>
    ${dg?'':`<label style="font-size:13px">Grado del simulacro<select ${inp} onchange="SIMP.set('g',+this.value)">${[...Array(11).keys()].map(i=>i+1).map(g=>`<option value="${g}" ${f.g===g?'selected':''}>${g}°</option>`).join('')}</select></label>`}
    <label style="font-size:13px">Fecha de aplicación<input type="date" ${inp} value="${f.d}" onchange="SIMP.set('d',this.value)"></label>
-   ${dg?`<label style="font-size:13px">Preguntas por área<input type="number" min="1" max="120" ${inp} value="${f.n}" oninput="SIMP.set('n',this.value);SIMP.tot()"></label>`:''}</div>
+   ${dg?`<label style="font-size:13px">Preguntas por área<input type="number" min="30" max="60" ${inp} value="${f.n}" oninput="SIMP.set('n',this.value);SIMP.tot()"></label>`:''}</div>
   ${dg?`<div id="dg-tot" style="margin-top:8px;font-size:13px">${totHtml()}</div>`:''}
   ${dg?`<div style="margin-top:10px;font-size:13px"><b>¿Qué evaluar?</b> <button class="aic-link" onclick="SIMP.areas('icfes')">☑ Las 5 áreas del ICFES</button> <button class="aic-link" onclick="SIMP.areas('ninguna')">Quitar todo</button><div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px">${[...AREAS,...OTRAS].filter(permitido).map(a=>`<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" ${f.a.includes(a)?'checked':''} onchange="SIMP.area('${a}',this.checked)">${a}</label>`).join('')}</div><p style="font-size:12px;color:#64748b;margin-top:4px">Solo aparecen las áreas y asignaturas que dictas. Puedes marcar una sola o varias.</p></div>`:''}
   <div style="margin-top:10px;font-size:13px"><b>${dg?'Grupos':'Cursos que lo presentan'}:</b> ${dg?`<button class="aic-link" onclick="SIMP.todos()">☑ Todos los grupos</button>`:''}<br>${cursosBox(f.c,fn)}</div>
