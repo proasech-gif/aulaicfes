@@ -33,3 +33,7 @@ Documentación preparada. Las pruebas no se han ejecutado porque la base V2 toda
 ## Actualización — Diagnósticos ampliados
 
 La nueva función `create_diag_v2` ya está aplicada a Supabase. La prueba de permisos confirmó que `anon` no puede ejecutarla y `authenticated` sí. La prueba de creación con un curso real está pendiente para no generar diagnósticos de prueba dentro de cursos activos.
+
+## Actualización — informes por competencia
+
+La RPC `saber_imp_resultados_v2` se aplicó a Supabase y se comprobó su permiso de ejecución. Los módulos de la rama V2 ahora la utilizan para calcular los informes por competencia y componente a partir de respuestas y preguntas reales. La prueba visual con una cuenta docente/directiva autenticada sigue pendiente.
