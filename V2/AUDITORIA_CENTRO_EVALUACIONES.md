@@ -68,3 +68,19 @@ Crear una nueva RPC aditiva, por ejemplo `create_diag_v2`, que:
 - Se retiraron los borradores de esquema paralelo `v2_*` de esta rama.
 - No se cambió ninguna tabla, registro, función, política, bucket ni cálculo en Supabase.
 - No se modificó el módulo Informe ICFES.
+
+## Implementación del diagnóstico ampliado (9 de diciembre de 2026)
+
+- Se creó la RPC aditiva `public.create_diag_v2(uuid[],text,date,integer,text[])` en la misma Supabase.
+- La RPC original `create_diag` permanece sin reemplazar y conserva sus límites y contrato para los módulos anteriores.
+- La nueva RPC exige entre 30 y 60 preguntas por área, máximo 402 preguntas totales y máximo 30 cursos por operación.
+- Agrupa subasignaturas: Lectura Crítica/Lenguaje; Sociales y Ciudadanas con Sociales, Competencias Ciudadanas, Democracia, Economía, Ciencias Políticas y Filosofía; Ciencias Naturales con Ciencias Naturales, Biología, Química, Física y Agroambiental.
+- Exige preguntas activas, publicadas, con clave, y excluye origen diagnóstico/docente.
+- Comprueba cobertura y selecciona todas las áreas antes de insertar. Si falta cobertura, lanza excepción y no deja diagnósticos parciales.
+- Divide automáticamente las preguntas en cuadernillos de máximo 134 preguntas para ajustarse al generador de hojas actual.
+- La ejecución requiere usuario autenticado; EXECUTE está concedido a authenticated y revocado a anon/PUBLIC.
+- La interfaz de diagnósticos del módulo Saber impreso ahora llama a `create_diag_v2` y su valor inicial es 30 preguntas por área.
+
+La migración se aplicó correctamente a `aulaicfes`. La verificación posterior confirmó la firma, `SECURITY DEFINER`, `search_path=pg_catalog, public`, acceso denegado a `anon` y acceso concedido a `authenticated`.
+
+No se generaron datos nuevos de diagnóstico durante la implementación. No se modificaron los diagnósticos ya existentes, ni las preguntas, ni las claves, ni las funciones originales del Informe ICFES.
