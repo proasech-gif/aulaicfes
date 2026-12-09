@@ -170,9 +170,11 @@ async function resultados(forzar){
 }
 function agrupar(){
   const por={};
-  (Z.res||[]).forEach(r=>{const o=por[r.roster_id]=por[r.roster_id]||{name:r.name,doc:r.document,course:r.course,areas:{},grados:{},k:0};o.k++;
+  (Z.res||[]).forEach(r=>{const o=por[r.roster_id]=por[r.roster_id]||{name:r.name,doc:r.document,course:r.course,areas:{},grados:{},competencias:{},componentes:{},k:0};o.k++;
     Object.entries(r.por_area||{}).forEach(([a,v])=>{const x=o.areas[a]=o.areas[a]||{c:0,t:0};x.c+=v.c;x.t+=v.t});
-    Object.entries(r.por_grado||{}).forEach(([g,v])=>{const x=o.grados[g]=o.grados[g]||{c:0,t:0};x.c+=v.c;x.t+=v.t})});
+    Object.entries(r.por_grado||{}).forEach(([g,v])=>{const x=o.grados[g]=o.grados[g]||{c:0,t:0};x.c+=v.c;x.t+=v.t});
+    Object.entries(r.por_competencia||{}).forEach(([g,v])=>{const x=o.competencias[g]=o.competencias[g]||{c:0,t:0};x.c+=v.c;x.t+=v.t});
+    Object.entries(r.por_componente||{}).forEach(([g,v])=>{const x=o.componentes[g]=o.componentes[g]||{c:0,t:0};x.c+=v.c;x.t+=v.t})});
   return Object.values(por).sort((a,b)=>String(a.course).localeCompare(b.course)||String(a.name).localeCompare(b.name,'es'));
 }
 function csv(){
