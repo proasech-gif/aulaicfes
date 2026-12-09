@@ -84,3 +84,13 @@ Crear una nueva RPC aditiva, por ejemplo `create_diag_v2`, que:
 La migración se aplicó correctamente a `aulaicfes`. La verificación posterior confirmó la firma, `SECURITY DEFINER`, `search_path=pg_catalog, public`, acceso denegado a `anon` y acceso concedido a `authenticated`.
 
 No se generaron datos nuevos de diagnóstico durante la implementación. No se modificaron los diagnósticos ya existentes, ni las preguntas, ni las claves, ni las funciones originales del Informe ICFES.
+
+## Resultados ampliados por competencia y componente
+
+- Se agregó la RPC aditiva `saber_imp_resultados_v2(uuid)`, protegida por `_imp_ve` y con permisos de ejecución solo para usuarios autenticados.
+- Devuelve los resultados ya calificados junto con agregados por competencia y componente, calculados desde las preguntas reales asociadas a cada cuadernillo y las respuestas guardadas.
+- Se conserva sin cambios `saber_imp_resultados(uuid)` para los clientes anteriores.
+- El módulo de simulacros impresos consulta la nueva RPC y agrupa resultados por estudiante, competencia y componente.
+- Los informes individual y grupal incorporan tablas de desempeño por competencia.
+- La función fue aplicada a la misma Supabase y se verificó que anon no tiene EXECUTE y authenticated sí.
+- No se crearon resultados de prueba ni se modificaron calificaciones existentes.
