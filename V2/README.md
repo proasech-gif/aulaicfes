@@ -1,41 +1,29 @@
 # AULA ICFES PROFESIONAL V2
 
-Esta rama contiene la evolución aislada de AULA ICFES. La rama `main` permanece intacta.
+Esta rama desarrolla una evolución gradual de la aplicación existente sobre **la misma Supabase de AULA ICFES**: `pmigzkhhqxzhspqmkbvf`.
 
-## Reglas no negociables
-- No cambiar ni migrar automáticamente el proyecto Supabase legado `pmigzkhhqxzhspqmkbvf`.
-- No reemplazar el módulo Informe ICFES ni sus cálculos, consultas, vistas o formatos.
-- Las nuevas tablas usan prefijo `v2_` para evitar colisiones mientras se desarrolla.
-- No desplegar migraciones hasta disponer de un proyecto Supabase V2 independiente, revisar SQL y ejecutar pruebas RLS.
-- Nunca guardar claves secretas en el frontend.
-- Ningún dato, indicador o resultado de demostración se presenta como dato real.
+## Protección de producción
+- No borrar, renombrar ni reemplazar tablas existentes.
+- No modificar datos, funciones, políticas o cálculos del Informe ICFES.
+- Reutilizar las tablas y RPC existentes cuando ya resuelvan la necesidad.
+- Cualquier cambio de base debe ser estrictamente aditivo, revisado, probado y documentado.
+- Nunca almacenar claves secretas en el frontend.
 
-## Estado inicial del repositorio
-La aplicación heredada es una SPA HTML/JavaScript con Supabase JS UMD. Ya existen módulos para asistencia, simulacros, banco de preguntas, Saber 11, OMR, planeación, laboratorios, biblioteca, Aula Virtual y análisis ICFES. La estrategia es conservarlos y modernizar por etapas, no rehacerlos a ciegas.
+## Inventario confirmado en Supabase
+La base actual ya contiene:
+- Banco: `questions` (10.342 registros al momento de la revisión) y `question_keys`.
+- Simulacros virtuales: `simulacros`, `simulacro_targets`, `attempts`.
+- Saber 11 virtual: `saber_sims`, `saber_sim_items`, `saber_sim_targets`, `saber_attempts`.
+- Pruebas de periodo/clase/recuperación: `periodo_pruebas`, `periodo_items`, `periodo_targets`, `periodo_intentos`.
+- Pruebas impresas: `saber_imp`, `saber_imp_items`, `saber_imp_courses`, `saber_imp_results`.
+- Impresión y resultados: `print_jobs`, `print_exams`, `print_results`.
+- Perfiles y colegios: `profiles`, `colegios`, `courses`, `roster`.
 
-## Primera entrega V2
-La migración `supabase/migrations/0001_v2_identity_and_tenancy.sql` define la base de identidad multiinstitución:
-- Instituciones.
-- Perfiles vinculados a Auth.
-- Membresías con roles rector, coordinador, secretaría, docente y estudiante.
-- Administrador global separado de roles institucionales.
-- Registro de auditoría.
-- RLS activado en todas las tablas.
-- Lista global de administradores gestionada exclusivamente desde servidor.
+## Centro de Evaluaciones
+El nuevo panel `V2/centro-evaluaciones.js` unifica el acceso a los módulos que ya existen. No duplica datos ni requiere una nueva base.
 
-La migración es un artefacto de desarrollo: NO ha sido ejecutada en ningún proyecto.
+## Informe ICFES
+El módulo y sus cálculos quedan fuera del alcance de esta entrega. Toda integración futura debe pasar pruebas de regresión antes de tocar sus archivos o funciones.
 
-## Próximos bloques
-1. RPC seguras para invitación, aprobación y revocación de membresías, con permisos delegados de secretaría.
-2. Plan de Área: documentos originales, versiones, extracción asistida, revisión docente y aprobación.
-3. Evaluaciones y simulacros: blueprint por tipo, áreas, competencias, preguntas, sesiones, respuestas y resultados.
-4. Offline: almacenamiento local limitado, cola idempotente, reintentos y resolución explícita de conflictos.
-5. Integración gradual con módulos existentes y pruebas de regresión del Informe ICFES.
-
-## Validación requerida antes de producción
-- Ejecutar pruebas de políticas con dos instituciones y usuarios de roles distintos.
-- Confirmar aislamiento entre instituciones.
-- Verificar que secretaría no herede permisos de rector/coordinador.
-- Verificar que un usuario no pueda asignarse roles ni crear administradores globales.
-- Probar recuperación, sincronización y conflictos offline.
-- Comparar Informe ICFES con pruebas de regresión congeladas antes y después de cada integración.
+## Importante
+Las migraciones V2 de identidad multiinstitución y currículo que se habían bosquejado para una base independiente fueron retiradas de esta rama porque la decisión actual es trabajar con la base existente. No ejecutar esquemas duplicados.
