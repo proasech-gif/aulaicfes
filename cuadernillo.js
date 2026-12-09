@@ -78,7 +78,7 @@ function prepararPreguntas(items){
   return{bloques:out,total:n};
 }
 const PARTES={
- 1:{t:'DE ACUERDO CON EL SIGUIENTE EJEMPLO',m:'Lee las descripciones y escoge la palabra de la lista que corresponde a cada una. Cada palabra se usa una sola vez.',ej:'0. This person teaches students at school.\nA. nurse   B. farmer   C. pilot   D. librarian   E. mechanic   F. baker   G. teacher',rs:'Respuesta: 0. G'},
+ 1:{t:'DE ACUERDO CON EL SIGUIENTE EJEMPLO',m:'Lee las descripciones y escoge la palabra de la lista que corresponde a cada una. Cada palabra se usa una sola vez.',ej:'0. This person studies at school and has homework every day.\nA. nurse   B. farmer   C. pilot   D. librarian   E. mechanic   F. baker   G. teacher   H. student',rs:'Respuesta: 0. H (la H solo es del ejemplo)'},
  2:{t:'DE ACUERDO CON LOS SIGUIENTES AVISOS',m:'Lee cada aviso y escoge el lugar donde puedes verlo.',ej:'FREE WI-FI\nAsk for the password at the desk.\nWhere can you see this notice?\nA. In a hotel   B. In a swimming pool   C. On a mountain',rs:'Respuesta: 0. A'},
  3:{t:'COMPLETANDO LAS CONVERSACIONES',m:'Lee cada conversación y escoge la respuesta que la completa.',ej:'A: Hello, how are you?\nB: ______\nA. I am fine, thank you.   B. It is on Monday.   C. He is my brother.',rs:'Respuesta: 0. A'},
  4:{t:'DE ACUERDO CON EL SIGUIENTE TEXTO',m:'Lee el texto y escoge la palabra correcta para cada espacio.',ej:'My brother (0) ______ a doctor.\nA. is   B. are   C. am',rs:'Respuesta: 0. A'},

@@ -9,7 +9,7 @@ const fmtF=d=>d?new Date(d).toLocaleString('es-CO',{day:'2-digit',month:'short',
 const nuevoF=()=>({titulo:'',asig:'',periodo:1,min:60,intentos:1,abre:'',cierra:'',cursos:[]});
 async function load(t){
   Z.tipo=t==='examc'?'clase':t==='recup'?'recuperacion':'periodo';
-  if(!isEst()&&!window.CUAD)await loadScript('cuadernillo.js?v=4');
+  if(!isEst()&&!window.CUAD)await loadScript('cuadernillo.js?v=5');
   if(isEst()){
     const r=await sb.from('periodo_pruebas').select('id,titulo,asignatura,periodo,minutos,max_intentos,abre,cierra').eq('estado','publicada').order('created_at',{ascending:false});
     if(r.error)throw r.error;Z.lista=r.data||[];

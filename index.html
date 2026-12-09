@@ -823,7 +823,7 @@ async function previewJob(){
   if(!D.job)return;
   const ex=D.job.exams.filter(e=>(!PJ.st||e.roster_id===PJ.st)&&(!PJ.ver||String(e.version)===PJ.ver));
   if(!ex.length)return toast('⚠️','Nada para ver','Revisa los filtros de estudiante y versión.');
-  try{if(typeof CUAD==='undefined')await loadScript('cuadernillo.js?v=4');await CUAD.vistaPrevia(cuadSpec(ex[0]),{onPublicar:()=>printKind('ex'),textoPublicar:'🖨️ Imprimir todos los exámenes'})}catch(x){err(x)}
+  try{if(typeof CUAD==='undefined')await loadScript('cuadernillo.js?v=5');await CUAD.vistaPrevia(cuadSpec(ex[0]),{onPublicar:()=>printKind('ex'),textoPublicar:'🖨️ Imprimir todos los exámenes'})}catch(x){err(x)}
 }
 function examHtml(e){
   if(typeof CUAD!=='undefined')return CUAD.html(cuadSpec(e));
@@ -868,7 +868,7 @@ async function doPrint(html,opts){
 }
 async function printKind(k){
   if(!D.job)return;
-  try{if(k==='ex'&&typeof CUAD==='undefined')await loadScript('cuadernillo.js?v=4')}catch(e){return err(e)}
+  try{if(k==='ex'&&typeof CUAD==='undefined')await loadScript('cuadernillo.js?v=5')}catch(e){return err(e)}
   if(k==='sh'){try{if(typeof HOJA==='undefined')await loadScript('hoja.js?v=8')}catch(e){return err(e)}}
   const ex=D.job.exams.filter(e=>(!PJ.st||e.roster_id===PJ.st)&&(!PJ.ver||String(e.version)===PJ.ver));
   if(!ex.length)return toast('⚠️','Nada para imprimir','Revisa los filtros de estudiante y versión.');
