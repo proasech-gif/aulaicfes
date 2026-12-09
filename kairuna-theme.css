@@ -1,0 +1,59 @@
+/* KAIRUNA EDUCACIÓN — identidad visual editorial 2026
+   Capa exclusivamente visual. No modifica lógica, permisos, datos ni módulos. */
+:root{
+ --k-forest:#123C35;--k-forest-2:#1B554A;--k-jade:#168675;--k-mint:#DDF3EB;
+ --k-copper:#C47A45;--k-sand:#F4E9D8;--k-ink:#1D302D;--k-muted:#71817C;
+ --k-bg:#F3F6F2;--k-card:#FFFFFF;--k-line:#E1E9E2;--k-shadow:0 12px 34px rgba(25,58,48,.075);
+}
+html{scroll-behavior:smooth}
+body{background:radial-gradient(ellipse at 88% 0%,rgba(22,134,117,.09),transparent 34%),var(--k-bg)!important;color:var(--k-ink)!important;font-family:Inter,"Aptos","Segoe UI",system-ui,sans-serif!important;letter-spacing:-.012em}
+#app{max-width:1600px!important}
+#app h1,#app h2,#app h3{letter-spacing:-.035em}
+.aic-sidebar{background:linear-gradient(180deg,#102F2B 0%,#143F38 52%,#0D2B27 100%)!important;box-shadow:8px 0 30px rgba(13,43,39,.13)!important;border-right:1px solid rgba(255,255,255,.07)}
+.aic-sidebar .aic-brand{padding:16px 10px 18px!important;border-bottom:1px solid rgba(255,255,255,.12)!important}
+.aic-sidebar .aic-brand-full{background:#fff!important;border-radius:14px!important;padding:9px 12px!important;box-shadow:0 8px 24px rgba(0,0,0,.18)!important}
+.aic-sidebar nav{gap:5px!important}
+#app .aic-sidebar nav button.aic-nav{color:#D5E7DF!important;background:transparent!important;border:1px solid transparent!important;border-radius:11px!important;box-shadow:none!important;font-size:13px!important;font-weight:600!important;padding:8px 10px!important}
+#app .aic-sidebar nav button.aic-nav:hover{background:rgba(255,255,255,.08)!important;color:#fff!important}
+#app .aic-sidebar nav button.aic-nav.active{background:linear-gradient(100deg,rgba(22,134,117,.42),rgba(22,134,117,.16))!important;border-color:rgba(122,211,187,.25)!important;color:#fff!important;box-shadow:inset 3px 0 0 #77C9AD!important}
+.aic-nav .aic-ico{background:rgba(255,255,255,.07)!important;color:#9CD8C4!important;border-radius:9px!important}
+.aic-nav.active .aic-ico{background:#168675!important;color:white!important;box-shadow:0 4px 12px rgba(22,134,117,.28)!important}
+.aic-side-label{color:#8FB6A8!important;font-size:10px!important;letter-spacing:1.7px!important}
+.aic-sec{background:rgba(196,122,69,.16)!important;border:1px solid rgba(228,173,129,.22)!important;border-radius:9px!important;box-shadow:none!important;color:#F3D4B9!important;text-shadow:none!important;font-size:10px!important;letter-spacing:1.4px!important;padding:7px 10px!important;margin:14px 4px 6px!important;transform:none!important}
+.aic-sec-ic{background:rgba(255,255,255,.1)!important;color:#F3D4B9!important;box-shadow:none!important}
+.aic-side-bottom{background:#0C2925!important;border-top:1px solid rgba(255,255,255,.1)!important}
+.aic-top{background:rgba(255,255,255,.88)!important;border:1px solid var(--k-line)!important;border-radius:18px!important;box-shadow:0 5px 22px rgba(22,60,49,.045)!important;backdrop-filter:blur(12px)}
+.aic-top h1{background:linear-gradient(100deg,var(--k-forest),var(--k-jade))!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;font-weight:850!important}
+.aic-eyebrow{color:var(--k-copper)!important;letter-spacing:.11em!important;text-transform:uppercase!important;font-weight:800!important}
+.aic-main .bg-white.rounded-2xl,.aic-main .bg-white.rounded-xl,.aic-card,#app .bg-white.rounded-2xl.shadow,#app .bg-white.rounded-2xl.p-4.shadow,#app .bg-white.rounded-2xl.p-6.shadow{background:var(--k-card)!important;border:1px solid var(--k-line)!important;border-radius:17px!important;box-shadow:var(--k-shadow)!important}
+.aic-hero{background:linear-gradient(115deg,#123C35 0%,#1B6658 62%,#279783 100%)!important;border-radius:22px!important;box-shadow:0 16px 36px rgba(18,60,53,.2)!important}
+.aic-hero:before{background:radial-gradient(460px 220px at 85% 0,rgba(244,233,216,.2),transparent 72%)!important}
+.aic-kpi{border:1px solid var(--k-line)!important;border-radius:17px!important;box-shadow:0 7px 22px rgba(25,58,48,.06)!important}
+.aic-kpi:before{background:var(--k-jade)!important}
+.aic-kpi:nth-child(2):before{background:var(--k-copper)!important}
+.aic-kpi:nth-child(3):before{background:#789B75!important}
+.aic-kpi:nth-child(4):before{background:#D4A84F!important}
+#app button.bg-indigo-600,#app button.bg-indigo-500,#app .bg-indigo-600.rounded,#app button.on,button[style*="#4f46e5"],button[style*="#4338ca"]{background:linear-gradient(180deg,#219985,#137565)!important;color:#fff!important;border:1px solid #0E6B5C!important;border-radius:11px!important;box-shadow:0 3px 0 #0C594D,0 7px 15px rgba(19,117,101,.19)!important;text-shadow:none!important}
+#app button.bg-emerald-600,#app button.bg-emerald-500{background:linear-gradient(180deg,#7EB58B,#548D65)!important;box-shadow:0 3px 0 #3E704D,0 7px 15px rgba(84,141,101,.16)!important}
+#app button.bg-slate-200,#app button.bg-slate-100{background:linear-gradient(180deg,#fff,#F0F4EF)!important;color:#35564D!important;border:1px solid #DCE7DD!important;border-radius:11px!important;box-shadow:0 2px 0 #D6E0D7!important}
+#app button.bg-amber-500,button[style*="#f59e0b"],button[style*="#ffc42e"]{background:linear-gradient(180deg,#E4B36E,#C47A45)!important;color:#fff!important;border:0!important;border-radius:11px!important;box-shadow:0 3px 0 #9D5C32,0 7px 15px rgba(196,122,69,.18)!important}
+#app button{transition:transform .16s ease,box-shadow .16s ease,filter .16s ease}
+#app button:hover:not(:disabled){filter:brightness(1.035);transform:translateY(-1px)}
+#app button:focus-visible,#app input:focus-visible,#app select:focus-visible,#app textarea:focus-visible{outline:3px solid rgba(22,134,117,.25)!important;outline-offset:2px}
+#app input:not([type=checkbox]):not([type=radio]),#app select,#app textarea{border:1px solid #D6E2D9!important;border-radius:11px!important;background:#fff;color:var(--k-ink)}
+#app input:focus,#app select:focus,#app textarea:focus{border-color:#168675!important;box-shadow:0 0 0 3px rgba(22,134,117,.11)!important}
+#app input[type=checkbox]{accent-color:#168675}
+#app .bg-indigo-50{background:#E8F4EF!important}
+#app .text-indigo-600,#app .text-indigo-700{color:#137565!important}
+#app .bg-slate-50{background:#F6F8F5!important}
+#app .text-slate-500{color:#71817C!important}#app .text-slate-600{color:#52645D!important}
+#app table{border:1px solid var(--k-line)!important;border-radius:12px!important;overflow:hidden}
+#app th{background:#EDF4EF!important;color:#36584E!important;font-size:11px!important;letter-spacing:.07em!important}
+#app td,#app th{border-bottom:1px solid #E7EEE8!important}
+#app tbody tr:hover td{background:#F5F9F5!important}
+#toast .pop,.pop{border-radius:14px!important;border-left-color:var(--k-jade)!important;box-shadow:0 12px 32px rgba(18,60,53,.18)!important}
+.aic-tabs button{border-radius:11px!important;box-shadow:0 2px 0 #D9E5DC!important}
+.aic-tabs button.on,#app nav.aic-tabs button.on{background:linear-gradient(180deg,#219985,#137565)!important;box-shadow:0 3px 0 #0C594D!important;color:#fff!important}
+@media(max-width:760px){.aic-sidebar{box-shadow:none!important}.aic-top{border-radius:14px!important}.aic-main .bg-white.rounded-2xl{border-radius:14px!important}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{.aic-sidebar,.aic-top,.aic-tabs{display:none!important}body{background:#fff!important}.aic-card,.aic-kpi{box-shadow:none!important}}
