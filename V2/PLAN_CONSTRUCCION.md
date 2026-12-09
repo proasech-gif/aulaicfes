@@ -18,10 +18,10 @@ Construir sobre el repositorio y la Supabase existentes. La prioridad es reutili
 
 ## Entrega 2 — Diagnósticos
 - [x] Revisión del RPC actual `create_diag`.
-- [ ] Ampliar de forma aditiva el límite para soportar mínimo 30 preguntas por área seleccionada.
-- [ ] Verificar cobertura real del banco por área y grado antes de generar.
-- [ ] Pruebas de permisos para rector, coordinador y docentes autorizados.
-- [ ] Confirmar que no se afecta el módulo de diagnósticos actual.
+- [x] Crear RPC aditiva `create_diag_v2` con mínimo 30 preguntas por área seleccionada.
+- [x] Verificar cobertura real del banco por área y grado; la RPC rechaza solicitudes sin cobertura.
+- [ ] Pruebas funcionales de creación con cuentas reales de rector, coordinador y docentes autorizados.
+- [x] Mantener intacto `create_diag`; la nueva interfaz V2 llama a `create_diag_v2`.
 
 ## Entrega 3 — Saber 11 y evaluación impresa
 - [ ] Validar estructura contra guía ICFES vigente antes de cambiar plantillas.
@@ -42,3 +42,6 @@ Construir sobre el repositorio y la Supabase existentes. La prioridad es reutili
 
 ## Criterio de terminado
 No declarar un módulo terminado por tener una pantalla. Debe guardar y recuperar datos reales, respetar RLS, manejar errores y pasar pruebas.
+
+
+La RPC V2 ya está aplicada a la misma Supabase. Falta prueba funcional autenticada con cursos reales de prueba antes de declarar la generación completa como validada.
