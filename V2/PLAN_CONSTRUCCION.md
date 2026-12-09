@@ -45,3 +45,10 @@ No declarar un módulo terminado por tener una pantalla. Debe guardar y recupera
 
 
 La RPC V2 ya está aplicada a la misma Supabase. Falta prueba funcional autenticada con cursos reales de prueba antes de declarar la generación completa como validada.
+
+## Entrega 3 — Informes por competencia
+- [x] Nueva RPC aditiva para agregar resultados por competencia y componente.
+- [x] Integración con el módulo de resultados impresos.
+- [x] Tablas de desempeño por competencia en informes individuales y grupales.
+- [ ] Prueba visual con un diagnóstico ya calificado y datos reales autorizados.
+- [ ] Verificar calidad de clasificación: preguntas sin competencia aparecen como “Sin clasificar”.
