@@ -2,7 +2,7 @@
    contexto compartido una sola vez ("Responda las preguntas N a M..."), vista previa antes de imprimir o publicar. */
 window.CUAD=(function(){
 const e=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const L='ABCD';
+const L='ABCDEFG';
 function css(){
   if(document.getElementById('cuad-css'))return;
   const s=document.createElement('style');s.id='cuad-css';
@@ -34,6 +34,17 @@ function css(){
 .cq .cq-ctx .tt{font-weight:bold;margin-bottom:1mm}
 .cq .cq-ctx .tx{white-space:pre-wrap;text-align:justify}
 .cq .cq-area{column-span:all;background:#111;color:#fff;font-weight:bold;text-transform:uppercase;letter-spacing:1px;text-align:center;padding:2mm;margin:2mm 0 4mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+/* Inglés estilo ICFES: partes con ejemplo */
+.cq .cq-parte{column-span:all;margin:3mm 0 3mm;break-inside:avoid}
+.cq .cq-parte .pn{text-align:center;font-weight:bold;font-size:10.5pt;margin-bottom:1.5mm}
+.cq .cq-parte .pi{font-weight:bold;text-transform:uppercase;font-size:8.5pt}
+.cq .cq-parte .pm{font-size:8.5pt;margin:.5mm 0 1.5mm}
+.cq .cq-parte .ej{border:1px solid #000;padding:2mm 3mm;font-size:9pt;white-space:pre-line}
+.cq .cq-parte .ej .rs{margin-top:1.5mm;font-weight:bold}
+.cq .cq-p1{column-span:all;display:grid;grid-template-columns:1fr 36%;gap:6mm;margin:0 0 3mm;break-inside:avoid}
+.cq .cq-p1 .cq-ctx{margin:0;align-self:start}
+.cq .cq-notice .tx{text-align:center;font-weight:bold;white-space:pre-line;text-transform:uppercase}
+.cq .cq-q .bd{white-space:pre-line}
 .cq .cq-blank{min-height:200mm;display:flex;align-items:center;justify-content:center;font-size:10pt;color:#444;border:1px dashed #888}
 .cq-prev{position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.72);display:flex;flex-direction:column}
 .cq-prev .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:#fff;border-bottom:1px solid #cbd5e1}
@@ -46,10 +57,11 @@ function css(){
 }
 /* items: preguntas ordenadas (ya con grupo_key). Devuelve bloques con numeración continua. */
 function prepararPreguntas(items){
-  const out=[];let n=0,i=0,lastArea=null;
+  const out=[];let n=0,i=0,lastArea=null,lastParte=null;
   while(i<items.length){
     const q=items[i];
     if(q.area&&q.area!==lastArea){out.push({tipo:'area',titulo:q.area});lastArea=q.area}
+    const mp=/^Parte (\d)/.exec(q.component||'');if(mp&&mp[1]!==lastParte){out.push({tipo:'parte',n:+mp[1],opts:(q.options||[]).length});lastParte=mp[1]}
     const key=q.grupo_key&&q.stimulus_content?q.grupo_key:null;
     if(key){
       let j=i;const grp=[];
@@ -59,20 +71,40 @@ function prepararPreguntas(items){
       i=j;
     }else{n++;q._num=n;out.push({tipo:'sola',desde:n,hasta:n,preguntas:[q]});i++}
   }
+  // rango de preguntas de cada parte (para el encabezado estilo ICFES)
+  for(let k=0;k<out.length;k++){if(out[k].tipo!=='parte')continue;let a=null,z=null;
+    for(let m=k+1;m<out.length&&out[m].tipo!=='parte'&&out[m].tipo!=='area';m++){if(a==null)a=out[m].desde;z=out[m].hasta}
+    out[k].desde=a;out[k].hasta=z}
   return{bloques:out,total:n};
+}
+const PARTES={
+ 1:{t:'DE ACUERDO CON EL SIGUIENTE EJEMPLO',m:'Lee las descripciones y escoge la palabra de la lista que corresponde a cada una. Cada palabra se usa una sola vez.',ej:'0. This person teaches students at school.\nA. nurse   B. farmer   C. pilot   D. librarian   E. mechanic   F. baker   G. teacher',rs:'Respuesta: 0. G'},
+ 2:{t:'DE ACUERDO CON LOS SIGUIENTES AVISOS',m:'Lee cada aviso y escoge el lugar donde puedes verlo.',ej:'FREE WI-FI\nAsk for the password at the desk.\nWhere can you see this notice?\nA. In a hotel   B. In a swimming pool   C. On a mountain',rs:'Respuesta: 0. A'},
+ 3:{t:'COMPLETANDO LAS CONVERSACIONES',m:'Lee cada conversación y escoge la respuesta que la completa.',ej:'A: Hello, how are you?\nB: ______\nA. I am fine, thank you.   B. It is on Monday.   C. He is my brother.',rs:'Respuesta: 0. A'},
+ 4:{t:'DE ACUERDO CON EL SIGUIENTE TEXTO',m:'Lee el texto y escoge la palabra correcta para cada espacio.',ej:'My brother (0) ______ a doctor.\nA. is   B. are   C. am',rs:'Respuesta: 0. A'},
+ 5:{t:'DE ACUERDO CON EL SIGUIENTE ARTÍCULO',m:'Lee el artículo y responde las preguntas.'},
+ 6:{t:'DE ACUERDO CON EL SIGUIENTE TEXTO',m:'Lee el texto y responde las preguntas.'},
+ 7:{t:'DE ACUERDO CON EL SIGUIENTE TEXTO',m:'Lee el texto y escoge la palabra correcta para cada espacio.',ej:'Last week I (0) ______ to the park.\nA. go   B. went   C. goes   D. going',rs:'Respuesta: 0. B'}};
+function parteHtml(b){
+  const P=PARTES[b.n]||{t:'',m:''},ult=L[(b.opts||4)-1]||'D',a=b.desde,z=b.hasta;
+  const rng=a===z?`la pregunta ${a}`:`las preguntas ${a} a ${z}`;
+  return`<div class="cq-parte"><div class="pn">· Parte ${b.n} ·</div><div class="pi">Responde ${rng} ${e(P.t)}</div><div class="pm">En ${a===z?'la pregunta '+a:'las preguntas '+a+' - '+z}, marque la letra correcta A - ${ult} en su hoja de respuestas. ${e(P.m)}</div>${P.ej?`<div class="ej">Ejemplo\n${e(P.ej)}<div class="rs">${e(P.rs)}</div></div>`:''}</div>`;
 }
 const FG=(s,b)=>window.FIGH?window.FIGH(s,b):s;
 function qHtml(q,img){
   if(q.image_path)return`<div class="cq-q"><span class="cq-n">${q._num}.</span><div><img src="${img}${encodeURI(q.image_path)}" alt=""></div></div>`;
-  const ctx=(!q.__enGrupo&&q.stimulus_content)?`<div class="cq-ctx"><div class="tx">${FG(e(q.stimulus_content),img)}</div></div>`:'';
-  return`<div class="cq-q"><span class="cq-n">${q._num}.</span><div>${ctx}<div>${e(q.body)}</div>${(q.options||[]).map((o,k)=>`<div class="op"><b>${L[k]}.</b><span>${e(o)}</span></div>`).join('')}</div></div>`;
+  const ctx=(!q.__enGrupo&&q.stimulus_content)?`<div class="cq-ctx${q.component==='Parte 2'?' cq-notice':''}"><div class="tx">${FG(e(q.stimulus_content),img)}</div></div>`:'';
+  return`<div class="cq-q"><span class="cq-n">${q._num}.</span><div>${ctx}<div class="bd">${e(q.body)}</div>${q.component==='Parte 1'?'':(q.options||[]).map((o,k)=>`<div class="op"><b>${L[k]}.</b><span>${e(o)}</span></div>`).join('')}</div></div>`;
 }
 function bloqueHtml(b,img){
+  if(b.tipo==='parte')return parteHtml(b);
   if(b.tipo==='area')return`<div class="cq-area">${e(b.titulo)}</div>`;
   if(b.tipo==='sola')return qHtml(b.preguntas[0],img);
   b.preguntas.forEach(p=>p.__enGrupo=true);
   const enc=b.desde===b.hasta?`Responda la pregunta ${b.desde}`:`Responda las preguntas ${b.desde} a ${b.hasta}`;
-  return`<div class="cq-ctx"><div class="h">${enc} de acuerdo con la siguiente información</div>${b.titulo?`<div class="tt">${e(b.titulo)}</div>`:''}<div class="tx">${FG(e(b.texto),img)}</div></div>`+b.preguntas.map(p=>qHtml(p,img)).join('');
+  if((b.preguntas[0].component||'')==='Parte 1'){b.preguntas.forEach(p=>p.__enGrupo=true);return`<div class="cq-p1"><div>${b.preguntas.map(p=>qHtml(p,img)).join('')}</div><div class="cq-ctx">${b.titulo?`<div class="tt">${e(b.titulo)}</div>`:''}<div class="tx">${e(b.texto)}</div></div></div>`}
+  const ing=/^Parte \d/.test(b.preguntas[0].component||'');
+  return`<div class="cq-ctx">${ing?'':`<div class="h">${enc} de acuerdo con la siguiente información</div>`}${b.titulo?`<div class="tt">${e(b.titulo)}</div>`:''}<div class="tx">${FG(e(b.texto),img)}</div></div>`+b.preguntas.map(p=>qHtml(p,img)).join('');
 }
 /* spec: {titulo, tipo('Prueba de periodo'|'Simulacro'|'Examen'), colegio, logo, asignatura, curso, fecha, estudiante, documento, codigo, version, minutos, preguntas:[...], img(base URL de imágenes)} */
 function html(spec){
@@ -103,11 +135,11 @@ function html(spec){
 function hojaRespuestas(spec){
   if(typeof HOJA==='undefined')throw new Error('Falta hoja.js');
   const P=prepararPreguntas(spec.preguntas.map(q=>({...q})));
-  return HOJA.html(HOJA.layout(P.total),{titulo:(spec.titulo||'')+' · '+(spec.asignatura||''),colegio:spec.colegio,nombre:spec.estudiante,documento:spec.documento||'',curso:spec.curso,fecha:spec.fecha,version:spec.vIdx|0,codigo:spec.codigo,logo:spec.logo});
+  return HOJA.html(HOJA.layout(P.total,(spec.preguntas||[]).map(q=>(q.options||[]).length)),{titulo:(spec.titulo||'')+' · '+(spec.asignatura||''),colegio:spec.colegio,nombre:spec.estudiante,documento:spec.documento||'',curso:spec.curso,fecha:spec.fecha,version:spec.vIdx|0,codigo:spec.codigo,logo:spec.logo});
 }
 async function imprimir(spec,conHoja){
   css();
-  if(conHoja&&typeof HOJA==='undefined')await loadScript('hoja.js?v=7');
+  if(conHoja&&typeof HOJA==='undefined')await loadScript('hoja.js?v=8');
   const h=html(spec)+(conHoja?'<div class="pg">'+hojaRespuestas(spec)+'</div>':'');
   if(typeof doPrint==='function')return doPrint(h);
   const w=window.open('','_blank');w.document.write(h);w.document.close();w.print();
@@ -115,7 +147,7 @@ async function imprimir(spec,conHoja){
 /* Vista previa antes de imprimir o publicar. opciones: {onPublicar:fn, textoPublicar} */
 async function vistaPrevia(spec,op){
   css();op=op||{};
-  if(typeof HOJA==='undefined'){try{await loadScript('hoja.js?v=7')}catch(_){}}
+  if(typeof HOJA==='undefined'){try{await loadScript('hoja.js?v=8')}catch(_){}}
   const d=document.createElement('div');d.className='cq-prev';d.id='cq-prev';
   const hoja=(()=>{try{return typeof HOJA!=='undefined'?hojaRespuestas(spec):''}catch(_){return''}})();
   d.innerHTML=`<div class="bar"><b>👁️ Vista previa · ${e(spec.titulo||'')}</b>

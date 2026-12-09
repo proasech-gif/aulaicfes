@@ -53,14 +53,16 @@ function specCuad(cu){
   const dur=sm?'Tiene 100 preguntas y una duración de 2 horas (120 minutos).':dg?'Tiene una duración de 90 minutos.':cu===1?'Sesión 1: duración total de 4 horas y 30 minutos (270 minutos).':cu===2?'Sesión 2: duración total de 4 horas y 30 minutos (270 minutos).':'Sesión 2: este cuadernillo se presenta junto con la Segunda sesión, en 4 horas y 30 minutos en total.';
   return{titulo:imp.title,tipo:dg?'Prueba diagnóstica':imp.kind==='semanal'?'Simulacro semanal ICFES':imp.kind==='semanal_no'?'Simulacro semanal NO ICFES':'Simulacro Saber 11',colegio:li.colegio,logo:li.logo,asignatura:imp.kind==='semanal_no'?[...new Set(itemsDe(cu).map(q=>q.area))].join(' · '):(dg||sm)?'Lectura Crítica · Matemáticas · Sociales · Ciencias Naturales · Inglés':etiqueta(cu),curso:(Z.cont.cursos||[]).map(c=>c.name).join(', '),fecha:fF(imp.exam_date),codigo:imp.codigo,duracion:dur,preguntas:itemsDe(cu)};
 }
-async function prep(){try{if(!window.CUAD)await loadScript('cuadernillo.js?v=3');if(typeof HOJA==='undefined')await loadScript('hoja.js?v=7')}catch(x){err(x);return false}return true}
+async function prep(){try{if(!window.CUAD)await loadScript('cuadernillo.js?v=4');if(typeof HOJA==='undefined')await loadScript('hoja.js?v=8')}catch(x){err(x);return false}return true}
 async function ver(cu){if(!await prep())return;CUAD.vistaPrevia(specCuad(cu),{onPublicar:()=>imprimirCuad(cu),textoPublicar:'🖨️ Imprimir este cuadernillo'})}
 async function imprimirCuad(cu){if(!await prep())return;CUAD.imprimir(specCuad(cu),false)}
 async function imprimirTodos(){if(!await prep())return;const h=cuadsDe().map(cu=>CUAD.html(specCuad(cu))).join('');doPrint(h,{tipo:'CUA'})}
 function hojaHtml(cu,st){
   const imp=Z.cont.imp,li=logoInfo(),its=itemsDe(cu),n=its.length,areas=[];
-  its.forEach((q,i)=>{const l=areas[areas.length-1];if(l&&l.n===q.area)l.h=i+1;else areas.push({n:q.area,d:i+1,h:i+1})});
-  return HOJA.html(HOJA.layout(n),{areas,titulo:imp.title+' · '+etiqueta(cu),colegio:li.colegio,nombre:st.full_name,documento:st.document||'',curso:st.course,fecha:fF(imp.exam_date),version:cu-1,codigo:imp.codigo,logo:li.logo,verLabel:(imp.kind==='diagnostico'||esSem(imp.kind))?'VERSIÓN':'CUADERNILLO'});
+  its.forEach((q,i)=>{const l=areas[areas.length-1];if(l&&l.n===q.area)l.h=i+1;else areas.push({n:q.area,d:i+1,h:i+1,pp:[]})});
+  const pr={};its.forEach((q,i)=>{if(q.area==='Inglés'&&/^Parte \d/.test(q.component||'')){const k=q.component.replace('Parte ','P'),o=(q.options||[]).length;(pr[k]=pr[k]||{d:i+1,h:i+1,o});pr[k].h=i+1}});
+  const ing=areas.find(x=>x.n==='Inglés');if(ing&&Object.keys(pr).length)ing.det=Object.entries(pr).map(([k,v])=>k+' '+v.d+'-'+v.h+' A-'+'ABCDEFG'[v.o-1]).join(' · ');
+  return HOJA.html(HOJA.layout(n,its.map(x=>(x.options||[]).length)),{areas,titulo:imp.title+' · '+etiqueta(cu),colegio:li.colegio,nombre:st.full_name,documento:st.document||'',curso:st.course,fecha:fF(imp.exam_date),version:cu-1,codigo:imp.codigo,logo:li.logo,verLabel:(imp.kind==='diagnostico'||esSem(imp.kind))?'VERSIÓN':'CUADERNILLO'});
 }
 async function imprimirHojas(){
   if(!await prep())return;
@@ -75,7 +77,7 @@ async function hojaBlanco(){if(!await prep())return;const cu=+(document.getEleme
 async function claves(){
   const rows=(Z.cont.items||[]).filter(i=>true);
   const porC={};rows.forEach(i=>(porC[i.cuad]=porC[i.cuad]||[]).push(i));
-  const h=Object.keys(porC).map(c=>`<div class="pg"><div class="ti">CLAVES · ${e(Z.cont.imp.title)} · ${e(etiqueta(+c))} (solo docente)</div><table class="kt"><tr><th>N.°</th><th>Área</th><th>Clave</th><th>N.°</th><th>Área</th><th>Clave</th></tr>${(()=>{const a=porC[c],m=Math.ceil(a.length/2);let o='';for(let k=0;k<m;k++){const x=a[k],y=a[k+m];o+=`<tr><td>${x.pos}</td><td>${e(x.area)}</td><td><b>${'ABCD'[x.q.correct]??'?'}</b></td>${y?`<td>${y.pos}</td><td>${e(y.area)}</td><td><b>${'ABCD'[y.q.correct]??'?'}</b></td>`:'<td></td><td></td><td></td>'}</tr>`}return o})()}</table></div>`).join('');
+  const h=Object.keys(porC).map(c=>`<div class="pg"><div class="ti">CLAVES · ${e(Z.cont.imp.title)} · ${e(etiqueta(+c))} (solo docente)</div><table class="kt"><tr><th>N.°</th><th>Área</th><th>Clave</th><th>N.°</th><th>Área</th><th>Clave</th></tr>${(()=>{const a=porC[c],m=Math.ceil(a.length/2);let o='';for(let k=0;k<m;k++){const x=a[k],y=a[k+m];o+=`<tr><td>${x.pos}</td><td>${e(x.area)}</td><td><b>${'ABCDEFG'[x.q.correct]??'?'}</b></td>${y?`<td>${y.pos}</td><td>${e(y.area)}</td><td><b>${'ABCDEFG'[y.q.correct]??'?'}</b></td>`:'<td></td><td></td><td></td>'}</tr>`}return o})()}</table></div>`).join('');
   doPrint(h);
 }
 /* ---------- crear ---------- */
@@ -124,8 +126,8 @@ async function calStart(){
   const files=[...(document.getElementById('si_files')?.files||[])];
   if(!files.length)return toast('⚠️','Faltan las fotos','Elige las fotos (JPG o PNG) o un PDF escaneado.');
   C.cuad=+(document.getElementById('si_cc')?.value)||cuadsDe()[0];C.items=[];C.busy=true;R();
-  try{if(typeof OMR==='undefined')await loadScript('omr.js?v=2');if(typeof HOJA==='undefined')await loadScript('hoja.js?v=7')}catch(x){C.busy=false;R();return err(x)}
-  const L=HOJA.layout(itemsDe(C.cuad).length),jobs=[];
+  try{if(typeof OMR==='undefined')await loadScript('omr.js?v=2');if(typeof HOJA==='undefined')await loadScript('hoja.js?v=8')}catch(x){C.busy=false;R();return err(x)}
+  const L=HOJA.layout(itemsDe(C.cuad).length,itemsDe(C.cuad).map(x=>(x.options||[]).length)),jobs=[];
   for(const f of files){
     if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){try{jobs.push(...await calPdfJobs(f))}catch(x){C.items.push({name:f.name,status:'err',err:x.message||'No se pudo leer el PDF.'})}}
     else jobs.push({name:f.name,get:()=>calImg(f)});
@@ -145,7 +147,7 @@ async function calStart(){
 function evalIt(it){
   const its=itemsDe(Z.cal.cuad),ans={};let blanco=0,rev=0;
   its.forEach((q,k)=>{const v=it.res[k+1];let a=null;
-    if(v&&v.st==='ok')a='ABCD'.indexOf(v.r);else{blanco++;if(v&&v.st==='revisar')rev++}
+    if(v&&v.st==='ok')a='ABCDEFG'.indexOf(v.r);else{blanco++;if(v&&v.st==='revisar')rev++}
     ans[k+1]=a>=0?a:null});
   return{ans,blanco,rev,n:its.length};
 }
