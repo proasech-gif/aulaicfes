@@ -549,6 +549,34 @@ function vAviso(){
   if(!Object.keys(h.asigs).length)return`<div class="dcp-aviso">En el horario publicado no tienes materias asignadas. Puedes agregar clases a mano.</div>`;
   return'';
 }
+function seguimientoSemanaHTML(){
+  const wk=lunes(S.fecha||hoy()),fin=add(wk,5);
+  const rows=S.items.filter(x=>x.fecha>=wk&&x.fecha<=fin);
+  const counts={dictada:0,no_dictada:0,pendiente:0,reprogramada:0};
+  rows.forEach(x=>{if(Object.prototype.hasOwnProperty.call(counts,x.estado))counts[x.estado]++});
+  const dictadas=rows.filter(x=>x.estado==='dictada');
+  let verificables=0,coinciden=0;
+  dictadas.forEach(it=>{
+    const p=planParaItem(it);if(!p||!it.tema)return;
+    const temas=p.malla.periodos.flatMap(per=>(per.filas||[]).map(f=>String(f.tema||'').trim()).filter(Boolean));
+    if(!temas.length)return;
+    verificables++;
+    const tema=norm(it.tema);
+    if(temas.some(t=>{const n=norm(t);return n===tema||(n.length>=12&&tema.length>=12&&(n.includes(tema)||tema.includes(n)))}))coinciden++;
+  });
+  const k=(n,l)=>`<div class="dcp-kpi"><b>${n}</b><span>${l}</span></div>`;
+  return `<section class="aic-card" style="margin:0 0 16px;padding:16px 18px">
+    <div class="aic-card-head"><div><h3>Seguimiento de mi semana</h3><p>Resumen de tus registros guardados. Las clases pendientes no se cuentan como dictadas.</p></div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;margin-top:10px">
+      ${k(rows.length,'Clases registradas')}${k(counts.dictada,'Dictadas')}${k(counts.no_dictada,'No dictadas')}${k(counts.pendiente,'Pendientes')}${k(counts.reprogramada,'Reprogramadas')}
+    </div>
+    <div style="margin-top:12px;padding:11px 13px;background:#f3f7f4;border-radius:10px">
+      <b style="font-size:13px;color:#123c35">Relación con el Plan de Área</b>
+      <p class="dcp-help" style="margin:4px 0 0">${verificables?coinciden+' de '+verificables+' clases dictadas con tema y plan coinciden textualmente con un tema registrado.':'Aún no hay suficientes clases dictadas con tema y Plan de Área asociado para calcular coincidencias.'} Este indicador es aproximado; no mide aprendizaje ni reemplaza la revisión docente.</p>
+    </div>
+  </section>`;
+}
+
 function vDiario(){
   if(!S.fecha)S.fecha=hoy();
   const wk=lunes(S.fecha),dia=itemsDia(S.fecha),h=S.hz;
@@ -564,6 +592,7 @@ function vDiario(){
   <button class="dcp-btn sec" onclick="DOCP.fd(DOCP.mover(1))" title="Día siguiente">›</button></div>
   <div class="dcp-week">${sem}</div>
   <div class="aic-kpis" id="dcp-res" style="padding:0 18px 14px">${resumenHTML()}</div>
+  ${seguimientoSemanaHTML()}
   <div class="dcp-acc"><button class="dcp-btn" ${puede?'':'title="No hay clases en el horario para este día"'} onclick="DOCP.generar(false)">Generar las clases del día</button>
   <button class="dcp-btn sec" onclick="DOCP.generar(true)">Generar toda la semana</button>
   <button class="dcp-btn sec" onclick="DOCP.manualToggle()">+ Agregar clase manual</button>
