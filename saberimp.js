@@ -290,7 +290,7 @@ function lista(){
 function view(){return`<div style="display:grid;gap:16px">${formCrear()}${lista()}</div>`}
 async function informe(modo,i){
   try{if(!Z.res||!Z.res.length)return toast('⚠️','Sin resultados','Primero califica y guarda las hojas.');
-    if(!window.INF)await loadScript('informes.js?v=3');
+    if(!window.INF)await loadScript('informes.js?v=4');
     const f=agrupar();INF.abrir({imp:Z.cont.imp,dg:sinGl(Z.cont.imp.kind),est:f,cols:colsDe(f)});
     modo==='gru'?INF.grupal():modo==='todos'?INF.todosInd():INF.individual(i)}catch(x){err(x)}
 }
