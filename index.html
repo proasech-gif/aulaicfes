@@ -897,8 +897,10 @@ async function loadPreg(){
   if(M&&M.is_admin){
     if(QF.f==='on')q=q.eq('active',true);if(QF.f==='off')q=q.eq('active',false);if(QF.f==='draft')q=q.eq('status','draft');if(QF.f==='rev')q=q.eq('status','published');
     if(QF.cl==='sin_tema')q=q.or('topic.is.null,topic.eq.');
+    if(QF.cl==='sin_subtema')q=q.or('subtopic.is.null,subtopic.eq.');
     if(QF.cl==='sin_competencia')q=q.or('competency.is.null,competency.eq.');
     if(QF.cl==='sin_componente')q=q.or('component.is.null,component.eq.');
+    if(QF.cl==='sin_evidencia')q=q.or('evidence.is.null,evidence.eq.');
   }else{QF.f='all';QF.cl='all';}
   const r=await q.order('ext_id',{nullsFirst:false}).order('id').range(QF.p*10,QF.p*10+9);
   if(r.error)throw r.error;D.pq=r.data;D.pn=r.count||0;
@@ -907,12 +909,14 @@ async function loadPreg(){
   if(M&&M.is_admin){
     D.pclassCache=D.pclassCache||{};const ck=QF.g+'|'+QF.s;
     if(!D.pclassCache[ck]){
-      const [ct,cc,cp]=await Promise.all([
-        sb.from('questions').select('id',{count:'exact',head:true}).eq('grade',QF.g).eq('subject',QF.s).is('topic',null),
+      const [ct,cs,cc,cp,ce]=await Promise.all([
+        sb.from('questions').select('id',{count:'exact',head:true}).eq('grade',QF.g).eq('subject',QF.s).or('topic.is.null,topic.eq.'),
+        sb.from('questions').select('id',{count:'exact',head:true}).eq('grade',QF.g).eq('subject',QF.s).or('subtopic.is.null,subtopic.eq.'),
         sb.from('questions').select('id',{count:'exact',head:true}).eq('grade',QF.g).eq('subject',QF.s).or('competency.is.null,competency.eq.'),
-        sb.from('questions').select('id',{count:'exact',head:true}).eq('grade',QF.g).eq('subject',QF.s).is('component',null)
+        sb.from('questions').select('id',{count:'exact',head:true}).eq('grade',QF.g).eq('subject',QF.s).or('component.is.null,component.eq.'),
+        sb.from('questions').select('id',{count:'exact',head:true}).eq('grade',QF.g).eq('subject',QF.s).or('evidence.is.null,evidence.eq.')
       ]);
-      if(!ct.error&&!cc.error&&!cp.error)D.pclassCache[ck]={tema:ct.count||0,competencia:cc.count||0,componente:cp.count||0};
+      if(!ct.error&&!cs.error&&!cc.error&&!cp.error&&!ce.error)D.pclassCache[ck]={tema:ct.count||0,subtema:cs.count||0,competencia:cc.count||0,componente:cp.count||0,evidencia:ce.count||0};
     }
     D.pclass=D.pclassCache[ck]||null;
   }
@@ -1123,13 +1127,13 @@ function vPreg0(){
   const adm=!!M.is_admin,av=D.pav||{},gs=Object.keys(av).map(Number).sort((a,b)=>a-b);
   if(!gs.length)return`<div class="bg-white rounded-2xl p-6 shadow text-center text-slate-600">No hay preguntas visibles de tu asignatura todavía.</div>`;
   const subs=Object.keys(av[QF.g]||{}).sort(),st=D.pstat||{on:0,rev:0,tot:0},pages=Math.max(1,Math.ceil((D.pn||0)/10));
-  const F=[['all','Todas'],['on','Visibles'],['off','Ocultas'],['draft','En borrador'],['rev','Revisadas']],CL=[['all','Todas las clasificaciones'],['sin_tema','Sin tema'],['sin_competencia','Sin competencia'],['sin_componente','Sin componente']];
+  const F=[['all','Todas'],['on','Visibles'],['off','Ocultas'],['draft','En borrador'],['rev','Revisadas']],CL=[['all','Todas las clasificaciones'],['sin_tema','Sin tema'],['sin_subtema','Sin subtema'],['sin_competencia','Sin competencia'],['sin_componente','Sin componente'],['sin_evidencia','Sin evidencia']];
   return`<div class="space-y-4"><div class="bg-white rounded-2xl p-4 shadow space-y-3"><h2 class="text-xl font-bold">📚 ${adm?'Revisión del banco de preguntas':'Banco de preguntas de tu asignatura'}</h2>${adm?'':`<p class="text-sm text-slate-600">Ves las preguntas activas de tu asignatura (${E((M.asignaturas||[]).join(', '))}). Solo el administrador puede revisarlas, activarlas u ocultarlas.</p>`}
   <div class="grid sm:grid-cols-4 gap-3"><label class="text-sm">Grado<select class="w-full border rounded-lg p-2 mt-1" onchange="QF.g=+this.value;QF.s='';QF.p=0;go('preg')">${gs.map(g=>`<option ${g==QF.g?'selected':''}>${g}</option>`).join('')}</select></label>
   <label class="text-sm">Materia<select class="w-full border rounded-lg p-2 mt-1" onchange="QF.s=this.value;QF.p=0;go('preg')">${subs.map(s=>`<option ${s==QF.s?'selected':''}>${E(s)}</option>`).join('')}</select></label>
   ${adm?`<label class="text-sm">Mostrar<select class="w-full border rounded-lg p-2 mt-1" onchange="QF.f=this.value;QF.p=0;go('preg')">${F.map(([k,l])=>`<option value="${k}" ${k==QF.f?'selected':''}>${l}</option>`).join('')}</select></label><label class="text-sm">Clasificación<select class="w-full border rounded-lg p-2 mt-1" onchange="QF.cl=this.value;QF.p=0;go('preg')">${CL.map(([k,l])=>`<option value="${k}" ${k==QF.cl?'selected':''}>${l}</option>`).join('')}</select></label>`:''}</div>
   <p class="text-sm text-slate-600">${E(QF.s)} · ${QF.g}°: <b>${st.tot}</b> preguntas${adm?` · <b>${st.on}</b> visibles para estudiantes · <b>${st.rev}</b> revisadas`:''}</p>
-  ${adm&&D.pclass?`<p class="text-xs text-amber-700">Clasificación pendiente en este grado y asignatura: ${D.pclass.tema} sin tema · ${D.pclass.competencia} sin competencia · ${D.pclass.componente} sin componente.</p>`:''}
+  ${adm&&D.pclass?`<p class="text-xs text-amber-700">Clasificación pendiente en este grado y asignatura: ${D.pclass.tema} sin tema · ${D.pclass.subtema} sin subtema · ${D.pclass.competencia} sin competencia · ${D.pclass.componente} sin componente · ${D.pclass.evidencia} sin evidencia.</p>`:''}
   ${adm?`<div class="flex flex-wrap gap-2"><button onclick="bulk({active:true},'Mostrar')" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm">Mostrar todas</button><button onclick="bulk({active:false},'Ocultar')" class="px-4 py-2 rounded-lg bg-slate-200 text-sm">Ocultar todas</button><button onclick="bulk({status:'published'},'Marcar como revisadas')" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm">Marcar todas revisadas</button></div>`:''}</div>
   ${(D.pq||[]).map(q=>{const kk=Array.isArray(q.question_keys)?q.question_keys[0]:q.question_keys,c=kk?kk.correct:-1;return`<div class="border rounded-xl p-4 space-y-2 text-sm ${q.active?'bg-white':'bg-slate-100'}"><div class="flex flex-wrap justify-between gap-2 text-xs text-slate-500"><span>${E(q.ext_id||'ejemplo')} · ${E(q.difficulty||'')}</span>${adm?`<span>${q.active?'👁 Visible':'🚫 Oculta'} · ${q.status==='published'?'✅ Revisada':'📝 Borrador'}</span>`:''}</div>
   ${vQBody(q,false)}
