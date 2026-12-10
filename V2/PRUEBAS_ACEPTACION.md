@@ -155,7 +155,7 @@ Las claves de caché también quedan segmentadas por usuario, rol, institución,
 
 | Caso | Actor | Acción | Resultado esperado |
 |---|---|---|---|
-| BANK-CLS-001 | Administrador | Filtrar preguntas sin tema, competencia o componente | Solo aparecen preguntas con el campo correspondiente vacío o nulo |
+| BANK-CLS-001 | Administrador | Filtrar preguntas sin tema, competencia o componente | Solo aparecen preguntas con el campo correspondiente vacío o nulo para tema, subtema, competencia, componente y evidencia |
 | BANK-CLS-002 | Docente/administrador | Abrir una pregunta del banco | Se muestran tema, subtema, competencia, componente y evidencia; los datos ausentes se rotulan “Sin clasificar” |
 
 
