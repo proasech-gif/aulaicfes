@@ -92,3 +92,14 @@ Fuente oficial: https://www.icfes.gov.co/evaluaciones-icfes/saber-11/guia-de-ori
 - [x] Informar que los 48 ítems auxiliares no están implementados todavía.
 - [ ] Diseñar un módulo independiente para cuestionarios auxiliares, sin alterar el motor de calificación de las cinco pruebas.
 - [ ] Prueba funcional de generación y presentación con cuenta/cursos de prueba autorizados.
+
+
+## Integración Plan de Área → evaluaciones — 9 de diciembre de 2026
+
+Se amplió el flujo de exámenes de clase, periodo y recuperación sin cambiar el esquema de datos ni las RPC existentes:
+- El docente selecciona el grado de la evaluación; el banco se consulta filtrado por ese grado mediante `periodo_banco(p_subject,p_grade)`.
+- La selección de cursos se limita al mismo grado y el guardado vuelve a validar la coherencia antes de insertar.
+- Los temas del Plan de Área se filtran por asignatura, grado y periodo, evitando mezclar mallas de otros grados.
+- El selector de temas informa cuántas preguntas tienen etiqueta de tema coincidente y cuántas contienen el tema en su texto. El docente revisa y selecciona manualmente las preguntas; no hay asociación automática ni publicación sin aprobación.
+
+Validación realizada: sintaxis JavaScript del módulo. Pendiente: prueba visual y funcional con un docente que tenga cursos y Plan de Área de distintos grados. Se reutilizan las tablas `planes_area`, `questions`, `periodo_pruebas`, `periodo_items` y `periodo_targets`; no se aplicó migración de base de datos para este bloque.
