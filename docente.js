@@ -512,6 +512,7 @@ function resumenHTML(){
   return k('📚','blue',dia.length,'Clases del día')+k('✅','green',dic,'Dictadas hoy')+k('⏳','orange',pen,'Pendientes del día')+k('📈','violet',pc,'Cumplimiento de la semana ('+sd+' de '+S.items.length+' clases dictadas)');
 }
 function updRes(){const e=byId('dcp-res');if(e)e.innerHTML=resumenHTML()}
+function updSeguimiento(){const e=byId('dcp-seguimiento');if(e)e.outerHTML=seguimientoSemanaHTML()}
 
 function planParaItem(it){
   const g=parseInt(it.curso,10),y=pd(it.fecha).getFullYear();
@@ -579,7 +580,7 @@ function seguimientoSemanaHTML(){
     const pct=g.conTema?Math.round(g.coinciden/g.conTema*100):0;
     return `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 0;border-top:1px solid #dce9df"><div><b>${esc(g.asignatura||'Sin asignatura')}</b> <span class="dcp-help">${esc(g.curso||'')}</span><div class="dcp-help">${g.total} dictadas · ${g.sinTema} sin tema registrado</div></div><div style="text-align:right"><b>${g.coinciden}/${g.conTema}</b><div class="dcp-help">${g.conTema?pct+'% de coincidencia':'Sin datos comparables'}</div></div></div>`;
   }).join('');
-  return `<section class="aic-card" style="margin:0 0 16px;padding:16px 18px">
+  return `<section id="dcp-seguimiento" class="aic-card" style="margin:0 0 16px;padding:16px 18px">
     <div class="aic-card-head"><div><h3>Seguimiento de mi semana</h3><p>Resumen de tus registros guardados. Las clases pendientes no se cuentan como dictadas.</p></div></div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;margin-top:10px">
       ${k(rows.length,'Clases registradas')}${k(counts.dictada,'Dictadas')}${k(counts.no_dictada,'No dictadas')}${k(counts.pendiente,'Pendientes')}${k(counts.reprogramada,'Reprogramadas')}
@@ -663,7 +664,11 @@ async function sv(id,k,el){
   if(k==='cumplimiento'){
     if(v.trim()==='')v=null;
     else{let n=Math.round(Number(v));if(!isFinite(n))n=0;n=Math.max(0,Math.min(100,n));v=n;el.value=n}
-  }else if(k==='estado'){if(!ESTADOS.some(x=>x[0]===v)){return}}
+  }else if(k==='estado'){
+    if(!ESTADOS.some(x=>x[0]===v))return;
+    if(v==='dictada'&&!String(it.tema||'').trim()){toast('⚠️','Falta el tema','Registra el tema de la clase antes de marcarla como dictada.');el.value=prev||'pendiente';return}
+    if((v==='no_dictada'||v==='reprogramada')&&!String(it.observaciones||'').trim()){toast('⚠️','Falta la justificación','Registra en Observaciones el motivo de la clase no dictada o reprogramada.');el.value=prev||'pendiente';return}
+  }
   else v=v.trim()===''?null:v;
   const prev=it[k];if(prev===v||(prev==null&&v==null))return;
   say('Guardando…');
@@ -673,6 +678,7 @@ async function sv(id,k,el){
     if(k==='tema'){const t=byId('dcp-tp-'+id);if(t)t.textContent=v||'Sin tema todavía'}
     if(k==='estado'){const b=byId('dcp-bd-'+id);if(b){b.className='dcp-badge dcp-b-'+v;b.textContent=estLabel(v)}}
     if(k==='estado'||k==='cumplimiento')updRes();
+    if(k==='estado'||k==='tema'||k==='observaciones')updSeguimiento();
     if((k==='estado'&&v==='dictada')||(k==='tema'&&it.estado==='dictada'))syncCob(it);
   }catch(e){say('No se guardó. Intenta de nuevo.',1);try{err(e)}catch(_){}}
 }
