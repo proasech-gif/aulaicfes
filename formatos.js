@@ -19,6 +19,7 @@ async function abrir(id){
 }
 async function subir(cat,input,personal){
   const file=input.files&&input.files[0];input.value='';if(!file)return;
+  const ext=(file.name.split('.').pop()||'').toLowerCase();if(!['doc','docx','xls','xlsx','pdf','png','jpg','jpeg','odt','ods'].includes(ext))return toast('⚠️','Formato no permitido','Usa Word, Excel, PDF o imagen JPG/PNG.');
   if(file.size>10*1024*1024)return toast('⚠️','El archivo pesa más de 10 MB','Comprímelo o sube uno más liviano.');
   const nom=file.name.replace(/[^\w.\- ]+/g,'_');
   const pers=!!personal||!isDirM();
@@ -34,7 +35,8 @@ async function subir(cat,input,personal){
 }
 async function borrar(id){
   const f=(Z.lista||[]).find(x=>x.id===id);if(!f||!confirm('¿Quitar este formato?'))return;
-  await sb.storage.from('formatos-inst').remove([f.path]);await sb.from('formatos_inst').delete().eq('id',id);
+  const rm=await sb.storage.from('formatos-inst').remove([f.path]);if(rm.error)return err(rm.error);
+  const del=await sb.from('formatos_inst').delete().eq('id',id);if(del.error)return err(del.error);
   await cargar(true);repintar();
 }
 const puedeBorrar=f=>f.owner===M.id||(isDirM()&&!f.personal);
