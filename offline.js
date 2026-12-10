@@ -22,6 +22,21 @@ async function tx(store,modo,fn){const d=await abre();return new Promise((ok,ko)
 const gGet=(k)=>tx('cache','readonly',s=>s.get(k));
 const gPut=(k,v)=>tx('cache','readwrite',s=>s.put(v,k));
 async function limpiaCache(uid){const d=await abre();return new Promise(ok=>{const t=d.transaction('cache','readwrite'),s=t.objectStore('cache'),c=s.openCursor();c.onsuccess=()=>{const x=c.result;if(!x)return;if(!uid||String(x.key).startsWith(uid+'|'))x.delete();x.continue()};t.oncomplete=()=>ok();t.onerror=()=>ok()})}
+async function depuraCacheNoPermitida(){
+  const d=await abre();
+  return new Promise(ok=>{
+    const t=d.transaction('cache','readwrite'),s=t.objectStore('cache'),cur=s.openCursor();
+    cur.onsuccess=()=>{
+      const x=cur.result;if(!x)return;
+      const p=String(x.key||'').split('|'),kind=p[1],name=p[2];
+      const permitido=kind==='rpc'?RPC_CACHE.test(name||''):(kind==='from'&&CACHE_TABLES.has(name));
+      if(!permitido)x.delete();
+      x.continue();
+    };
+    t.oncomplete=()=>ok();t.onerror=()=>ok();t.onabort=()=>ok();
+  });
+}
+depuraCacheNoPermitida().catch(()=>{});
 async function colaTodos(uid){const d=await abre();return new Promise(ok=>{const r=d.transaction('cola','readonly').objectStore('cola').getAll();r.onsuccess=()=>ok((r.result||[]).filter(o=>o.uid===uid).sort((a,b)=>a.ts-b.ts));r.onerror=()=>ok([])})}
 const colaPut=o=>tx('cola','readwrite',s=>s.put(o));
 const colaDel=id=>tx('cola','readwrite',s=>s.delete(id));
