@@ -466,6 +466,7 @@ function vMalla(p){
   const id=p.id,m=draftOf(id),pi=S.mp[id]||0,per=m.periodos[pi],st=estadoMalla(per);
   const resumen=m.periodos.map(x=>({n:x.n,...estadoMalla(x)}));
   const total=resumen.reduce((a,x)=>a+x.filas,0),ok=resumen.reduce((a,x)=>a+x.completos,0);
+  const filasTodas=m.periodos.flatMap(x=>x.filas||[]),acciones=filasTodas.filter(f=>String(f.mejoramiento||'').trim()),pendMej=acciones.filter(f=>!f.mejoramiento_estado||f.mejoramiento_estado==='pendiente').length,enCursoMej=acciones.filter(f=>f.mejoramiento_estado==='en_curso').length,completasMej=acciones.filter(f=>f.mejoramiento_estado==='completado').length,vencidasMej=acciones.filter(f=>f.fecha_seguimiento&&f.fecha_seguimiento<=ymd(new Date())&&f.mejoramiento_estado!=='completado').length;
   return `<div class="dcp-malla"><p class="dcp-help" style="margin:0 0 10px">Organiza los temas por periodo. Completa estándares/DBA, indicadores, evaluación y semanas para que el planeador diario pueda reutilizar la información.</p>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:10px 0">
    <div class="dcp-kpi"><b>${total}</b><span>Temas registrados</span></div>
@@ -473,6 +474,7 @@ function vMalla(p){
    <div class="dcp-kpi"><b>${total-ok}</b><span>Por completar</span></div>
    <div class="dcp-kpi"><b>${total?Math.round(ok/total*100):0}%</b><span>Completitud</span></div>
   </div>
+  <p class="dcp-help" style="margin:0 0 10px">Acciones de mejoramiento: ${acciones.length} · ${pendMej} pendientes · ${enCursoMej} en curso · ${completasMej} completadas · ${vencidasMej} seguimiento(s) por revisar.</p>
   <div class="dcp-tabs">${m.periodos.map((x,k)=>{const q=resumen[k];return `<button class="dcp-tab${k===pi?' on':''}" onclick="DOCP.mPer('${id}',${k})">Periodo ${x.n}<small style="display:block;font-size:10px">${q.completos}/${q.filas} completas</small></button>`}).join('')}</div>
   <div style="background:#e8eee9;height:7px;border-radius:99px;overflow:hidden;margin:8px 0 12px"><i style="display:block;height:100%;width:${st.pct}%;background:#168675;border-radius:99px"></i></div>
   <p class="dcp-help" style="margin:0 0 8px">${st.filas?st.completos+' de '+st.filas+' temas tienen los cinco campos completos en este periodo. '+(st.pendientes?st.pendientes+' requieren revisión.':'Periodo completo.'):'Aún no hay temas registrados en este periodo.'}</p>
