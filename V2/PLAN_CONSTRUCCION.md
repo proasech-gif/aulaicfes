@@ -7,7 +7,7 @@ Construir KAIRUNA sobre el repositorio existente y la misma instancia Supabase `
 - [x] Rama independiente de GitHub.
 - [x] Inspección de tablas y migraciones de Supabase.
 - [x] Confirmación de módulos de evaluación existentes.
-- [x] No se modificaron tablas, registros ni funciones existentes; las estructuras de delegación documental de Secretaría son aditivas y se aplicaron con autorización explícita.
+- [x] No se alteraron columnas ni datos de tablas existentes. Se añadieron estructuras y políticas para Secretaría y RPCs V2 de evaluación; se amplió únicamente la función de delegación de Secretaría para aceptar el nuevo permiso. No se modificaron los motores de calificación.
 
 ## Entrega 1 — Centro de Evaluaciones
 - [x] Panel unificado para docentes y directivos.
@@ -45,7 +45,8 @@ Construir KAIRUNA sobre el repositorio existente y la misma instancia Supabase `
 - [x] Cola offline con deduplicación de escrituras pendientes, bloqueo de reenvíos ambiguos, verificación manual y detección de conflictos de actualización.
 - [ ] Idempotencia garantizada en servidor y matriz completa de operaciones/RPC diferibles.
 - [ ] Pruebas de aislamiento institucional y roles.
-- [ ] Congelar y comparar resultados del Informe ICFES.
+- [x] Comparar archivos base: `icfes.js`, `analisis.js` y `analisis_motor.js` son idénticos a `main`; `informes.js` conserva la distribución original y solo añade tablas de competencia/componente, sin cambiar fórmulas.
+- [ ] Validar los informes con resultados reales autorizados y confirmar equivalencia de cálculos.
 - [ ] Despliegue gradual con reversión.
 
 ## Criterio de terminado
