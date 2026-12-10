@@ -161,3 +161,6 @@ El panel de importación permite descargar un CSV con las filas no interpretable
 ## Protección de adjuntos en mensajería — 9 de diciembre de 2026
 
 Se añadió validación de extensiones admitidas y se eliminó el envío de enlaces firmados de siete días por WhatsApp/correo. El destinatario recibe una indicación para entrar a KAIRUNA y descargar el adjunto desde la conversación autenticada; la descarga interna mantiene su URL firmada de corta duración. No se modificó el esquema ni la RPC de mensajería.
+
+
+El centro de mensajes incorpora búsqueda por asunto, contenido y persona, además de filtros por tipo de mensaje. La lista se actualiza sin reconstruir el formulario de escritura, para conservar el foco mientras se escribe.
