@@ -11,7 +11,7 @@ const MUT=/^(insert|update|upsert|delete)$/;
 const RED=/failed to fetch|networkerror|network request failed|load failed|fetch failed|typeerror|timeout|offline/i;
 const FK=()=>'aula360_forzado_'+(uid()||'x');
 const forzado=()=>{try{return localStorage.getItem(FK())==='1'}catch(e){return false}};
-let idb=null,sb=null,estado={online:navigator.onLine,pend:0,sync:false,err:0,conf:0};
+let idb=null,sb=null,estado={online:navigator.onLine,pend:0,sync:false,err:0,conf:0,rev:0};
 /* ---------- IndexedDB mínima ---------- */
 function abre(){return idb||(idb=new Promise((ok,ko)=>{try{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('cache');d.createObjectStore('cola',{keyPath:'id'})};r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}catch(e){ko(e)}}))}
 async function tx(store,modo,fn){const d=await abre();return new Promise((ok,ko)=>{const t=d.transaction(store,modo),s=t.objectStore(store);let out;try{out=fn(s)}catch(e){return ko(e)}t.oncomplete=()=>ok(out&&out.result!==undefined?out.result:out);t.onerror=()=>ko(t.error);t.onabort=()=>ko(t.error)})}
@@ -81,7 +81,7 @@ async function invalida(tabla){/* las lecturas viejas de esa tabla se reemplazan
 /* ---------- cola y sincronización ---------- */
 let sincronizando=false;
 async function refresca(){
-  try{const u=uid();const L=u?await colaTodos(u):[];estado.pend=L.filter(x=>x.estado==='pend').length;estado.err=L.filter(x=>x.estado==='error').length;estado.conf=L.filter(x=>x.estado==='conflicto').length}catch(e){}
+  try{const u=uid();const L=u?await colaTodos(u):[];estado.pend=L.filter(x=>x.estado==='pend').length;estado.err=L.filter(x=>x.estado==='error').length;estado.conf=L.filter(x=>x.estado==='conflicto').length;estado.rev=L.filter(x=>x.estado==='revisar').length}catch(e){}
   pinta();
 }
 async function conflictoUpdate(real,op){
@@ -93,6 +93,13 @@ async function conflictoUpdate(real,op){
     const r=await b.limit(5);if(r.error||!r.data)return false;
     return r.data.some(x=>x.updated_at&&new Date(x.updated_at).getTime()>op.ts);
   }catch(e){return false}
+}
+async function reintentar(id){
+  const u=uid();if(!u||!navigator.onLine)return aviso('Conéctate a internet antes de reintentar.');
+  const L=await colaTodos(u),op=L.find(x=>x.id===id);
+  if(!op||op.estado!=='revisar')return;
+  if(!confirm('Este cambio pudo haberse guardado en el servidor. Reenviarlo podría duplicar información. ¿Ya verificaste que NO se guardó y deseas reenviarlo?'))return;
+  op.estado='pend';op.msg='Reintento confirmado por el usuario.';await colaPut(op);await sincroniza(true);
 }
 async function sincroniza(manual){
   if(sincronizando||!sb)return;const u=uid();if(!u||!navigator.onLine||forzado())return;
@@ -111,7 +118,7 @@ async function sincroniza(manual){
         let q=op.kind==='rpc'?real.rpc(op.name,...(op.args||[])):real.from(op.name);
         (op.calls||[]).forEach(([m,a])=>{q=q[m](...a)});
         const r=await q;
-        if(esRed(r)){op.intentos++;await colaPut(op);fallo=true;break}
+        if(esRed(r)){op.estado='revisar';op.msg='No se pudo confirmar si el servidor recibió este cambio. Verifica el registro antes de reenviar para evitar duplicados.';op.intentos++;await colaPut(op);fallo=true;break}
         if(r.error){op.estado='error';op.msg=String(r.error.message||r.error).slice(0,200);op.intentos++;await colaPut(op);continue}
         if(op.localId){const d=Array.isArray(r.data)?r.data[0]:r.data;if(d&&d.id!=null){mapa[op.localId]=d.id;await colaPut({id:'map-'+op.localId,uid:u,ts:0,estado:'map',localId:op.localId,real:d.id})}}
         await colaDel(op.id);ok++;
@@ -133,7 +140,7 @@ function pinta(){
 #offl-pan b{color:#0f2a55}#offl-pan button{margin:8px 6px 0 0;padding:7px 12px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;font-weight:700;cursor:pointer}#offl-pan .pri{background:#1d4ed8;color:#fff;border-color:#1e3a8a}`;document.head.appendChild(st)}
     const e=estado;let t,c;
     if(e.sync){t='🔄 Sincronizando…';c='syn'}
-    else if(e.conf||e.err||e.fallo&&e.pend){t='⚠️ Error de sincronización · '+(e.pend+e.err+e.conf)+' pendiente'+((e.pend+e.err+e.conf)>1?'s':'');c='err'}
+    else if(e.conf||e.err||e.rev||e.fallo&&e.pend){t='⚠️ Revisión de sincronización · '+(e.pend+e.err+e.conf+e.rev)+' pendiente'+((e.pend+e.err+e.conf+e.rev)>1?'s':'');c='err'}
     else if(forzado()){t='📴 Modo sin internet activado'+(e.pend?' · '+e.pend+' por enviar':'');c='off'}
     else if(!e.online){t='📴 Sin conexión · trabajando sin internet'+(e.pend?' · '+e.pend+' por enviar':'');c='off'}
     else if(e.pend){t='⏳ '+e.pend+' pendiente'+(e.pend>1?'s':'')+' de sincronizar';c='pen'}
@@ -147,7 +154,7 @@ async function abrePanel(){
   const u=uid();const L=(u?await colaTodos(u):[]).filter(x=>x.estado!=='map');
   panel=document.createElement('div');panel.id='offl-pan';
   const nom=o=>o.kind==='rpc'?o.name:(o.calls[0]?o.calls[0][0]:'')+' en '+o.name;
-  panel.innerHTML=`<b>${estado.online?'Con conexión':'Sin conexión'}</b><div style="margin-top:6px;color:#475569">${L.length?`Hay <b>${L.length}</b> cambio(s) guardados en este dispositivo:<ul style="margin:6px 0 0 16px;padding:0">${L.slice(0,8).map(o=>`<li>${nom(o).replace(/[<>&]/g,'')} — ${o.estado==='pend'?'pendiente':o.estado==='error'?'error: '+(o.msg||'').replace(/[<>&]/g,''):'conflicto: '+(o.msg||'').replace(/[<>&]/g,'')}</li>`).join('')}</ul>`:'Todo está sincronizado. Si pierdes la conexión puedes seguir trabajando: tu trabajo se guarda en este dispositivo y se envía solo al volver internet.'}</div><div><button class="pri" onclick="OFFL.sync(true);document.getElementById('offl-pan').remove()">🔄 Sincronizar ahora</button><button onclick="document.getElementById('offl-pan').remove()">Cerrar</button></div>`;
+  panel.innerHTML=`<b>${estado.online?'Con conexión':'Sin conexión'}</b><div style="margin-top:6px;color:#475569">${L.length?`Hay <b>${L.length}</b> cambio(s) guardados en este dispositivo:<ul style="margin:6px 0 0 16px;padding:0">${L.slice(0,8).map(o=>`<li>${nom(o).replace(/[<>&]/g,'')} — ${o.estado==='pend'?'pendiente':o.estado==='error'?'error: '+(o.msg||'').replace(/[<>&]/g,''):o.estado==='revisar'?'requiere verificación: '+(o.msg||'').replace(/[<>&]/g,''):'conflicto: '+(o.msg||'').replace(/[<>&]/g,'')}</li>`).join('')}</ul>`:'Todo está sincronizado. Si pierdes la conexión puedes seguir trabajando: tu trabajo se guarda en este dispositivo y se envía solo al volver internet.'}</div><div><button class="pri" onclick="OFFL.sync(true);document.getElementById('offl-pan').remove()">🔄 Sincronizar ahora</button><button onclick="document.getElementById('offl-pan').remove()">Cerrar</button></div>`;
   document.body.appendChild(panel);
 }
 /* ---------- preparar para trabajar sin internet ---------- */
@@ -217,5 +224,5 @@ function envolver(cliente){
 addEventListener('online',()=>{estado.online=true;pinta();botonEstado();setTimeout(()=>sincroniza(false),800)});
 addEventListener('offline',()=>{estado.online=false;pinta();botonEstado()});
 document.addEventListener('DOMContentLoaded',()=>{pinta();refresca();setInterval(()=>{if(navigator.onLine&&estado.pend)sincroniza(false)},30000);setTimeout(()=>sincroniza(false),3000)});
-window.OFFL={alterna,botonEstado,forzado,preparar,wrap:envolver,sync:sincroniza,estado:()=>({...estado}),cola:()=>colaTodos(uid()),limpiar:()=>limpiaCache(uid())};
+window.OFFL={alterna,botonEstado,forzado,preparar,wrap:envolver,sync:sincroniza,reintentar,estado:()=>({...estado}),cola:()=>colaTodos(uid()),limpiar:()=>limpiaCache(uid())};
 })();
