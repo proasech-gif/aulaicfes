@@ -135,3 +135,8 @@ La revisión del banco incluye ahora filtros administrativos por metadatos falta
 Se añadió al Centro de Evaluaciones un tablero agregado para Rectoría, Coordinación y administración global. Consulta los intentos visibles por RLS en `attempts`, `periodo_intentos` y `saber_attempts` durante los últimos 12 meses y presenta volumen de intentos, respuestas correctas, proporción agregada de aciertos y actividad mensual. No expone nombres ni respuestas individuales y advierte que el porcentaje no es puntaje oficial ICFES ni una medida suficiente de aprendizaje. Las fuentes sin acceso se excluyen y se informan. No se modificaron tablas, políticas, RPC ni el motor Informe ICFES.
 
 Validación realizada: sintaxis JavaScript. Pendiente: verificación visual y funcional en preview con perfiles directivos autorizados y datos reales; no se han ejecutado pruebas de navegador.
+
+
+## Consulta institucional de grupos — 9 de diciembre de 2026
+
+Se añadió búsqueda textual local a los resultados ya autorizados de consulta de grupos y exportación CSV de la vista seleccionada (lista, asistencia o notas). Los filtros operan únicamente sobre los datos devueltos por la RPC existente `grupo_consulta`; no amplían el acceso de RLS ni consultan datos adicionales. La búsqueda se reinicia al cambiar de grupo o vista.
