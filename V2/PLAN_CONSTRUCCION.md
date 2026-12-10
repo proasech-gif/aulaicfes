@@ -169,3 +169,8 @@ El centro de mensajes incorpora búsqueda por asunto, contenido y persona, adem�
 ## Formatos institucionales — validación y borrado seguro
 
 El módulo de formatos valida extensiones admitidas antes de subir y ahora comprueba los errores devueltos por Storage y la tabla de metadatos al eliminar. No se amplían permisos ni se modifican buckets o tablas.
+
+
+## Seguridad en exportaciones CSV — 9 de diciembre de 2026
+
+Las exportaciones de consulta de grupos, listados de estudiantes, asistencia docente y asistencia a clase neutralizan valores de texto que podrían interpretarse como fórmulas al abrir el CSV en hojas de cálculo. Se conserva el contenido numérico y el formato delimitado existente.
