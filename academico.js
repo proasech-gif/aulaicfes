@@ -27,6 +27,7 @@ async function load(t){
     sb.from('planes_mejora').select('*').order('created_at',{ascending:false}).limit(300),
     sb.from('boletin_comentarios').select('*').order('updated_at',{ascending:false}).limit(1000)]);
   Z.notas=q[0].data||[];Z.asis=q[1].data||[];Z.sin=q[2].data||[];Z.rubs=q[3].data||[];Z.planes=q[4].data||[];Z.coms=q[5].data||[];Z.ok=true;
+  if(isDir()){const u=await sb.rpc('ia_uso_colegio',{p_dias:30});Z.uso=u.data||null}
   if(!isDir()&&!['alertas','plan','boletin','rubricas','comparativo','chat','adapt'].includes(Z.tab))Z.tab='alertas';
 }
 
@@ -70,7 +71,7 @@ function tabsList(){
 }
 function view(){
   const tabs=tabsList().map(x=>`<button onclick="ACAD.tab('${x[0]}')" class="ac-tab${Z.tab===x[0]?' on':''}">${x[1]}</button>`).join('');
-  const sub=!Z.ok?'<p>⏳ Cargando…</p>':({alertas:vAlertas,plan:vPlan,boletin:vBoletin,rubricas:vRubricas,comparativo:vComparativo,planes:vPlanesDir,chat:vChat,adapt:vAdapt}[Z.tab]||vAlertas)();
+  const sub=!Z.ok?'<p>⏳ Cargando…</p>':({alertas:vAlertas,plan:vPlan,boletin:vBoletin,rubricas:vRubricas,comparativo:vComparativo,planes:vPlanesDir,chat:vChat,adapt:vAdapt,uso:vUso}[Z.tab]||vAlertas)();
   return`<div class="aic-card ac" style="padding:20px"><h2 class="ac-h">🎯 Seguimiento académico</h2><p class="ac-p">Detecta a tiempo quién necesita apoyo, crea planes de mejora y comentarios con IA (tú revisas y apruebas), y compara resultados.</p><div class="ac-tabs">${tabs}</div><div class="ac-body">${sub}</div></div>`;
 }
 
@@ -114,6 +115,26 @@ function adImp(){
   const A=Z.ad,t=(document.getElementById('acad-ad-res')||{}).value||(A.res&&A.res.adaptado)||'';
   if(A.res)A.res.adaptado=t;
   doPrint(`<div style="font-family:Arial;font-size:13pt;line-height:1.6"><h2>${e(A.res.titulo||'Versión adaptada')}</h2><p style="font-size:11pt">${A.est?'Estudiante: <b>'+e(A.est)+'</b> · ':''}${A.asig?e(A.asig)+' · ':''}${A.grado?'Grado '+e(A.grado)+' · ':''}${fF(new Date())}</p><div style="white-space:pre-wrap">${e(t)}</div></div>`,{tipo:'ADA',titulo:'Versión adaptada'+(A.est?' · '+A.est:''),sinCodigo:true});
+}
+
+/* ---------- rector: uso de la IA y tiempo ahorrado ---------- */
+const USO_T={calificar:['Calificación / planes / boletín',12],adaptar:['Versiones adaptadas',25],'curso-chat':['Chat sobre los cursos',5],taller:['Talleres con IA',20],recursos:['Recursos con IA',20],guia:['Guías con IA',30]};
+function vUso(){
+  const u=Z.uso;
+  if(!u||!u.total)return'<p style="font-size:14px;color:#64748b">Aún no hay uso de la IA en los últimos 30 días. Cuando los docentes usen la IA (planes de mejora, comentarios de boletín, versiones adaptadas, chat), aquí verás cuánto la usan y cuánto tiempo ahorran.</p>';
+  const min=u.por_tipo.reduce((a,x)=>a+x.n*((USO_T[x.tipo]||[0,15])[1]),0),h=Math.round(min/6)/10;
+  const mx=Math.max(...u.por_dia.map(x=>x.n),1);
+  return`<p style="font-size:13px;color:#64748b;margin-bottom:10px">Últimos 30 días en tu colegio.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+   <div class="aic-card" style="padding:12px;text-align:center"><b style="font-size:24px">${u.total}</b><div style="font-size:12px;color:#64748b">usos de la IA</div></div>
+   <div class="aic-card" style="padding:12px;text-align:center"><b style="font-size:24px">${u.docentes}</b><div style="font-size:12px;color:#64748b">docentes la usaron</div></div>
+   <div class="aic-card" style="padding:12px;text-align:center"><b style="font-size:24px">~${h} h</b><div style="font-size:12px;color:#64748b">tiempo ahorrado (estimado)</div></div></div>
+  <div style="display:flex;align-items:flex-end;gap:3px;height:70px;margin:14px 0 4px">${u.por_dia.map(x=>`<div title="${e(x.d)}: ${x.n}" style="flex:1;max-width:22px;background:#7c3aed;border-radius:3px 3px 0 0;height:${Math.max(6,Math.round(x.n/mx*70))}px"></div>`).join('')}</div>
+  <div class="ac-sub"><b>Para qué la usan</b></div>
+  <div class="aic-table-wrap ac-tw"><table><thead><tr><th>USO</th><th>VECES</th></tr></thead><tbody>${u.por_tipo.map(x=>`<tr><td>${e((USO_T[x.tipo]||[x.tipo])[0])}</td><td>${x.n}</td></tr>`).join('')}</tbody></table></div>
+  <div class="ac-sub" style="margin-top:12px"><b>Por docente</b></div>
+  <div class="aic-table-wrap ac-tw"><table><thead><tr><th>DOCENTE</th><th>VECES</th></tr></thead><tbody>${u.por_docente.map(x=>`<tr><td>${e(x.nombre)}</td><td>${x.n}</td></tr>`).join('')}</tbody></table></div>
+  <p style="font-size:11.5px;color:#64748b;margin-top:8px">El tiempo ahorrado es una <b>estimación</b>: se calcula con minutos promedio por tipo de uso (por ejemplo, 25 min por versión adaptada). No es una medición exacta.</p>`;
 }
 
 /* ---------- chat: pregúntale a la IA sobre tus cursos ---------- */
