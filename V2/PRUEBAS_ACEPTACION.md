@@ -226,3 +226,5 @@ Pendiente: probar archivos reales DOCX/PDF/XLSX/CSV y verificar resultados con c
 
 | LST-PARSE-01 | Importar una fila no reconocible | La fila aparece en problemas con explicación; no se guarda silenciosamente |
 | LST-PARSE-02 | Importar encabezado habitual nombre/documento | El encabezado se ignora sin reportarlo como estudiante |
+
+| LST-CSV-01 | Descargar informe de filas problemáticas | El CSV separa filas no interpretables y documentos duplicados con su motivo |
