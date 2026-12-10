@@ -36,7 +36,8 @@ Construir KAIRUNA sobre el repositorio existente y la misma instancia Supabase `
 - [x] Vincular temas del Plan de Área con el banco y la selección de evaluaciones por asignatura, grado y periodo (selección y aprobación manual del docente).
 - [x] IA propone; el docente revisa y aprueba la incorporación de temas a su malla.
 - [x] Trazabilidad tema → pregunta → evaluación → resultado con análisis agregado por tema, competencia y componente.
-- [ ] Conectar los resultados a recomendaciones y seguimiento del plan de mejoramiento, con aprobación docente.
+- [x] Conectar resultados por tema con acciones de mejoramiento en la fila correspondiente del Plan de Área; el docente redacta y confirma cada acción.
+- [ ] Añadir seguimiento periódico de cumplimiento y medición posterior del impacto de cada acción.
 
 ## Entrega 5 — Offline y calidad
 - [x] Cola offline con deduplicación de escrituras pendientes, bloqueo de reenvíos ambiguos, verificación manual y detección de conflictos de actualización.
