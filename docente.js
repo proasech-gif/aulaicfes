@@ -11,7 +11,7 @@ const DIAS_L=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const ESTADOS=[['pendiente','Planeada'],['dictada','Dictada'],['no_dictada','No dictada'],['reprogramada','Reprogramada']];
 const CAMPOS=[['tema','Tema','i'],['objetivo','Objetivo','t'],['inicio','Inicio (cómo arranca la clase)','t'],['desarrollo','Desarrollo','t'],['cierre','Cierre','t'],['recursos','Recursos','t'],['evaluacion','Evaluación','t'],['tarea','Tarea','t']];
-const MC=[['tema','Tema o contenido'],['estandar','Estándar / DBA'],['indicador','Indicador de logro'],['evaluacion','Evaluación'],['semanas','Semanas'],['mejoramiento','Acción de mejoramiento'],['mejoramiento_estado','Estado de mejoramiento (pendiente / en_curso / completado)'],['fecha_seguimiento','Fecha de seguimiento (AAAA-MM-DD)']];
+const MC=[['tema','Tema o contenido'],['estandar','Estándar / DBA'],['indicador','Indicador de logro'],['evaluacion','Evaluación'],['semanas','Semanas'],['mejoramiento','Acción de mejoramiento']];
 
 /* ===== Estado ===== */
 const S={tab:'plan',planes:[],fecha:'',wk:'',items:[],open:{},busy:false,
@@ -442,6 +442,7 @@ function vPlanForm(){
 }
 function vMallaFila(id,pi,i,f){
   return `<div class="dcp-fila">${MC.map(([k,l])=>`<div><label class="dcp-lbl">${l}</label>${k==='semanas'?`<input type="text" value="${esc(f[k])}" placeholder="1-4" onchange="DOCP.mCampo('${id}',${pi},${i},'${k}',this)">`:`<textarea placeholder="${k==='mejoramiento'?'Acción de refuerzo y seguimiento acordada por el docente':''}" onchange="DOCP.mCampo('${id}',${pi},${i},'${k}',this)">${esc(f[k])}</textarea>`}</div>`).join('')}
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:8px 0"><label class="dcp-lbl">Estado de mejoramiento<select style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px" onchange="DOCP.mCampo('${id}',${pi},${i},'mejoramiento_estado',this)"><option value="" ${!f.mejoramiento_estado?'selected':''}>Sin definir</option><option value="pendiente" ${f.mejoramiento_estado==='pendiente'?'selected':''}>Pendiente</option><option value="en_curso" ${f.mejoramiento_estado==='en_curso'?'selected':''}>En curso</option><option value="completado" ${f.mejoramiento_estado==='completado'?'selected':''}>Completado</option></select></label><label class="dcp-lbl">Fecha de seguimiento<input type="date" style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px" value="${esc(f.fecha_seguimiento)}" onchange="DOCP.mCampo('${id}',${pi},${i},'fecha_seguimiento',this)"></label></div>
     <div class="dcp-fila-b"><button class="dcp-btn sec sm" onclick="DOCP.rAbrir('${id}',${pi},${i})">Sugerir referentes</button><button class="dcp-btn red sm" onclick="DOCP.mDel('${id}',${pi},${i})">Quitar fila</button></div></div>`;
 }
 function vRef(id){
