@@ -82,7 +82,8 @@ function constructor_(kind,name,args0,real){
         const ambiguo=!sinRedAntes&&esRed(r);
         let fingerprint=null;try{fingerprint=kind+'|'+name+'|'+JSON.stringify(kind==='rpc'?args0:[])+'|'+JSON.stringify(calls)}catch(e){}
         if(!ambiguo&&fingerprint){
-          const previo=(await colaTodos(u)).find(x=>x.estado==='pend'&&x.scope===scope&&x.fingerprint===fingerprint);
+          const previo=(await colaTodos(u)).find(x=>(x.estado==='pend'||x.estado==='revisar')&&x.scope===scope&&x.fingerprint===fingerprint);
+          if(previo&&previo.estado==='revisar'){aviso('Ya existe un cambio que requiere verificación. Revisa la cola antes de volver a enviarlo.');return{data:null,error:{message:'Este cambio ya requiere verificación; no se creó otro envío.'},status:409,statusText:'Requiere verificación'};}
           if(previo){
             const payload=esMut?(calls.find(c=>c[0]===first)||[0,[null]])[1][0]:null;
             let dat=esMut?(Array.isArray(payload)?payload.map(x=>({...x})):payload?{...payload}:null):{ok:true,queued:true,sin_conexion:true};
