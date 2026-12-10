@@ -153,3 +153,6 @@ Se amplió el tablero directivo con desglose de intentos de la fuente `attempts`
 
 
 La importación también identifica las filas no interpretables (excepto encabezados comunes) y las presenta en el panel de problemas para que el responsable corrija el archivo antes de guardar; ya no descarta silenciosamente esas líneas.
+
+
+El panel de importación permite descargar un CSV con las filas no interpretables y los documentos duplicados para corregir el archivo de origen sin tener que transcribir los avisos.
