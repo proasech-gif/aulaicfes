@@ -176,3 +176,29 @@ Validación: las políticas nuevas aparecen como `RESTRICTIVE` en el catálogo d
 
 
 Se añadió además una política restrictiva de eliminación en `formatos_inst`: Secretaría no puede borrar metadatos de documentos, ni siquiera los que ella misma haya cargado. La política permisiva preexistente por propiedad del registro queda limitada para este rol. La política de Storage existente tampoco habilita borrado de los archivos cargados bajo el prefijo institucional.
+
+
+## Endurecimiento de interfaz — 9 de diciembre de 2026 (continuación)
+
+Se actualizó `V2/secretaria-delegaciones.js` para centralizar la comprobación de permisos documentales vigentes en la interfaz. La carga de documentos, la apertura de archivos y la visualización del panel documental requieren ahora que la sesión corresponda al rol Secretaría, tenga institución identificada y posea una delegación activa dentro de su periodo de vigencia con el permiso `personal.gestionar_documentos`.
+
+Esta comprobación es una segunda barrera de interfaz; **no sustituye RLS ni las validaciones de las RPC**. La base de datos sigue siendo la autoridad.
+
+### Verificación de base de datos (solo lectura)
+
+- Proyecto Supabase `pmigzkhhqxzhspqmkbvf`: estado `ACTIVE_HEALTHY`, PostgreSQL 17.
+- Las tablas públicas devueltas por el inventario mantienen RLS habilitado.
+- Las seis funciones `secretaria_*` revisadas son `SECURITY DEFINER`, tienen `search_path` fijado y conceden ejecución a `authenticated` (no a `anon`). Las funciones que exponen o modifican datos validan `auth.uid()`, rol, institución, aprobación y/o permiso según su responsabilidad.
+- Las políticas de Secretaría para lectura, inserción y eliminación documental están marcadas como `RESTRICTIVE`; se combinan con las políticas permisivas existentes para limitar el rol Secretaría.
+- No se modificó esquema, función, política, bucket ni dato de Supabase durante esta continuación.
+
+### Calidad y despliegue
+
+El commit de interfaz es `687b71014d70ba6f0431849590d975a707393fd9`. No se obtuvo una ejecución de GitHub Actions asociada a ese commit. El estado de Vercel reportó fallo por límite de compilaciones del plan (`build-rate-limit`); por tanto, este cambio está guardado en la rama, pero **no se declara desplegado ni probado en navegador**.
+
+### Pendientes de validación funcional
+
+- Probar con cuentas reales: rector, Secretaría con permiso vigente, Secretaría sin permiso, delegación programada, vencida y revocada.
+- Verificar que una Secretaría sin permiso no pueda listar ni abrir documentos, incluso manipulando la interfaz; confirmar la denegación en RLS.
+- Probar carga de PDF/Word/Excel/imagen y apertura de URL firmada.
+- Revisar por separado los avisos generales del asesor de seguridad de Supabase sobre funciones heredadas `SECURITY DEFINER` y protección contra contraseñas filtradas. No se aplicaron revocaciones masivas porque podrían romper contratos existentes y requieren revisión individual.
