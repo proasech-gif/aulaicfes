@@ -286,7 +286,10 @@ async function mGuardar(id){
   const p=planById(id);if(!p)return;
   await run(async()=>{
     const m=normMalla(draftOf(id));
-    ok(await sb.from('planes_area').update({malla:m,updated_at:new Date().toISOString()}).eq('id',id));
+    const incompleto=m.periodos.flatMap(x=>x.filas||[]).some(f=>f.mejoramiento_estado==='completado'&&!String(f.mejoramiento_resultado||'').trim());
+    if(incompleto){toast('⚠️','Seguimiento incompleto','Antes de marcar una acción como completada, registra el resultado observado.');return}
+    const guardado=ok(await sb.from('planes_area').update({malla:m,updated_at:new Date().toISOString()}).eq('id',id).select('id').maybeSingle());
+    if(!guardado)throw new Error('El servidor no confirmó la actualización del Plan de Área.');
     p.malla=m;S.draft[id]=JSON.parse(JSON.stringify(m));S.dirty[id]=false;
     toast('✅','Malla guardada','Ya se puede usar en el Día a día.');render();
   });
