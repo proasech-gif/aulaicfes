@@ -97,3 +97,15 @@ Las claves de caché también quedan segmentadas por usuario, rol, institución,
 | OFF-PRIV-002 | Cualquier rol | Consultar perfiles, asistencia, notas, resultados o mensajes | La respuesta no se incorpora a la caché de lectura |
 | OFF-PRIV-003 | Misma cuenta | Cambiar rol, institución o asignaturas autorizadas | La nueva sesión no reutiliza las claves de caché del alcance anterior |
 | OFF-PRIV-004 | Cuenta con caché previa | Actualizar a versión nueva | Las entradas antiguas fuera de lista permitida se purgan; la cola pendiente se conserva |
+
+
+## Delegación documental de Secretaría
+
+| Caso | Actor | Acción | Resultado esperado |
+|---|---|---|---|
+| SEC-DOC-001 | Secretaría sin permiso documental | Consultar `formatos_inst` y Storage `formatos-inst` | RLS restrictivo no devuelve documentos institucionales |
+| SEC-DOC-002 | Secretaría con permiso vigente | Cargar PDF/Word/Excel/JPG/PNG de hasta 10 MiB | Se registra el archivo en la institución asociada |
+| SEC-DOC-003 | Secretaría con permiso vigente | Intentar borrar metadatos o archivo | Operación denegada; Secretaría no puede borrar |
+| SEC-DOC-004 | Rector | Revocar delegación | Consultas, carga y enlaces firmados nuevos dejan de estar autorizados |
+| SEC-DOC-005 | Secretaría | Intentar cargar a otra institución o usar otro prefijo | RLS de tabla y Storage deniega la operación |
+| SEC-DOC-006 | Secretaría con permiso documental pero sin permiso de datos básicos | Abrir el panel | Puede usar documentos; el nombre y los datos de institución no se muestran |
