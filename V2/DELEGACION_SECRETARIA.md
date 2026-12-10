@@ -173,3 +173,6 @@ Se detectó que las políticas permisivas preexistentes podían permitir lectura
 El bucket privado `formatos-inst` tiene un límite configurado de 10 MiB; la interfaz se ajustó a ese máximo. La apertura usa una URL firmada de 120 segundos y navega en la misma pestaña para evitar bloqueo de ventanas emergentes. No se habilitó borrado de documentos.
 
 Validación: las políticas nuevas aparecen como `RESTRICTIVE` en el catálogo de Supabase. No se realizaron pruebas de sesión real.
+
+
+Se añadió además una política restrictiva de eliminación en `formatos_inst`: Secretaría no puede borrar metadatos de documentos, ni siquiera los que ella misma haya cargado. La política permisiva preexistente por propiedad del registro queda limitada para este rol. La política de Storage existente tampoco habilita borrado de los archivos cargados bajo el prefijo institucional.
