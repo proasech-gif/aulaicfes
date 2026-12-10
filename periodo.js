@@ -9,6 +9,7 @@ const fmtF=d=>d?new Date(d).toLocaleString('es-CO',{day:'2-digit',month:'short',
 const nuevoF=()=>({titulo:'',asig:'',grado:11,periodo:1,min:60,intentos:1,abre:'',cierra:'',cursos:[]});
 async function load(t){
   Z.tipo=t==='examc'?'clase':t==='recup'?'recuperacion':'periodo';
+  if(M&&M.role==='prof'&&typeof loadCourses==='function')await loadCourses();
   if(!isEst()&&!window.CUAD)await loadScript('cuadernillo.js?v=5');
   if(isEst()){
     const r=await sb.from('periodo_pruebas').select('id,titulo,asignatura,periodo,minutos,max_intentos,abre,cierra').eq('estado','publicada').order('created_at',{ascending:false});
@@ -21,7 +22,7 @@ async function load(t){
   const s=await sb.from('asignaturas').select('nombre,banco_subject').order('nombre');
   Z.subs=(s.data||[]).filter(x=>x.banco_subject&&(M.is_admin||!(M.asignaturas&&M.asignaturas.length)||M.asignaturas.includes(x.nombre)||(M.banco_subjects||[]).includes(x.banco_subject)));
   try{const pl=await sb.from('planes_area').select('asignatura,grado,malla').eq('docente_id',M.id);Z.plan=pl.data||[]}catch(x){Z.plan=[]}
-  if(!Z.f)Z.f=nuevoF();
+  if(!Z.f){Z.f=nuevoF();const first=(D.courses||[])[0];if(first)Z.f.grado=+first.grade||11;}
 }
 function rerender(){render()}
 /* ---------- helpers de docente ---------- */
