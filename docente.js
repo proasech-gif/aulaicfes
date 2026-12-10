@@ -136,7 +136,7 @@ function normMalla(m){
   const src=(m&&Array.isArray(m.periodos))?m.periodos:[];
   for(let n=1;n<=4;n++){
     const f=src.find(x=>x&&Number(x.n)===n)||src[n-1]||{};
-    const filas=(Array.isArray(f.filas)?f.filas:[]).map(r=>({tema:String(r&&r.tema||''),estandar:String(r&&(r.estandar||r.estandar_dba)||''),indicador:String(r&&r.indicador||''),evaluacion:String(r&&r.evaluacion||''),semanas:String(r&&r.semanas||''),mejoramiento:String(r&&r.mejoramiento||''),mejoramiento_estado:String(r&&r.mejoramiento_estado||''),fecha_seguimiento:String(r&&r.fecha_seguimiento||''),mejoramiento_base:r&&r.mejoramiento_base&&typeof r.mejoramiento_base==='object'?{...r.mejoramiento_base}:null}));
+    const filas=(Array.isArray(f.filas)?f.filas:[]).map(r=>({tema:String(r&&r.tema||''),estandar:String(r&&(r.estandar||r.estandar_dba)||''),indicador:String(r&&r.indicador||''),evaluacion:String(r&&r.evaluacion||''),semanas:String(r&&r.semanas||''),mejoramiento:String(r&&r.mejoramiento||''),mejoramiento_estado:String(r&&r.mejoramiento_estado||''),fecha_seguimiento:String(r&&r.fecha_seguimiento||''),mejoramiento_fecha_aplicacion:String(r&&r.mejoramiento_fecha_aplicacion||''),mejoramiento_evidencia:String(r&&r.mejoramiento_evidencia||''),mejoramiento_resultado:String(r&&r.mejoramiento_resultado||''),mejoramiento_base:r&&r.mejoramiento_base&&typeof r.mejoramiento_base==='object'?{...r.mejoramiento_base}:null}));
     out.periodos.push({n,filas});
   }
   return out;
@@ -274,10 +274,10 @@ function mCampo(id,pi,i,c,el){
   f[c]=el.value;S.dirty[id]=true;
   const b=byId('dcp-dirty-'+id);if(b)b.style.display='';
 }
-function mAdd(id,pi){draftOf(id).periodos[pi].filas.push({tema:'',estandar:'',indicador:'',evaluacion:'',semanas:'',mejoramiento:'',mejoramiento_estado:'',fecha_seguimiento:'',mejoramiento_base:null});S.dirty[id]=true;render()}
+function mAdd(id,pi){draftOf(id).periodos[pi].filas.push({tema:'',estandar:'',indicador:'',evaluacion:'',semanas:'',mejoramiento:'',mejoramiento_estado:'',fecha_seguimiento:'',mejoramiento_fecha_aplicacion:'',mejoramiento_evidencia:'',mejoramiento_resultado:'',mejoramiento_base:null});S.dirty[id]=true;render()}
 function mDel(id,pi,i){
   const f=draftOf(id).periodos[pi].filas[i];
-  if(f&&(f.tema||f.estandar||f.indicador||f.evaluacion||f.mejoramiento||f.mejoramiento_estado||f.fecha_seguimiento||f.mejoramiento_base)&&!confirm('¿Quitar esta fila?'))return;
+  if(f&&(f.tema||f.estandar||f.indicador||f.evaluacion||f.mejoramiento||f.mejoramiento_estado||f.fecha_seguimiento||f.mejoramiento_fecha_aplicacion||f.mejoramiento_evidencia||f.mejoramiento_resultado||f.mejoramiento_base)&&!confirm('¿Quitar esta fila?'))return;
   draftOf(id).periodos[pi].filas.splice(i,1);S.dirty[id]=true;
   if(S.ref&&S.ref.planId===id)S.ref=null;
   render();
@@ -443,6 +443,8 @@ function vPlanForm(){
 function vMallaFila(id,pi,i,f){
   return `<div class="dcp-fila">${MC.map(([k,l])=>`<div><label class="dcp-lbl">${l}</label>${k==='semanas'?`<input type="text" value="${esc(f[k])}" placeholder="1-4" onchange="DOCP.mCampo('${id}',${pi},${i},'${k}',this)">`:`<textarea placeholder="${k==='mejoramiento'?'Acción de refuerzo y seguimiento acordada por el docente':''}" onchange="DOCP.mCampo('${id}',${pi},${i},'${k}',this)">${esc(f[k])}</textarea>`}</div>`).join('')}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:8px 0"><label class="dcp-lbl">Estado de mejoramiento<select style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px" onchange="DOCP.mCampo('${id}',${pi},${i},'mejoramiento_estado',this)"><option value="" ${!f.mejoramiento_estado?'selected':''}>Sin definir</option><option value="pendiente" ${f.mejoramiento_estado==='pendiente'?'selected':''}>Pendiente</option><option value="en_curso" ${f.mejoramiento_estado==='en_curso'?'selected':''}>En curso</option><option value="completado" ${f.mejoramiento_estado==='completado'?'selected':''}>Completado</option></select></label><label class="dcp-lbl">Fecha de seguimiento<input type="date" style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px" value="${esc(f.fecha_seguimiento)}" onchange="DOCP.mCampo('${id}',${pi},${i},'fecha_seguimiento',this)"></label></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:8px 0"><label class="dcp-lbl">Fecha de aplicación<input type="date" style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px" value="${esc(f.mejoramiento_fecha_aplicacion)}" onchange="DOCP.mCampo('${id}',${pi},${i},'mejoramiento_fecha_aplicacion',this)"></label><label class="dcp-lbl">Evidencia / soporte<input type="text" style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px" value="${esc(f.mejoramiento_evidencia)}" placeholder="Ej.: taller, rúbrica, actividad" onchange="DOCP.mCampo('${id}',${pi},${i},'mejoramiento_evidencia',this)"></label></div>
+    <div><label class="dcp-lbl">Resultado del seguimiento</label><textarea placeholder="Describe el resultado observado, sin incluir datos sensibles de estudiantes." onchange="DOCP.mCampo('${id}',${pi},${i},'mejoramiento_resultado',this)">${esc(f.mejoramiento_resultado)}</textarea></div>
     ${f.mejoramiento_base?'<div class="dcp-help" style="margin:4px 0">Línea base registrada: '+esc(f.mejoramiento_base.titulo||'Evaluación')+' · '+(f.mejoramiento_base.porcentaje==null?'—':f.mejoramiento_base.porcentaje+'%')+' · '+(f.mejoramiento_base.fecha?new Date(f.mejoramiento_base.fecha).toLocaleDateString('es-CO'):'')+'</div>':''}
     <div class="dcp-fila-b"><button class="dcp-btn sec sm" onclick="DOCP.rAbrir('${id}',${pi},${i})">Sugerir referentes</button><button class="dcp-btn red sm" onclick="DOCP.mDel('${id}',${pi},${i})">Quitar fila</button></div></div>`;
 }
