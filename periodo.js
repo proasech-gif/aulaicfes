@@ -164,10 +164,10 @@ function tablaAnalisis(titulo,rows,tema){
 }
 function detHtml(){
   const d=Z.det;if(!d.rows)return'<p style="font-size:13px">Cargando…</p>';
-  const anal=d.analisis;
+  const anal=d.analisis,puedeAnalizar=!!(M&&(M.role==='prof'||M.is_admin));
   const analHtml=anal?`<div class="mt-3 p-3 rounded-xl" style="background:#f3f6f2;border:1px solid #dce7e2"><div class="text-xs text-slate-600">Análisis agregado de ${anal.intentos} intento(s). Los porcentajes se calculan sobre respuestas con clave disponible; los ítems sin clave se cuentan aparte.</div>${tablaAnalisis('Desempeño por tema',anal.tema,true)}${tablaAnalisis('Desempeño por subtema',anal.subtema,false)}${tablaAnalisis('Desempeño por competencia',anal.competencia,false)}${tablaAnalisis('Desempeño por componente',anal.componente,false)}</div>`:d.cargandoAnalisis?'<p class="text-sm text-slate-500 mt-3">Calculando análisis por tema, competencia y componente…</p>':d.errorAnalisis?`<p class="text-sm text-amber-700 mt-3">${e(d.errorAnalisis)}</p>`:'';
   return`<div class="aic-table-wrap" style="margin-top:10px"><table><thead><tr><th>ESTUDIANTE</th><th>ACIERTOS</th><th>NOTA /100</th><th>FECHA</th></tr></thead><tbody>${d.rows.map(r=>`<tr><td>${e(r.profiles?.full_name||'')}</td><td>${r.correct}/${r.total}</td><td><b>${r.score}</b></td><td>${fmtF(r.created_at)}</td></tr>`).join('')||'<tr><td colspan="4">Nadie la ha presentado.</td></tr>'}</tbody></table></div>
-  <div class="mt-3"><button class="aic-link" onclick="PER.analizar('${d.id}')">${anal?'Ocultar análisis por tema':'📊 Analizar por tema, competencia y componente'}</button>${analHtml}</div>`;
+  <div class="mt-3">${puedeAnalizar?`<button class="aic-link" onclick="PER.analizar('${d.id}')">${anal?'Ocultar análisis por tema':'📊 Analizar por tema, competencia y componente'}</button>`:''}${puedeAnalizar?analHtml:''}</div>`;
 }
 /* ---------- vista estudiante ---------- */
 function viewEst(){
@@ -231,7 +231,7 @@ const api={
     Z.det={id,rows:r.data||[]};rerender();
   },
   async analizar(id){
-    if(!Z.det||Z.det.id!==id||Z.det.cargandoAnalisis)return;
+    if(!M||!(M.role==='prof'||M.is_admin)||!Z.det||Z.det.id!==id||Z.det.cargandoAnalisis)return;
     if(Z.det.analisis){Z.det.analisis=null;Z.det.errorAnalisis=null;return rerender()}
     Z.det.cargandoAnalisis=true;Z.det.errorAnalisis=null;rerender();
     try{Z.det.analisis=await cargarAnalisisTemas(id)}
