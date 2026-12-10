@@ -58,3 +58,14 @@ El módulo Plan de Área ya incluye una importación asistida con revisión huma
 Se ajustó `offline.js`: si el navegador ya reporta ausencia de red antes de ejecutar una escritura, la operación se encola como pendiente porque no se envió al servidor. Si la petición sí se envió y después se pierde la respuesta, la operación queda en estado `revisar`; no se reenvía automáticamente. El usuario debe comprobar si el servidor recibió el cambio antes de confirmar un reintento. Esto reduce el riesgo de duplicados, pero no sustituye claves idempotentes en servidor ni garantiza entrega exactamente una vez.
 
 Validación realizada: sintaxis JavaScript de `offline.js`. Pendiente: pruebas de desconexión real, pérdida de respuesta, reanudación y reintento controlado en navegador/dispositivo.
+
+
+## Evaluaciones por grado y alineación curricular
+
+| Caso | Actor | Acción | Resultado esperado |
+|---|---|---|---|
+| EVAL-GR-001 | Docente con cursos de varios grados | Seleccionar grado 9 | Solo se muestran cursos de grado 9 y el banco se consulta con `p_grade=9` |
+| EVAL-GR-002 | Docente | Guardar examen para curso de grado distinto al elegido | La interfaz y validación previa impiden mezclar grados |
+| EVAL-PA-001 | Docente con Plan de Área | Seleccionar asignatura, grado y periodo | Solo aparecen temas de esa malla y periodo |
+| EVAL-PA-002 | Docente | Elegir tema sin preguntas etiquetadas | Se muestran conteos transparentes de etiquetas y coincidencias textuales; no se inventa cobertura |
+| EVAL-PA-003 | Docente | Seleccionar preguntas y publicar | Solo se guardan preguntas marcadas manualmente y cursos del grado elegido |
