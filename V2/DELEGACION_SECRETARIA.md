@@ -1,6 +1,6 @@
 # Delegación de funciones a Secretaría — diseño seguro
 
-**Estado:** estructura y funciones base aplicadas y verificadas en Supabase; integración de interfaz y recurso protegido pendiente.  
+**Estado:** delegación, consulta institucional y gestión documental integradas en la rama V2; las pruebas funcionales con cuentas reales siguen pendientes.  
 **Rama:** `aula-icfes-profesional-v2`
 
 ## Objetivo
@@ -22,7 +22,7 @@ Permitir que Rectoría delegue tareas administrativas concretas a una cuenta `se
 |---|---|---|
 | `institucion.ver_datos_basicos` | Consultar nombre, sede, dirección y canales institucionales | Sí |
 | `personal.ver_directorio_basico` | Consultar nombre, cargo y correo institucional | Sí |
-| `personal.gestionar_documentos` | Recibir y clasificar documentos administrativos, sin editar perfiles | Posterior |
+| `personal.gestionar_documentos` | Cargar y consultar documentos institucionales no sensibles | Implementado con límites RLS/Storage |
 | `estudiantes.ver_datos_matricula` | Consultar datos mínimos de matrícula | No; requiere revisión de privacidad |
 | `estudiantes.gestionar_documentos` | Adjuntar documentos administrativos de matrícula | No; requiere controles de privacidad |
 | `asistencia.ver_resumen` | Consultar consolidados, sin editar registros | Posterior |
@@ -104,7 +104,10 @@ Crear, solo tras autorización expresa:
 - [x] Aplicar migración aditiva en el proyecto Supabase existente.
 - [x] Crear funciones de servidor específicas, permisos de ejecución restringidos y políticas RLS.
 - [x] Implementar interfaz real de concesión/revocación para el primer permiso.
-- [ ] Conectar el permiso `institucion.ver_datos_basicos` a una consulta institucional mínima protegida.
+- [x] Conectar `institucion.ver_datos_basicos` a una consulta institucional mínima protegida.
+- [x] Habilitar `personal.gestionar_documentos` con validación de delegación vigente.
+- [x] Restringir lectura, carga y apertura de documentos en tabla y Storage para Secretaría.
+- [ ] Probar concesión, revocación, vencimiento y carga/descarga con cuentas reales autorizadas.
 - [ ] Probar con cuentas reales autorizadas antes de ampliar.
 
 ## Estado actual — actualización 2026-12-09
@@ -161,3 +164,12 @@ La pantalla de Rectoría permite seleccionar permisos individualmente. El panel 
 La interfaz reutiliza la base y el almacenamiento existentes; no se creó una segunda base ni otro bucket. Se actualizó el cargador del módulo y la caché offline a `kairuna-v1.15.0`.
 
 **Validaciones realizadas:** migración aplicada; políticas nuevas visibles en el catálogo de RLS; sintaxis JavaScript del módulo validada. **Pendiente:** prueba funcional con cuentas reales de Rector y Secretaría, y comprobación del flujo de carga/descarga en navegador. No declarar el flujo probado hasta completar esa prueba.
+
+
+## Endurecimiento documental — 9 de diciembre de 2026
+
+Se detectó que las políticas permisivas preexistentes podían permitir lectura de documentos institucionales por cualquier perfil de la misma institución. Para el rol Secretaría se añadieron políticas **restrictivas** (no solo permisivas) en `formatos_inst` y `storage.objects`: el rol Secretaría requiere cuenta activa/aprobada, prefijo de su institución y permiso documental vigente. Los demás roles conservan el alcance que ya tenían en sus políticas existentes.
+
+El bucket privado `formatos-inst` tiene un límite configurado de 10 MiB; la interfaz se ajustó a ese máximo. La apertura usa una URL firmada de 120 segundos y navega en la misma pestaña para evitar bloqueo de ventanas emergentes. No se habilitó borrado de documentos.
+
+Validación: las políticas nuevas aparecen como `RESTRICTIVE` en el catálogo de Supabase. No se realizaron pruebas de sesión real.
