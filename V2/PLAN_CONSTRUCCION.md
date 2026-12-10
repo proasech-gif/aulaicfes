@@ -28,7 +28,8 @@ Construir KAIRUNA sobre el repositorio existente y la misma instancia Supabase `
 - [ ] Implementar los cuestionarios auxiliares en un módulo separado, sin alterar el motor de calificación.
 - [ ] Pruebas de cuadernillos y hojas de respuesta.
 - [ ] OMR: revisión humana obligatoria de marcas ambiguas.
-- [ ] Reportes por estudiante, grupo, área y competencia.
+- [x] Reportes por estudiante y grupo en pruebas de periodo; por área, competencia y componente en Saber 11.
+- [ ] Unificar los resultados en un tablero institucional longitudinal con filtros por año, grado y sede.
 
 ## Entrega 4 — Integración curricular
 - [x] Reutilizar `planes_area` y sus archivos existentes.
