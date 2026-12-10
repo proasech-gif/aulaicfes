@@ -9,6 +9,10 @@ const DB='aula360_offline',MAXC=1500000;
 const RPC_COLA=/^(submit_attempt|periodo_enviar|saber_submit|lab_guardar_entrega|lab_registrar_asistencia|mensaje_enviar|permiso_guardar)$/;
 const MUT=/^(insert|update|upsert|delete)$/;
 const RED=/failed to fetch|networkerror|network request failed|load failed|fetch failed|typeerror|timeout|offline/i;
+// Cachear solo contenido educativo y de planeación. Datos personales, notas, asistencia,
+// mensajes, documentos y resultados permanecen fuera de la caché local de lectura.
+const CACHE_TABLES=new Set(['asignaturas','questions','courses','planes_area','planeador_diario','planeador_config','referentes','colegios','municipios','departamentos','simulacros','simulacro_targets','saber_sims','saber_sim_items','saber_sim_targets','periodo_pruebas','periodo_items','periodo_targets']);
+const RPC_CACHE=/^(periodo_banco)$/;
 const FK=()=>'aula360_forzado_'+(uid()||'x');
 const forzado=()=>{try{return localStorage.getItem(FK())==='1'}catch(e){return false}};
 let idb=null,sb=null,estado={online:navigator.onLine,pend:0,sync:false,err:0,conf:0,rev:0};
@@ -45,10 +49,11 @@ function constructor_(kind,name,args0,real){
     const esRpcCola=kind==='rpc'&&RPC_COLA.test(name);
     const u=uid();
     let key=null;try{key=u+'|'+kind+'|'+name+'|'+JSON.stringify(args0)+'|'+JSON.stringify(calls)}catch(e){}
+    const cacheable=kind==='rpc'?RPC_CACHE.test(name):(kind==='from'&&CACHE_TABLES.has(name));
     let r;
     const F=forzado()&&!!u;
     const sinRedAntes=F||!navigator.onLine;
-    if(F&&!esMut&&!esRpcCola&&key){try{const c=await gGet(key);if(c&&c.s){const o=JSON.parse(c.s);return{data:o.data,count:o.count,error:null,status:200,statusText:'OK (copia local)',offline:true}}}catch(e){}}
+    if(F&&!esMut&&!esRpcCola&&key&&cacheable){try{const c=await gGet(key);if(c&&c.s){const o=JSON.parse(c.s);return{data:o.data,count:o.count,error:null,status:200,statusText:'OK (copia local)',offline:true}}}catch(e){}}
     if((F||!navigator.onLine)&&(esMut||esRpcCola))r={data:null,error:{message:'Failed to fetch (modo sin internet)'}};
     else try{r=await run()}catch(e){r={data:null,error:{message:String(e&&e.message||e)}}}
     if(esMut||esRpcCola){
@@ -72,8 +77,8 @@ function constructor_(kind,name,args0,real){
       return r;
     }
     // lectura
-    if(!r.error&&key&&u){try{const s=JSON.stringify({data:r.data,count:r.count==null?null:r.count});if(s.length<MAXC)gPut(key,{s,ts:Date.now()}).catch(()=>{})}catch(e){}}
-    else if(esRed(r)&&key&&u){
+    if(!r.error&&key&&u&&cacheable){try{const s=JSON.stringify({data:r.data,count:r.count==null?null:r.count});if(s.length<MAXC)gPut(key,{s,ts:Date.now()}).catch(()=>{})}catch(e){}}
+    else if(esRed(r)&&key&&u&&cacheable){
       try{const c=await gGet(key);if(c&&c.s){const o=JSON.parse(c.s);return{data:o.data,count:o.count,error:null,status:200,statusText:'OK (copia local)',offline:true}}}catch(e){}
     }
     return r;
