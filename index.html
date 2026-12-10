@@ -925,8 +925,10 @@ async function saveQClass(id){
   const val=k=>{const el=document.getElementById('qcl_'+k);return el&&el.value.trim()?el.value.trim():null};
   const patch={topic:val('topic'),subtopic:val('subtopic'),competency:val('competency'),component:val('component'),evidence:val('evidence')};
   if(!confirm('¿Guardar estos metadatos de clasificación? El enunciado, las opciones y la clave de respuesta no cambiarán.'))return;
-  const{error}=await sb.from('questions').update(patch).eq('id',id);if(error)return err(error);
-  QED.id='';if(D.pclassCache)delete D.pclassCache[QF.g+'|'+QF.s];try{await loadPreg()}catch(e){return err(e)}render();toast('✅','Clasificación guardada','Se actualizaron los metadatos; el contenido y la clave de respuesta no se modificaron.');
+  const result=await sb.from('questions').update(patch).eq('id',id);if(result.error)return err(result.error);
+  QED.id='';if(D.pclassCache)delete D.pclassCache[QF.g+'|'+QF.s];
+  if(result.queued){const q=(D.pq||[]).find(x=>x.id===id);if(q)Object.assign(q,patch);D.pclass=null;render();toast('⏳','Clasificación pendiente de sincronizar','El cambio está guardado en este dispositivo y se enviará al recuperar internet. Evita cerrar sesión antes de sincronizar.');return;}
+  try{await loadPreg()}catch(e){return err(e)}render();toast('✅','Clasificación guardada','Se actualizaron los metadatos; el contenido y la clave de respuesta no se modificaron.');
 }
 async function setQ(id,patch){const{error}=await sb.from('questions').update(patch).eq('id',id);if(error)return err(error);try{await loadPreg()}catch(e){err(e)}render()}
 async function bulk(patch,txt){
