@@ -188,3 +188,15 @@ Las claves de caché también quedan segmentadas por usuario, rol, institución,
 | TAB-EVAL-005 | Usuario no directivo | Abrir el tablero institucional | No se muestra el tablero agregado institucional |
 
 Pendiente: ejecución visual y funcional con perfiles autorizados en preview; la validación actual es estática y de sintaxis.
+
+
+## Consulta de grupos — búsqueda y exportación
+
+| Caso | Acción | Resultado esperado |
+|---|---|---|
+| CGR-CSV-01 | Consultar lista, asistencia o notas y exportar | CSV contiene las columnas correspondientes a la vista seleccionada |
+| CGR-FILTRO-01 | Buscar por texto visible | Se filtran solo los registros ya recibidos de `grupo_consulta` |
+| CGR-FILTRO-02 | Cambiar grupo o vista | Se limpia el texto de búsqueda para no ocultar resultados por un filtro anterior |
+| CGR-SEG-01 | Consultar como directivo | No se amplían permisos ni se omiten controles RLS existentes |
+
+Pendiente: prueba visual/funcional con perfiles reales autorizados.
