@@ -11,7 +11,7 @@ const DIAS_L=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const ESTADOS=[['pendiente','Planeada'],['dictada','Dictada'],['no_dictada','No dictada'],['reprogramada','Reprogramada']];
 const CAMPOS=[['tema','Tema','i'],['objetivo','Objetivo','t'],['inicio','Inicio (cómo arranca la clase)','t'],['desarrollo','Desarrollo','t'],['cierre','Cierre','t'],['recursos','Recursos','t'],['evaluacion','Evaluación','t'],['tarea','Tarea','t']];
-const MC=[['tema','Tema o contenido'],['estandar','Estándar / DBA'],['indicador','Indicador de logro'],['evaluacion','Evaluación'],['semanas','Semanas']];
+const MC=[['tema','Tema o contenido'],['estandar','Estándar / DBA'],['indicador','Indicador de logro'],['evaluacion','Evaluación'],['semanas','Semanas'],['mejoramiento','Acción de mejoramiento']];
 
 /* ===== Estado ===== */
 const S={tab:'plan',planes:[],fecha:'',wk:'',items:[],open:{},busy:false,
@@ -136,7 +136,7 @@ function normMalla(m){
   const src=(m&&Array.isArray(m.periodos))?m.periodos:[];
   for(let n=1;n<=4;n++){
     const f=src.find(x=>x&&Number(x.n)===n)||src[n-1]||{};
-    const filas=(Array.isArray(f.filas)?f.filas:[]).map(r=>({tema:String(r&&r.tema||''),estandar:String(r&&(r.estandar||r.estandar_dba)||''),indicador:String(r&&r.indicador||''),evaluacion:String(r&&r.evaluacion||''),semanas:String(r&&r.semanas||'')}));
+    const filas=(Array.isArray(f.filas)?f.filas:[]).map(r=>({tema:String(r&&r.tema||''),estandar:String(r&&(r.estandar||r.estandar_dba)||''),indicador:String(r&&r.indicador||''),evaluacion:String(r&&r.evaluacion||''),semanas:String(r&&r.semanas||''),mejoramiento:String(r&&r.mejoramiento||'')}));
     out.periodos.push({n,filas});
   }
   return out;
@@ -274,10 +274,10 @@ function mCampo(id,pi,i,c,el){
   f[c]=el.value;S.dirty[id]=true;
   const b=byId('dcp-dirty-'+id);if(b)b.style.display='';
 }
-function mAdd(id,pi){draftOf(id).periodos[pi].filas.push({tema:'',estandar:'',indicador:'',evaluacion:'',semanas:''});S.dirty[id]=true;render()}
+function mAdd(id,pi){draftOf(id).periodos[pi].filas.push({tema:'',estandar:'',indicador:'',evaluacion:'',semanas:'',mejoramiento:''});S.dirty[id]=true;render()}
 function mDel(id,pi,i){
   const f=draftOf(id).periodos[pi].filas[i];
-  if(f&&(f.tema||f.estandar||f.indicador||f.evaluacion)&&!confirm('¿Quitar esta fila?'))return;
+  if(f&&(f.tema||f.estandar||f.indicador||f.evaluacion||f.mejoramiento)&&!confirm('¿Quitar esta fila?'))return;
   draftOf(id).periodos[pi].filas.splice(i,1);S.dirty[id]=true;
   if(S.ref&&S.ref.planId===id)S.ref=null;
   render();
@@ -441,7 +441,7 @@ function vPlanForm(){
   </div></div>`;
 }
 function vMallaFila(id,pi,i,f){
-  return `<div class="dcp-fila">${MC.map(([k,l])=>`<div><label class="dcp-lbl">${l}</label>${k==='semanas'?`<input type="text" value="${esc(f[k])}" placeholder="1-4" onchange="DOCP.mCampo('${id}',${pi},${i},'${k}',this)">`:`<textarea onchange="DOCP.mCampo('${id}',${pi},${i},'${k}',this)">${esc(f[k])}</textarea>`}</div>`).join('')}
+  return `<div class="dcp-fila">${MC.map(([k,l])=>`<div><label class="dcp-lbl">${l}</label>${k==='semanas'?`<input type="text" value="${esc(f[k])}" placeholder="1-4" onchange="DOCP.mCampo('${id}',${pi},${i},'${k}',this)">`:`<textarea placeholder="${k==='mejoramiento'?'Acción de refuerzo y seguimiento acordada por el docente':''}" onchange="DOCP.mCampo('${id}',${pi},${i},'${k}',this)">${esc(f[k])}</textarea>`}</div>`).join('')}
     <div class="dcp-fila-b"><button class="dcp-btn sec sm" onclick="DOCP.rAbrir('${id}',${pi},${i})">Sugerir referentes</button><button class="dcp-btn red sm" onclick="DOCP.mDel('${id}',${pi},${i})">Quitar fila</button></div></div>`;
 }
 function vRef(id){
