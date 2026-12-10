@@ -97,3 +97,8 @@ El análisis de una evaluación posterior compara el porcentaje de aciertos del 
 El módulo `planeador.js` valida ahora fecha, asignatura y grado antes de guardar. Las actualizaciones verifican que el servidor devuelva el identificador del registro modificado, para no presentar como exitoso un cambio bloqueado por RLS. Antes de enviar a Rectoría o Coordinación, exige un tema/unidad y al menos una actividad de secuencia didáctica o desarrollo real; además valida la lista de destinatarios. La actualización no crea tablas ni cambia políticas/RPC. Se mantienen separados los estados planeado y ejecutado; no se infiere cobertura o aprendizaje por el simple envío del documento.
 
 Pruebas pendientes: flujo autenticado con docente, rechazo de actualización sin permiso, envío a cada destinatario, datos vacíos, tema y actividades de semana, y visualización directiva.
+
+
+## Confirmación de escrituras del diario — 9 de diciembre de 2026
+
+El diario de campo ahora comprueba que el servidor devuelva el registro actualizado o eliminado antes de reflejar la operación como exitosa en la interfaz. La carga de tema desde el Plan de Área y la copia semanal también verifican las actualizaciones de filas existentes. Esto evita mensajes de «Guardado» o desapariciones visuales cuando RLS bloquea la operación o el registro ya no está disponible. No se modifica el esquema ni se amplían permisos.
