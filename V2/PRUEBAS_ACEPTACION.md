@@ -240,3 +240,7 @@ Pendiente: probar archivos reales DOCX/PDF/XLSX/CSV y verificar resultados con c
 | MSG-ADJ-04 | Descargar desde la conversación autenticada | Se genera enlace firmado de corta duración |
 
 Pendiente: prueba funcional con dos cuentas autorizadas y archivos reales.
+
+
+| MSG-BUS-01 | Buscar por asunto, contenido o persona | Se filtran los mensajes visibles sin perder el foco del campo |
+| MSG-BUS-02 | Filtrar por tipo y cambiar entre recibidos/enviados | La lista muestra únicamente el tipo y bandeja seleccionados |
