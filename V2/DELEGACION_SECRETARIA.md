@@ -1,6 +1,6 @@
 # Delegación de funciones a Secretaría — diseño seguro
 
-**Estado:** diseño técnico preparado; no aplicado a Supabase.  
+**Estado:** estructura y funciones base aplicadas y verificadas en Supabase; integración de interfaz y recurso protegido pendiente.  
 **Rama:** `aula-icfes-profesional-v2`
 
 ## Objetivo
@@ -101,11 +101,25 @@ Crear, solo tras autorización expresa:
 - [x] Separar Secretaría en la navegación y bloquear rutas no delegadas en el cliente.
 - [x] Mantener al administrador global separado.
 - [x] Inspeccionar en solo lectura políticas actuales de `profiles` y confirmar que `permisos` tiene otro propósito.
-- [ ] Aprobar y aplicar migración aditiva.
-- [ ] Crear funciones de servidor específicas y políticas RLS.
+- [x] Aplicar migración aditiva en el proyecto Supabase existente.
+- [x] Crear funciones de servidor específicas, permisos de ejecución restringidos y políticas RLS.
 - [ ] Implementar interfaz real de concesión/revocación.
-- [ ] Habilitar primero la consulta de datos institucionales básicos.
+- [ ] Conectar el permiso `institucion.ver_datos_basicos` a una consulta institucional mínima protegida.
 - [ ] Probar con cuentas reales autorizadas antes de ampliar.
 
-## Estado actual
-Este documento es un diseño, no una autorización para modificar la base de datos. La inspección realizada fue de solo lectura: no se crearon tablas, políticas, funciones, permisos ni registros. La aplicación no debe presentar permisos como activos hasta que el servidor los valide.
+## Estado actual — actualización 2026-12-09
+La migración aditiva `secretaria_delegaciones_seguras` se aplicó al proyecto Supabase existente `pmigzkhhqxzhspqmkbvf`.
+
+Se crearon únicamente:
+- `secretaria_delegaciones` y `secretaria_delegacion_permisos`, con RLS habilitada.
+- RPC `secretaria_listar_cuentas()`: rector aprobado consulta cuentas Secretaría aprobadas y activas de su institución.
+- RPC `secretaria_crear_delegacion(...)`: valida rector, institución, cuenta Secretaría, lista cerrada de permisos y vigencia máxima de 90 días.
+- RPC `secretaria_revocar_delegacion(uuid)`: revocación limitada al rector dueño de la delegación.
+- RPC `secretaria_tiene_permiso(text)`: verifica la delegación vigente de la cuenta autenticada.
+- Función auxiliar de lectura limitada para las políticas RLS.
+
+Las tablas solo conceden lectura a `authenticated`; las escrituras se realizan por RPC con validaciones de servidor. Se revocó ejecución a `PUBLIC` y `anon` en las funciones nuevas. La verificación confirmó RLS activa en ambas tablas. No se modificaron tablas, datos ni funciones preexistentes.
+
+**Límite importante:** todavía no se conectó el permiso a una consulta real de datos institucionales ni se construyó la pantalla de concesión/revocación. El catálogo inicial solo admite `institucion.ver_datos_basicos`. La revisión de asesores de seguridad sigue mostrando alertas preexistentes en otras funciones/tablas del proyecto; las funciones nuevas aparecen como SECURITY DEFINER ejecutables por usuarios autenticados porque son RPC protegidas y validadas. No se alteraron esas funciones preexistentes.
+
+No se han creado delegaciones ni se han otorgado permisos a usuarios reales. La función no habilita acceso efectivo a datos hasta que la consulta destino compruebe `secretaria_tiene_permiso('institucion.ver_datos_basicos')`.
