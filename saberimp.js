@@ -92,7 +92,7 @@ async function crearSaber(){
 }
 function totHtml(){const f=Z.fd,t=(+f.n||0)*(f.a||[]).length,bien=(+f.n||0)>=30&&(+f.n||0)<=60&&t<=402;
   const hojas=Math.ceil(t/134);
-  return`<b>Total del diagnóstico: ${t} preguntas · ${hojas} hoja(s) de respuestas</b> <span style="color:${bien?'#15803d':'#b91c1c'}">${bien?'✔ válido':'✖ mínimo 30 por área, máximo 60 por área y 402 preguntas en total'}</span><div style="font-size:11px;color:#64748b;margin-top:3px">Se generan cuadernillos de máximo 134 preguntas para que coincidan con las hojas de respuestas existentes. La plataforma verifica la cobertura antes de guardar.</div>`}
+  return`<b>Total del diagnóstico: ${t} preguntas · ${hojas} hoja(s) de respuestas</b> <span style="color:${bien?'#168675':'#b91c1c'}">${bien?'✔ válido':'✖ mínimo 30 por área, máximo 60 por área y 402 preguntas en total'}</span><div style="font-size:11px;color:#64748b;margin-top:3px">Se generan cuadernillos de máximo 134 preguntas para que coincidan con las hojas de respuestas existentes. La plataforma verifica la cobertura antes de guardar.</div>`}
 function totDiag(){const el=document.getElementById('dg-tot');if(el)el.innerHTML=totHtml()}
 async function crearDiag(){
   const f=Z.fd;if(!f.c.length)return toast('⚠️','Elige los grupos','Marca uno o más grupos.');
@@ -200,11 +200,11 @@ function estructura(){
 function cardIA(){
   const c=Z.cob;if(!c)return'';
   const filas=c.filas||[],ok=filas.every(f=>+f.disponibles>=+f.necesarias);
-  return`<div style="margin:12px 0;border:2px solid ${Z.ia?'#7c3aed':'#e2e8f0'};border-radius:14px;padding:12px;background:${Z.ia?'#faf5ff':'#fff'}">
+  return`<div style="margin:12px 0;border:2px solid ${Z.ia?'#168675':'#e2e8f0'};border-radius:14px;padding:12px;background:${Z.ia?'#edf7f3':'#fff'}">
   <label style="display:flex;gap:8px;align-items:flex-start;font-size:14px;cursor:pointer"><input type="checkbox" ${Z.ia?'checked':''} onchange="SIMP.setIa(this.checked)" style="margin-top:3px"><span><b>🤖 Simulacro con preguntas nuevas hechas por la IA (estilo ICFES)</b><br><span style="font-size:12px;color:#64748b">Preguntas originales de 11° con las competencias y componentes de cada prueba del Saber 11, textos continuos, discontinuos y mixtos, revisadas por la IA. Si no marcas esto, se arma con el banco normal.</span></span></label>
   <div style="margin-top:8px;overflow-x:auto"><table style="font-size:12px;border-collapse:collapse;width:100%;max-width:560px"><tr style="color:#64748b;text-align:left"><th>Prueba</th><th>Preguntas IA listas</th><th>Se necesitan</th><th></th></tr>
-  ${filas.map(f=>{const lis=+f.disponibles,nec=+f.necesarias,pl=+f.por_llegar;return`<tr style="border-top:1px solid #e2e8f0"><td>${e(f.prueba)}</td><td><b>${lis}</b>${pl?` <span style="color:#7c3aed">(+${pl} en camino)</span>`:''}</td><td>${nec}</td><td>${lis>=nec?'<span style="color:#15803d;font-weight:700">✔ completo</span>':'<span style="color:#b45309;font-weight:700">faltan '+(nec-lis)+'</span>'}</td></tr>`}).join('')}</table></div>
-  <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button onclick="SIMP.pedirIA()" ${B('#7c3aed','✨ Pedir a la IA que prepare lo que falta')}</button><span style="font-size:12px;color:#64748b">${ok?'Ya hay suficientes para un simulacro completo.':'Tarda unos minutos; esta pantalla se actualiza al volver a entrar.'}${c.activo?'':' <b style="color:#b91c1c">La IA está apagada: pídele al administrador que la encienda.</b>'}</span></div></div>`;
+  ${filas.map(f=>{const lis=+f.disponibles,nec=+f.necesarias,pl=+f.por_llegar;return`<tr style="border-top:1px solid #e2e8f0"><td>${e(f.prueba)}</td><td><b>${lis}</b>${pl?` <span style="color:#168675">(+${pl} en camino)</span>`:''}</td><td>${nec}</td><td>${lis>=nec?'<span style="color:#168675;font-weight:700">✔ completo</span>':'<span style="color:#C47A45;font-weight:700">faltan '+(nec-lis)+'</span>'}</td></tr>`}).join('')}</table></div>
+  <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button onclick="SIMP.pedirIA()" ${B('#168675','✨ Pedir a la IA que prepare lo que falta')}</button><span style="font-size:12px;color:#64748b">${ok?'Ya hay suficientes para un simulacro completo.':'Tarda unos minutos; esta pantalla se actualiza al volver a entrar.'}${c.activo?'':' <b style="color:#b91c1c">La IA está apagada: pídele al administrador que la encienda.</b>'}</span></div></div>`;
 }
 function formSemanal(){
   const f=Z.fs,inp='style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px"',no=f.tipo==='no_icfes';
@@ -212,14 +212,14 @@ function formSemanal(){
   return`<div class="aic-card" style="padding:18px"><h2 style="font-weight:800;font-size:18px">🗓️ Nuevo simulacro semanal</h2>
   <p style="font-size:13px;color:#64748b;margin:4px 0 10px">Cada semana son <b>dos simulacros de 100 preguntas</b> (20 de cada área): uno con las <b>5 áreas que evalúa el ICFES</b> y otro con <b>5 áreas que no evalúa</b>. Se imprime con su hoja de respuestas por estudiante y se califica con la foto. Cada semana trae preguntas distintas a las anteriores. Las preguntas salen del banco de la plataforma, que incluye las que crea la IA cada noche.${no?' En el NO ICFES la plataforma <b>elige las 5 áreas al azar</b> entre Tecnología e Informática, Ética, Educación Económica y Financiera, Artística, Educación Física, Religión, Filosofía y Agroambiental; cada semana pueden cambiar.':''}</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-   <button onclick="SIMP.tipoS('ambos')" style="padding:10px 14px;border-radius:12px;font-weight:800;border:2px solid ${f.tipo==='ambos'?'#16a34a':'#cbd5e1'};background:${f.tipo==='ambos'?'#f0fdf4':'#fff'};color:#1e293b;cursor:pointer">✅ Los dos de la semana<br><small style="font-weight:600;color:#64748b">Crea el ICFES y el NO ICFES juntos (200 preguntas)</small></button>
-   <button onclick="SIMP.tipoS('icfes')" style="padding:10px 14px;border-radius:12px;font-weight:800;border:2px solid ${f.tipo==='icfes'?'#4f46e5':'#cbd5e1'};background:${f.tipo==='icfes'?'#eef2ff':'#fff'};color:#1e293b;cursor:pointer">🎯 Simulacro ICFES<br><small style="font-weight:600;color:#64748b">Lectura Crítica · Matemáticas · Sociales y Ciudadanas · Ciencias Naturales · Inglés</small></button>
-   <button onclick="SIMP.tipoS('no_icfes')" style="padding:10px 14px;border-radius:12px;font-weight:800;border:2px solid ${f.tipo==='no_icfes'?'#0f766e':'#cbd5e1'};background:${f.tipo==='no_icfes'?'#f0fdfa':'#fff'};color:#1e293b;cursor:pointer">🧩 Simulacro NO ICFES<br><small style="font-weight:600;color:#64748b">5 áreas que el ICFES no evalúa, elegidas al azar por la plataforma</small></button></div>
+   <button onclick="SIMP.tipoS('ambos')" style="padding:10px 14px;border-radius:12px;font-weight:800;border:2px solid ${f.tipo==='ambos'?'#168675':'#cbd5e1'};background:${f.tipo==='ambos'?'#edf7f3':'#fff'};color:#1e293b;cursor:pointer">✅ Los dos de la semana<br><small style="font-weight:600;color:#64748b">Crea el ICFES y el NO ICFES juntos (200 preguntas)</small></button>
+   <button onclick="SIMP.tipoS('icfes')" style="padding:10px 14px;border-radius:12px;font-weight:800;border:2px solid ${f.tipo==='icfes'?'#168675':'#cbd5e1'};background:${f.tipo==='icfes'?'#e4f1ec':'#fff'};color:#1e293b;cursor:pointer">🎯 Simulacro ICFES<br><small style="font-weight:600;color:#64748b">Lectura Crítica · Matemáticas · Sociales y Ciudadanas · Ciencias Naturales · Inglés</small></button>
+   <button onclick="SIMP.tipoS('no_icfes')" style="padding:10px 14px;border-radius:12px;font-weight:800;border:2px solid ${f.tipo==='no_icfes'?'#123C35':'#cbd5e1'};background:${f.tipo==='no_icfes'?'#f0fdfa':'#fff'};color:#1e293b;cursor:pointer">🧩 Simulacro NO ICFES<br><small style="font-weight:600;color:#64748b">5 áreas que el ICFES no evalúa, elegidas al azar por la plataforma</small></button></div>
   ${f.tipo==='ambos'?'':`<table style="font-size:13px;border-collapse:collapse;margin-bottom:10px">${(no?['Área al azar 1','Área al azar 2','Área al azar 3','Área al azar 4','Área al azar 5']:AREAS).map(a=>`<tr style="border-top:1px solid #e2e8f0"><td style="padding:3px 14px 3px 0">${a}</td><td><b>20</b></td></tr>`).join('')}<tr style="border-top:2px solid #0f172a"><td><b>Total</b></td><td><b>100</b></td></tr></table>`}
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px"><label style="font-size:13px">Nombre<input ${inp} value="${e(f.t)}" oninput="SIMP.setS('t',this.value)" placeholder="${e(nom)}"></label>
    <label style="font-size:13px">Fecha de aplicación<input type="date" ${inp} value="${f.d}" onchange="SIMP.setS('d',this.value)"></label></div>
   <div style="margin-top:10px;font-size:13px"><b>Cursos que lo presentan:</b> <button class="aic-link" onclick="SIMP.todosS()">☑ Todos</button><br>${cursosBox(f.c,'cursoSm')}</div>
-  <button onclick="SIMP.crearSem()" ${B('#4f46e5',f.tipo==='ambos'?'🗓️ Crear los dos simulacros de la semana':'🗓️ Crear simulacro semanal')}</button></div>`;
+  <button onclick="SIMP.crearSem()" ${B('#168675',f.tipo==='ambos'?'🗓️ Crear los dos simulacros de la semana':'🗓️ Crear simulacro semanal')}</button></div>`;
 }
 function formCrear(){
   if(Z.mode==='semanal')return formSemanal();
@@ -235,7 +235,7 @@ function formCrear(){
   ${dg?`<div id="dg-tot" style="margin-top:8px;font-size:13px">${totHtml()}</div>`:''}
   ${dg?`<div style="margin-top:10px;font-size:13px"><b>¿Qué evaluar?</b> <button class="aic-link" onclick="SIMP.areas('icfes')">☑ Las 5 áreas del ICFES</button> <button class="aic-link" onclick="SIMP.areas('ninguna')">Quitar todo</button><div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px">${[...AREAS,...OTRAS].filter(permitido).map(a=>`<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" ${f.a.includes(a)?'checked':''} onchange="SIMP.area('${a}',this.checked)">${a}</label>`).join('')}</div><p style="font-size:12px;color:#64748b;margin-top:4px">Solo aparecen las áreas y asignaturas que dictas. Puedes marcar una sola o varias.</p></div>`:''}
   <div style="margin-top:10px;font-size:13px"><b>${dg?'Grupos':'Cursos que lo presentan'}:</b> ${dg?`<button class="aic-link" onclick="SIMP.todos()">☑ Todos los grupos</button>`:''}<br>${cursosBox(f.c,fn)}</div>
-  <button onclick="SIMP.${dg?'crearDiag':'crearSaber'}()" ${B('#4f46e5',dg?'🩺 Crear diagnósticos':'🎯 Crear simulacro')}</button></div>`;
+  <button onclick="SIMP.${dg?'crearDiag':'crearSaber'}()" ${B('#168675',dg?'🩺 Crear diagnósticos':'🎯 Crear simulacro')}</button></div>`;
 }
 function detalle(){
   const c=Z.cont;if(!c)return'<p style="font-size:13px;padding:10px">Cargando…</p>';
@@ -246,19 +246,19 @@ function detalle(){
   <div><b>1. Cuadernillos</b> <span style="font-size:12px;color:#64748b">(${cus.map(x=>cnt(x)).reduce((a,b)=>a+b,0)} preguntas en total)</span>
    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">${cus.map(cu=>`<div style="border:1px solid #e2e8f0;border-radius:12px;padding:10px"><div style="font-weight:700">${dg?dn:CUADS[cu]}</div><div style="font-size:12px;color:#64748b;margin-bottom:6px">${cnt(cu)} preguntas · ${[...new Set(itemsDe(cu).map(q=>q.area))].map(a=>CORTA[a]||a).join(', ')}</div><button class="aic-link" onclick="SIMP.ver(${cu})">👁 Vista previa</button> <button class="aic-link" onclick="SIMP.impC(${cu})">🖨️ Imprimir</button></div>`).join('')}
    </div><div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap"><button class="aic-link" onclick="SIMP.impTodos()">🖨️ Imprimir todos los cuadernillos</button><button class="aic-link" onclick="SIMP.claves()">🔑 Imprimir claves (solo docente)</button></div>
-   ${imp.completo?'':'<p style="font-size:12px;color:#b45309;margin-top:6px">⚠️ El banco no alcanzó para todas las preguntas pedidas; este simulacro quedó parcial.</p>'}</div>
+   ${imp.completo?'':'<p style="font-size:12px;color:#C47A45;margin-top:6px">⚠️ El banco no alcanzó para todas las preguntas pedidas; este simulacro quedó parcial.</p>'}</div>
   <div><b>2. Hojas de respuestas con los datos de cada estudiante</b> <span style="font-size:12px;color:#64748b">(${Z.est.length} estudiantes${sinDoc?` · <span style="color:#b91c1c">${sinDoc} sin número de documento: no se podrán calificar por foto</span>`:''})</span>
    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px">
     <select id="si_hc" style="border:1px solid #cbd5e1;border-radius:8px;padding:7px"><option value="all">Todas las hojas${dg?'':' (A y B)'}</option>${cus.map(cu=>`<option value="${cu}">${dg?dn:CUADS[cu]}</option>`).join('')}</select>
     <select id="si_hs" style="border:1px solid #cbd5e1;border-radius:8px;padding:7px"><option value="">Todos los cursos</option>${cs.map(x=>`<option value="${x.id}">${e(x.name)}</option>`).join('')}</select>
-    <button onclick="SIMP.impHojas()" ${B('#4f46e5','🖨️ Imprimir hojas de respuestas')}</button><button class="aic-link" onclick="SIMP.hojaBlanco()">Hoja en blanco</button></div>
+    <button onclick="SIMP.impHojas()" ${B('#168675','🖨️ Imprimir hojas de respuestas')}</button><button class="aic-link" onclick="SIMP.hojaBlanco()">Hoja en blanco</button></div>
    <p style="font-size:12px;color:#64748b;margin-top:4px">Imprime en tamaño real (100 %). ${dg?'':'La hoja marca el cuadernillo: A = Primera sesión, B = Segunda sesión.'}</p></div>
   <div><b>3. Calificar hojas por foto</b>
    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px"><select id="si_cc" style="border:1px solid #cbd5e1;border-radius:8px;padding:7px">${cus.map(cu=>`<option value="${cu}" ${Z.cal.cuad===cu?'selected':''}>${dg?dn:CUADS[cu]}</option>`).join('')}</select>
-    <input id="si_files" type="file" accept="image/*,.pdf,application/pdf" multiple><button onclick="SIMP.calStart()" ${B('#0ea5e9','📷 Calificar')}</button></div>
+    <input id="si_files" type="file" accept="image/*,.pdf,application/pdf" multiple><button onclick="SIMP.calStart()" ${B('#168675','📷 Calificar')}</button></div>
    <p style="font-size:12px;color:#64748b;margin-top:4px">Hoja plana, sobre mesa oscura, con buena luz y los 4 cuadros negros de las esquinas visibles. Califica una sección a la vez.</p>
    ${calHtml()}</div>
-  <div><b>4. Resultados</b> <button class="aic-link" onclick="SIMP.resultados(true)">${Z.res?'↻ Actualizar':'Ver resultados'}</button>${Z.res&&Z.res.length?` <button class="aic-link" onclick="SIMP.csv()">⬇ Excel (CSV)</button>`:''}${Z.res&&Z.res.length?` <button onclick="SIMP.informe('gru')" style="background:#1e63e9;color:#fff;padding:7px 12px;border-radius:10px;font-weight:800;font-size:13px">📊 Informe y plan grupal</button> <button onclick="SIMP.informe('todos')" style="background:#16a34a;color:#fff;padding:7px 12px;border-radius:10px;font-weight:800;font-size:13px">🧾 Informes individuales (todos)</button>`:''}${resHtml()}</div></div>`;
+  <div><b>4. Resultados</b> <button class="aic-link" onclick="SIMP.resultados(true)">${Z.res?'↻ Actualizar':'Ver resultados'}</button>${Z.res&&Z.res.length?` <button class="aic-link" onclick="SIMP.csv()">⬇ Excel (CSV)</button>`:''}${Z.res&&Z.res.length?` <button onclick="SIMP.informe('gru')" style="background:#168675;color:#fff;padding:7px 12px;border-radius:10px;font-weight:800;font-size:13px">📊 Informe y plan grupal</button> <button onclick="SIMP.informe('todos')" style="background:#168675;color:#fff;padding:7px 12px;border-radius:10px;font-weight:800;font-size:13px">🧾 Informes individuales (todos)</button>`:''}${resHtml()}</div></div>`;
 }
 function calHtml(){
   const C=Z.cal;if(!C.items.length)return'';
@@ -267,10 +267,10 @@ function calHtml(){
     if(it.status==='proc')return`<div style="font-size:13px">⏳ Leyendo ${e(it.name)}…</div>`;
     if(it.status==='err')return`<div style="font-size:13px;color:#b91c1c">❌ ${e(it.name)}: ${e(it.err)}</div>`;
     const v=evalIt(it);
-    return`<div style="font-size:13px;border:1px solid #e2e8f0;border-radius:10px;padding:8px">${it.st?`✅ <b>${e(it.st.full_name)}</b> · ${e(it.st.course)}`:`<span style="color:#b45309">⚠️ No identifiqué al estudiante (leí documento ${e(it.read.doc||'—')}). Elige:</span>`}
+    return`<div style="font-size:13px;border:1px solid #e2e8f0;border-radius:10px;padding:8px">${it.st?`✅ <b>${e(it.st.full_name)}</b> · ${e(it.st.course)}`:`<span style="color:#C47A45">⚠️ No identifiqué al estudiante (leí documento ${e(it.read.doc||'—')}). Elige:</span>`}
      <select onchange="SIMP.asignar(${i},this.value)" style="border:1px solid #cbd5e1;border-radius:6px;padding:3px"><option value="">${it.st?'Cambiar…':'— Elegir —'}</option>${Z.est.map(s=>`<option value="${s.id}">${e(s.full_name)} (${e(s.course)})</option>`).join('')}</select>
-     <span style="color:#64748b"> · ${v.n-v.blanco} de ${v.n} respondidas${v.blanco?`, ${v.blanco} sin marca válida${v.rev?` (${v.rev} con relleno incompleto)`:''}`:''}</span>${it.warn?` <span style="color:#b45309">⚠️ ${e(it.warn)}</span>`:''}</div>`}).join('')}
-   ${C.busy?'':`<div><button onclick="SIMP.calSave()" ${B('#059669','💾 Guardar '+ok+' hoja(s)')}</button></div>`}</div>`;
+     <span style="color:#64748b"> · ${v.n-v.blanco} de ${v.n} respondidas${v.blanco?`, ${v.blanco} sin marca válida${v.rev?` (${v.rev} con relleno incompleto)`:''}`:''}</span>${it.warn?` <span style="color:#C47A45">⚠️ ${e(it.warn)}</span>`:''}</div>`}).join('')}
+   ${C.busy?'':`<div><button onclick="SIMP.calSave()" ${B('#168675','💾 Guardar '+ok+' hoja(s)')}</button></div>`}</div>`;
 }
 function resHtml(){
   if(!Z.res)return'';
@@ -281,7 +281,7 @@ function resHtml(){
     gr=`<div style="margin-top:10px"><b style="font-size:13px">Dominio por grado anterior (grupo completo)</b><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">${Object.keys(g).sort((a,b)=>a-b).map(k=>{const p=pc(g[k].c,g[k].t);return`<div style="border:1px solid #e2e8f0;border-radius:10px;padding:6px 10px;font-size:13px;background:${p<50?'#fff1f2':p<70?'#fffbeb':'#ecfdf5'}">Grado ${k}.°<br><b>${p}%</b></div>`}).join('')}</div><p style="font-size:12px;color:#64748b">Los grados en rojo son los temas que el grupo debe reforzar.</p></div>`}
   return`<div class="aic-table-wrap" style="margin-top:8px"><table><thead><tr><th>ESTUDIANTE</th><th>CURSO</th>${colsDe(f).map(a=>`<th>${CORTA[a]||a}</th>`).join('')}<th>${dg?'TOTAL':'GLOBAL EST.'}</th></tr></thead><tbody>
    ${f.map(x=>{const tot=Object.values(x.areas).reduce((s,v)=>({c:s.c+v.c,t:s.t+v.t}),{c:0,t:0});return`<tr><td><b>${e(x.name)}</b> <button class="aic-link" onclick="SIMP.informe('ind',${f.indexOf(x)})" title="Informe y plan individual">📄 Informe</button></td><td>${e(x.course)}</td>${colsDe(f).map(a=>`<td>${x.areas[a]&&x.areas[a].t?pc(x.areas[a].c,x.areas[a].t)+'%':'—'}</td>`).join('')}<td><b>${dg?pc(tot.c,tot.t)+'%':(global(x.areas)??'—')}</b></td></tr>`}).join('')}
-   <tr style="background:#f1f5fb"><td colspan="2"><b>Promedio del grupo</b></td>${colsDe(f).map(a=>`<td><b>${prom(a)}${prom(a)==='—'?'':'%'}</b></td>`).join('')}<td></td></tr></tbody></table></div>
+   <tr style="background:#f3f6f2"><td colspan="2"><b>Promedio del grupo</b></td>${colsDe(f).map(a=>`<td><b>${prom(a)}${prom(a)==='—'?'':'%'}</b></td>`).join('')}<td></td></tr></tbody></table></div>
    ${dg?'':'<p style="font-size:12px;color:#64748b">Global estimado (0-500) con la ponderación del ICFES. Si falta una sección, el estimado se calcula con las áreas calificadas; el puntaje oficial se calcula con otro método.</p>'}${gr}`;
 }
 function lista(){
