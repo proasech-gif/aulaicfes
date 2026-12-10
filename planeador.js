@@ -7,7 +7,7 @@ const isDoc=()=>M&&M.role==='prof',isRec=()=>M&&M.role==='rector',isDir=()=>M&&(
 const R=()=>render();
 const hoy=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Bogota'});
 const fF=d=>d?new Date(d.length<=10?d+'T12:00:00':d).toLocaleDateString('es-CO',{day:'2-digit',month:'short',year:'numeric'}):'';
-let Z={vista:'doc',hist:[],areasTbl:[],dia:0,cfg:null,lista:[],cur:null,cursos:[],planes:[],rec:[],ver:null,filtro:{q:'',asig:'',grado:'',estado:''},curri:[],curriError:'',curriFiltro:{q:'',estado:''},tema:'',busy:false};
+let Z={vista:'doc',hist:[],areasTbl:[],dia:0,cfg:null,lista:[],cur:null,cursos:[],planes:[],rec:[],ver:null,filtro:{q:'',asig:'',grado:'',estado:''},curri:[],curriError:'',curriFiltro:{q:'',estado:''},evalCurri:[],evalError:'',tema:'',busy:false};
 const MOM=[['Exploración','Activación de saberes previos'],['Estructuración','Construcción / explicación'],['Práctica y ejecución','Aplicación guiada o autónoma'],['Transferencia','Uso en contexto / resolución'],['Valoración y cierre','Síntesis / metacognición']];
 const inp='style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-size:14px"';
 const colegio=()=>{try{return LH().l1||''}catch(x){return ''}};
@@ -158,6 +158,18 @@ async function cargarSeguimientoCurricular(){
     const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLocaleLowerCase('es').replace(/\s+/g,' ').trim(),temas=new Map();
     (pa.data||[]).forEach(p=>{const key=[p.docente_id,norm(p.asignatura),String(p.grado)].join('|');const ts=(p.malla&&Array.isArray(p.malla.periodos)?p.malla.periodos:[]).flatMap(per=>(per.filas||[]).map(x=>norm(x.tema)).filter(Boolean));temas.set(key,ts)});
     Z.curri=rows.map(x=>{const g=String(parseInt(String(x.curso||''),10)),key=[x.docente_id,norm(x.asignatura),g].join('|'),ts=temas.get(key)||[],tema=norm(x.tema);return {...x,docente:nombres[x.docente_id]||'Docente sin nombre',grado:g==='NaN'?'':g,tienePlan:temas.has(key),coincide:!!tema&&ts.some(t=>t===tema||(t.length>=12&&tema.length>=12&&(t.includes(tema)||tema.includes(t))))}});
+    Z.evalCurri=[];Z.evalError='';
+    try{
+      const ev=await sb.from('periodo_pruebas').select('id,docente_id,titulo,asignatura,grado,periodo,estado').eq('estado','publicada').limit(2000);
+      if(ev.error)throw ev.error;
+      const pruebas=ev.data||[],pids=pruebas.map(x=>x.id);
+      let intentos=[];
+      if(pids.length){const ir=await sb.from('periodo_intentos').select('prueba_id,score,created_at').in('prueba_id',pids).limit(10000);if(ir.error)throw ir.error;intentos=ir.data||[]}
+      const byTest=new Map();
+      intentos.forEach(x=>{const a=byTest.get(x.prueba_id)||{n:0,s:0};a.n++;if(Number.isFinite(Number(x.score)))a.s+=Number(x.score);byTest.set(x.prueba_id,a)});
+      Z.evalCurri=pruebas.map(x=>{const a=byTest.get(x.id)||{n:0,s:0};return {docente_id:x.docente_id,asignatura:x.asignatura||'Sin asignatura',grado:x.grado,periodo:x.periodo,intentos:a.n,promedio:a.n?Math.round(a.s/a.n*10)/10:null,titulo:x.titulo||'Evaluación sin título'}});
+    }catch(evErr){Z.evalError=evErr&&evErr.message?evErr.message:'No fue posible consultar evaluaciones autorizadas';Z.evalCurri=[]}
+
   }catch(err){Z.curriError=err&&err.message?err.message:'No fue posible consultar el seguimiento curricular.';Z.curri=[]}
 }
 function seguimientoCurricular(){
@@ -177,6 +189,13 @@ function seguimientoCurricular(){
     html+=ordered.map(g=>'<tr><td>'+e(g.docente)+'</td><td>'+e(g.asignatura)+'</td><td>'+e(g.curso)+'</td><td>'+g.dictadas+'</td><td>'+g.pendientes+'</td><td>'+g.noDictadas+'</td><td>'+g.reprogramadas+'</td><td>'+(g.conPlan?g.coinciden+'/'+g.conPlan+' ('+Math.round(g.coinciden/g.conPlan*100)+'%)':'Sin datos comparables')+'</td></tr>').join('')||'<tr><td colspan="8">No hay registros para los filtros seleccionados.</td></tr>';
     html+='</tbody></table></div><p style="font-size:11px;color:#64748b;margin-top:8px">La coincidencia compara el tema con el Plan de Área del mismo docente, asignatura, grado y año. Es orientativa; no reemplaza la revisión pedagógica.</p>';
   }
+  const evalMap=new Map();
+  (Z.evalCurri||[]).forEach(x=>{const k=[x.asignatura,x.grado,x.periodo].join('|');const a=evalMap.get(k)||{asignatura:x.asignatura,grado:x.grado,periodo:x.periodo,pruebas:0,intentos:0,promedios:[]};a.pruebas++;a.intentos+=x.intentos;if(x.promedio!=null)a.promedios.push(x.promedio);evalMap.set(k,a)});
+  const evalRows=[...evalMap.values()].sort((a,b)=>String(a.asignatura).localeCompare(String(b.asignatura),'es')||Number(a.grado)-Number(b.grado)||Number(a.periodo)-Number(b.periodo));
+  html+='<div style="border-top:1px solid #e2e8f0;margin-top:16px;padding-top:14px"><h4 style="font-weight:800">🧪 Evaluaciones institucionales y aplicación</h4><p style="font-size:12px;color:#64748b;margin:4px 0 8px">Conteo de evaluaciones publicadas y de intentos visibles según los permisos actuales. El promedio es descriptivo y no equivale a un indicador oficial de desempeño.</p>';
+  if(Z.evalError)html+='<p style="font-size:12px;color:#b91c1c">No fue posible consultar evaluaciones: '+e(Z.evalError)+'</p>';
+  else html+='<div class="aic-table-wrap"><table style="min-width:620px"><thead><tr><th>ASIGNATURA</th><th>GRADO</th><th>PERÍODO</th><th>EVALUACIONES PUBLICADAS</th><th>INTENTOS VISIBLES</th><th>PROMEDIO SIMPLE DE PUNTAJES</th></tr></thead><tbody>'+evalRows.map(x=>'<tr><td>'+e(x.asignatura)+'</td><td>'+e(x.grado)+'</td><td>'+e(x.periodo)+'</td><td>'+x.pruebas+'</td><td>'+x.intentos+'</td><td>'+(x.promedios.length?(x.promedios.reduce((a,b)=>a+b,0)/x.promedios.length).toFixed(1):'Sin intentos')+'</td></tr>').join('')||'<tr><td colspan="6">No hay evaluaciones publicadas visibles.</td></tr>'+'</tbody></table></div>';
+  html+='</div>';
   return html+'</div>';
 }
 function exportarRecibidos(){
