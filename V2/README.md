@@ -21,6 +21,7 @@ Esta rama desarrolla Kairuna Educación como marca nueva e independiente. La pla
 La base actual contiene banco de preguntas, simulacros, evaluaciones, hojas impresas, perfiles, colegios, cursos y estudiantes. Se prioriza reutilizar lo existente y evitar duplicación.
 
 ## Módulos y continuidad
+- Arquitectura integral y hoja de ruta: [`ARQUITECTURA_INTEGRAL.md`](./ARQUITECTURA_INTEGRAL.md).
 La evolución incluye gestión académica, Plan de Área, currículo, evaluaciones, asistencia, recursos pedagógicos, informes, IA educativa y trabajo offline.
 
 ## Informe ICFES
