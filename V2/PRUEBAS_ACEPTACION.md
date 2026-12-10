@@ -248,3 +248,6 @@ Pendiente: prueba funcional con dos cuentas autorizadas y archivos reales.
 
 | FMT-VAL-01 | Subir archivo con extensión no permitida | Se rechaza antes de Storage |
 | FMT-DEL-01 | Eliminar formato | La interfaz informa cualquier error de Storage o metadatos y no muestra éxito falso |
+
+
+| CSV-SEC-01 | Exportar texto que comienza con `=`, `+`, `-` o `@` | El valor de texto se neutraliza para evitar ejecución como fórmula en hojas de cálculo |
