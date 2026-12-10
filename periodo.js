@@ -160,7 +160,7 @@ async function cargarAnalisisTemas(id){
   return{intentos:intentos.length,tema:finish(maps.tema),competencia:finish(maps.competencia),componente:finish(maps.componente)};
 }
 function tablaAnalisis(titulo,rows,tema){
-  return`<div class="mt-3"><h4 class="font-semibold text-sm mb-1">${titulo}</h4><div class="aic-table-wrap"><table><thead><tr><th>CLASIFICACIÓN</th><th>PREGUNTAS</th><th>ACIERTOS</th><th>ERRORES</th><th>BLANCAS</th><th>SIN CLAVE</th><th>%</th>${tema?'<th>EVIDENCIAS</th>':''}</tr></thead><tbody>${rows.map(r=>`<tr><td>${e(r.label)}</td><td>${r.preguntas}</td><td>${r.correctas}</td><td>${r.incorrectas}</td><td>${r.blancas}</td><td>${r.porcentaje==null?'—':r.porcentaje+'%'}</td>${tema?`<td>${e(r.evidencias.join(' · ')||'—')}</td>`:''}</tr>`).join('')||'<tr><td colspan="'+(tema?8:7)+'">Sin datos.</td></tr>'}</tbody></table></div></div>`;
+  return`<div class="mt-3"><h4 class="font-semibold text-sm mb-1">${titulo}</h4><div class="aic-table-wrap"><table><thead><tr><th>CLASIFICACIÓN</th><th>PREGUNTAS</th><th>ACIERTOS</th><th>ERRORES</th><th>BLANCAS</th><th>SIN CLAVE</th><th>%</th>${tema?'<th>EVIDENCIAS</th>':''}</tr></thead><tbody>${rows.map(r=>`<tr><td>${e(r.label)}</td><td>${r.preguntas}</td><td>${r.correctas}</td><td>${r.incorrectas}</td><td>${r.blancas}</td><td>${r.sinClave}</td><td>${r.porcentaje==null?'—':r.porcentaje+'%'}</td>${tema?`<td>${e(r.evidencias.join(' · ')||'—')}</td>`:''}</tr>`).join('')||'<tr><td colspan="'+(tema?8:7)+'">Sin datos.</td></tr>'}</tbody></table></div></div>`;
 }
 function detHtml(){
   const d=Z.det;if(!d.rows)return'<p style="font-size:13px">Cargando…</p>';
