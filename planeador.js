@@ -143,6 +143,17 @@ function cfgPanel(){
   ${c.modo!=='propio'?fmtPrev():''}
   ${c.modo==='propio'?`<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="pl_fmt" type="file" accept=".pdf,.doc,.docx" style="border:1px solid #cbd5e1;border-radius:8px;padding:8px"><button onclick="PLN.subirFmt()" style="background:#168675;color:#fff;padding:10px 14px;border-radius:10px;font-weight:700">⬆ Subir formato</button>${c.archivo_nombre?`<span style="font-size:13px">Actual: <b>${e(c.archivo_nombre)}</b></span>`:'<span style="font-size:13px;color:#b45309">Aún no has subido el formato.</span>'}</div>`:''}</div>`;
 }
+function exportarRecibidos(){
+  const f=Z.filtro||(Z.filtro={q:'',asig:'',grado:'',estado:''}),q=String(f.q||'').trim().toLocaleLowerCase('es');
+  const rows=Z.rec.filter(x=>(!q||[x.docente,x.asignatura,x.grupo,x.grado].some(v=>String(v||'').toLocaleLowerCase('es').includes(q)))&&(!f.asig||x.asignatura===f.asig)&&(!f.grado||String(x.grado)===f.grado)&&(!f.estado||(f.estado==='pendiente'?x.estado!=='revisado':x.estado==='revisado')));
+  if(!rows.length){toast('ℹ️','Sin resultados','No hay planeadores para exportar con los filtros actuales.');return}
+  const cols=[['enviado_at','Fecha de envío'],['docente','Docente'],['fecha','Fecha de clase'],['asignatura','Asignatura'],['grado','Grado'],['grupo','Grupo'],['estado','Estado']];
+  const cell=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const csv='\\uFEFF'+[cols.map(x=>cell(x[1])).join(';'),...rows.map(x=>cols.map(([k])=>cell(k==='estado'?(x[k]==='revisado'?'Revisado':'Pendiente de revisión'):x[k])).join(';'))].join('\\r\\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='kairuna_planeadores_recibidos_'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  toast('⬇️','Exportación lista',rows.length+' planeador(es) autorizados exportados.');
+}
 function recibidos(){
   const total=Z.rec.length;
   const pendientes=Z.rec.filter(x=>x.estado!=='revisado').length;
@@ -165,6 +176,9 @@ function recibidos(){
     if(x.docente)a.docentes.add(x.docente);
   });
   const resumenOrdenado=[...resumenArea.values()].sort((a,b)=>a.area.localeCompare(b.area,'es')||a.grado.localeCompare(b.grado,'es',{numeric:true}));
+  const resumenDocente=new Map();
+  Z.rec.forEach(x=>{const n=String(x.docente||'Docente sin nombre');if(!resumenDocente.has(n))resumenDocente.set(n,{nombre:n,total:0,pendientes:0,revisados:0,ultima:''});const d=resumenDocente.get(n);d.total++;if(x.estado==='revisado')d.revisados++;else d.pendientes++;if(String(x.enviado_at||'')>d.ultima)d.ultima=String(x.enviado_at||'')});
+  const docentesOrdenados=[...resumenDocente.values()].sort((a,b)=>b.pendientes-a.pendientes||a.nombre.localeCompare(b.nombre,'es'));
   const k=(v,l)=>`<div class="dcp-kpi"><b>${v}</b><span>${l}</span></div>`;
   return`<div class="aic-card" style="padding:16px;margin-bottom:14px">
     <h3 style="font-weight:800;margin-bottom:4px">📊 Seguimiento de planeadores recibidos</h3>
@@ -176,8 +190,10 @@ function recibidos(){
     <h4 style="font-weight:800;margin:16px 0 6px">Resumen por asignatura y grado</h4>
     <p style="font-size:12px;color:#64748b;margin:0 0 8px">Conteo de los planeadores visibles en esta bandeja. No equivale a cobertura curricular ni al total de clases dictadas.</p>
     <div class="aic-table-wrap"><table style="min-width:560px"><thead><tr><th>ASIGNATURA</th><th>GRADO</th><th>ENVIADOS</th><th>PENDIENTES</th><th>REVISADOS</th><th>DOCENTES</th></tr></thead><tbody>${resumenOrdenado.map(a=>`<tr><td>${e(a.area)}</td><td>${e(a.grado==='Sin grado'?'Sin grado':gl(a.grado))}</td><td>${a.total}</td><td>${a.pendientes}</td><td>${a.revisados}</td><td>${a.docentes.size}</td></tr>`).join('')||'<tr><td colspan="6">Aún no hay datos para resumir.</td></tr>'}</tbody></table></div>
+    <h4 style="font-weight:800;margin:16px 0 6px">Seguimiento por docente</h4>
+    <div class="aic-table-wrap"><table style="min-width:500px"><thead><tr><th>DOCENTE</th><th>PLANEADORES</th><th>PENDIENTES</th><th>REVISADOS</th><th>ÚLTIMO ENVÍO</th></tr></thead><tbody>${docentesOrdenados.map(d=>`<tr><td>${e(d.nombre)}</td><td>${d.total}</td><td>${d.pendientes}</td><td>${d.revisados}</td><td>${fF(d.ultima)}</td></tr>`).join('')||'<tr><td colspan="5">Aún no hay datos.</td></tr>'}</tbody></table></div>
   </div>
-  <div class="aic-card" style="padding:16px"><h3 style="font-weight:800;margin-bottom:8px">📥 Planeadores recibidos</h3>
+  <div class="aic-card" style="padding:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="font-weight:800;margin-bottom:8px">📥 Planeadores recibidos</h3><button onclick="PLN.exportarRecibidos()" style="background:#123C35;color:#fff;padding:9px 12px;border-radius:9px;font-weight:700">⬇ Exportar CSV filtrado</button></div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:10px 0 14px">
     <label style="font-size:12px;font-weight:700">Buscar docente o texto<input value="${e(f.q)}" placeholder="Nombre, asignatura o grupo" onchange="PLN.filtro('q',this.value)" style="display:block;width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:9px;margin-top:4px"></label>
     <label style="font-size:12px;font-weight:700">Asignatura<select onchange="PLN.filtro('asig',this.value)" style="display:block;width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:9px;margin-top:4px"><option value="">Todas</option>${asignaturas.map(a=>`<option value="${e(a)}" ${f.asig===a?'selected':''}>${e(a)}</option>`).join('')}</select></label>
@@ -339,6 +355,7 @@ const api={
   },
   async formato(){const p=Z.cfg&&Z.cfg.archivo_path;if(!p)return toast('⚠️','Sin formato','Tu rector aún no ha subido el formato.');const u=await sb.storage.from('planeador-formatos').createSignedUrl(p,300,{download:Z.cfg.archivo_nombre||true});if(u.error)return err(u.error);window.open(u.data.signedUrl,'_blank')},
   async bajar(p){const u=await sb.storage.from('planeador-formatos').createSignedUrl(p,300);if(u.error)return err(u.error);window.open(u.data.signedUrl,'_blank')},
+  exportarRecibidos,
   filtro(k,v){Z.filtro=Z.filtro||{q:'',asig:'',grado:'',estado:''};Z.filtro[k]=v;R()},limpiarFiltros(){Z.filtro={q:'',asig:'',grado:'',estado:''};R()},verRec(id){Z.ver=Z.rec.find(x=>x.id===id)||null;R()},cerrarVer(){Z.ver=null;R()},
   imprimirRec(id){const x=Z.rec.find(y=>y.id===id);if(!x)return;if(x.datos&&x.datos.archivo)return api.bajar(x.datos.archivo.path);doPrint(printHtml(x),{hoja:true})},
   async revisado(id){const r=await sb.rpc('planeador_revisar',{p_id:id});if(r.error)return err(r.error);await load();R()}
