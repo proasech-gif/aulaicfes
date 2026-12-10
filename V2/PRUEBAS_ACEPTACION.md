@@ -140,3 +140,9 @@ Las claves de caché también quedan segmentadas por usuario, rol, institución,
 | EVAL-PA-004 | Docente propietario | Desde el análisis de un tema, registrar una acción de mejoramiento | La acción y el resultado agregado se anexan a la fila coincidente del Plan de Área, en el periodo de la evaluación, solo tras confirmación docente |
 | EVAL-PA-005 | Docente propietario | Registrar una acción para un tema sin coincidencia exacta en la malla | Se informa que no existe coincidencia y no se modifica el Plan de Área |
 | EVAL-PA-006 | Docente propietario | Abrir Plan de Área después de registrar una acción | El campo “Acción de mejoramiento” conserva la nota y permite editarla/guardar la malla |
+
+
+| Caso | Actor | Acción | Resultado esperado |
+|---|---|---|---|
+| EVAL-PA-007 | Docente | Registrar una acción de mejoramiento | La fila queda con estado “Pendiente” y el docente puede definir fecha de seguimiento |
+| EVAL-PA-008 | Docente | Cambiar estado a “En curso” o “Completado” y guardar malla | El estado y fecha quedan persistidos en la fila del Plan de Área |
