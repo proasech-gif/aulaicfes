@@ -156,3 +156,6 @@ Se amplió el tablero curricular para desglosar la malla programada por período
 El resumen muestra temas programados, temas con coincidencia temática en clases dictadas del mismo período, clases con período trazable, DBA consignados, estándares escritos en la malla y referentes que el propio texto marca como pendientes de verificación. La coincidencia no demuestra aprendizaje. La presencia de un estándar o DBA en el archivo no certifica correspondencia oficial con el MEN. El tablero respeta RLS de `planeador_diario`, `planeaciones` y `planes_area`; no se crean ni modifican tablas, columnas, políticas o RPC.
 
 También se corrigió el cálculo del promedio de puntajes de evaluaciones: solo se promedian puntajes no nulos y el promedio se pondera por intento visible. Cargador `planeador.js?v=19`; caché PWA `kairuna-v1.98.11`.
+
+
+Se incorporó la exportación CSV del cumplimiento del Plan de Área por docente, asignatura, grado y período. El archivo incluye temas programados, coincidencias temáticas con clases dictadas, clases con período trazable y conteos de DBA/estándares consignados y referentes marcados para verificación. La exportación utiliza los datos ya autorizados y cargados en el tablero, sin incorporar información individual de estudiantes.
