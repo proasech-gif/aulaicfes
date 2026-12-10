@@ -27,7 +27,7 @@ Antes de cada integración, guardar un conjunto de entradas de prueba y salidas 
 No se acepta una variación no explicada y aprobada.
 
 ## Estado
-Documentación preparada. Las pruebas no se han ejecutado porque la base V2 todavía no existe y no se autorizó incurrir en costos.
+Documentación preparada. KAIRUNA utiliza la instancia Supabase existente; no hay una base V2 separada. Las pruebas funcionales con cuentas reales aún no se han ejecutado porque no se han utilizado cuentas/cursos de prueba autorizados. Las comprobaciones estáticas y de políticas se registran por separado y no equivalen a pruebas funcionales.
 
 
 ## Actualización — Diagnósticos ampliados
