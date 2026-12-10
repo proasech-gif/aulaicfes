@@ -121,9 +121,53 @@ function viewDoc(){
      ${virt?`<button onclick="PER.guardar(true)" style="padding:10px 16px;border-radius:10px;background:#168675;color:#fff;font-weight:700;border:0">✅ Guardar y publicar</button>`:`<button onclick="PER.previa()" style="padding:10px 16px;border-radius:10px;background:#168675;color:#fff;font-weight:700;border:0">🖨️ Imprimir esta prueba</button>`}</div></div>`:''}
   <div class="aic-card" style="padding:18px"><h3 style="font-weight:800;margin-bottom:10px">Mis pruebas</h3>${lista}</div></div>`;
 }
+async function cargarAnalisisTemas(id){
+  const it=await sb.from('periodo_items').select('question_id').eq('prueba_id',id);
+  if(it.error)throw it.error;
+  const ids=[...new Set((it.data||[]).map(x=>x.question_id))];
+  if(!ids.length)return{intentos:0,tema:[],competencia:[],componente:[]};
+  const [ar,qr,kr]=await Promise.all([
+    sb.from('periodo_intentos').select('answers').eq('prueba_id',id),
+    (async()=>{let out=[];for(let i=0;i<ids.length;i+=200){const r=await sb.from('questions').select('id,topic,competency,component,evidence').in('id',ids.slice(i,i+200));if(r.error)throw r.error;out.push(...(r.data||[]))}return{data:out}})(),
+    (async()=>{let out=[];for(let i=0;i<ids.length;i+=200){const r=await sb.from('question_keys').select('question_id,correct').in('question_id',ids.slice(i,i+200));if(r.error)throw r.error;out.push(...(r.data||[]))}return{data:out}})()
+  ]);
+  if(ar.error)throw ar.error;
+  const qmap=Object.fromEntries((qr.data||[]).map(x=>[x.id,x]));
+  const kmap=Object.fromEntries((kr.data||[]).map(x=>[x.question_id,x.correct]));
+  const intentos=ar.data||[];
+  const maps={tema:new Map(),competencia:new Map(),componente:new Map()};
+  for(const idq of ids){
+    const q=qmap[idq]||{},labels={tema:q.topic||'Sin tema clasificado',competencia:q.competency||'Sin clasificar',componente:q.component||'Sin clasificar'};
+    for(const dim of Object.keys(maps)){
+      const label=labels[dim];let a=maps[dim].get(label);
+      if(!a){a={label,preguntas:0,correctas:0,incorrectas:0,blancas:0,sinClave:0,evidencias:new Set()};maps[dim].set(label,a)}
+      a.preguntas++;
+      if(dim==='tema'&&q.evidence)a.evidencias.add(q.evidence);
+      const key=kmap[idq];
+      for(const attempt of intentos){
+        const ans=attempt.answers&&attempt.answers[idq];
+        if(key==null){a.sinClave++;continue}
+        if(ans==null)a.blancas++;
+        else if(Number(ans)===Number(key))a.correctas++;
+        else a.incorrectas++;
+      }
+    }
+  }
+  const finish=m=>[...m.values()].map(x=>{
+    const respuestas=x.correctas+x.incorrectas+x.blancas;
+    return{...x,evidencias:[...x.evidencias],respuestas,porcentaje:respuestas?Math.round(x.correctas/respuestas*100):null};
+  }).sort((a,b)=>(a.porcentaje??101)-(b.porcentaje??101));
+  return{intentos:intentos.length,tema:finish(maps.tema),competencia:finish(maps.competencia),componente:finish(maps.componente)};
+}
+function tablaAnalisis(titulo,rows,tema){
+  return`<div class="mt-3"><h4 class="font-semibold text-sm mb-1">${titulo}</h4><div class="aic-table-wrap"><table><thead><tr><th>CLASIFICACIÓN</th><th>PREGUNTAS</th><th>ACIERTOS</th><th>ERRORES</th><th>BLANCAS</th><th>%</th>${tema?'<th>EVIDENCIAS</th>':''}</tr></thead><tbody>${rows.map(r=>`<tr><td>${e(r.label)}</td><td>${r.preguntas}</td><td>${r.correctas}</td><td>${r.incorrectas}</td><td>${r.blancas}</td><td>${r.porcentaje==null?'—':r.porcentaje+'%'}</td>${tema?`<td>${e(r.evidencias.join(' · ')||'—')}</td>`:''}</tr>`).join('')||'<tr><td colspan="7">Sin datos.</td></tr>'}</tbody></table></div></div>`;
+}
 function detHtml(){
   const d=Z.det;if(!d.rows)return'<p style="font-size:13px">Cargando…</p>';
-  return`<div class="aic-table-wrap" style="margin-top:10px"><table><thead><tr><th>ESTUDIANTE</th><th>ACIERTOS</th><th>NOTA /100</th><th>FECHA</th></tr></thead><tbody>${d.rows.map(r=>`<tr><td>${e(r.profiles?.full_name||'')}</td><td>${r.correct}/${r.total}</td><td><b>${r.score}</b></td><td>${fmtF(r.created_at)}</td></tr>`).join('')||'<tr><td colspan="4">Nadie la ha presentado.</td></tr>'}</tbody></table></div>`;
+  const anal=d.analisis;
+  const analHtml=anal?`<div class="mt-3 p-3 rounded-xl" style="background:#f3f6f2;border:1px solid #dce7e2"><div class="text-xs text-slate-600">Análisis agregado de ${anal.intentos} intento(s). Los porcentajes se calculan sobre respuestas con clave disponible; los ítems sin clave se cuentan aparte.</div>${tablaAnalisis('Desempeño por tema',anal.tema,true)}${tablaAnalisis('Desempeño por competencia',anal.competencia,false)}${tablaAnalisis('Desempeño por componente',anal.componente,false)}</div>`:d.cargandoAnalisis?'<p class="text-sm text-slate-500 mt-3">Calculando análisis por tema, competencia y componente…</p>':d.errorAnalisis?`<p class="text-sm text-amber-700 mt-3">${e(d.errorAnalisis)}</p>`:'';
+  return`<div class="aic-table-wrap" style="margin-top:10px"><table><thead><tr><th>ESTUDIANTE</th><th>ACIERTOS</th><th>NOTA /100</th><th>FECHA</th></tr></thead><tbody>${d.rows.map(r=>`<tr><td>${e(r.profiles?.full_name||'')}</td><td>${r.correct}/${r.total}</td><td><b>${r.score}</b></td><td>${fmtF(r.created_at)}</td></tr>`).join('')||'<tr><td colspan="4">Nadie la ha presentado.</td></tr>'}</tbody></table></div>
+  <div class="mt-3"><button class="aic-link" onclick="PER.analizar('${d.id}')">${anal?'Ocultar análisis por tema':'📊 Analizar por tema, competencia y componente'}</button>${analHtml}</div>`;
 }
 /* ---------- vista estudiante ---------- */
 function viewEst(){
@@ -183,7 +227,16 @@ const api={
     if(Z.det&&Z.det.id===id){Z.det=null;return rerender()}
     Z.det={id};rerender();
     const r=await sb.from('periodo_intentos').select('correct,total,score,created_at,profiles(full_name)').eq('prueba_id',id).order('created_at',{ascending:false});
+    if(r.error){Z.det=null;rerender();return err(r.error)}
     Z.det={id,rows:r.data||[]};rerender();
+  },
+  async analizar(id){
+    if(!Z.det||Z.det.id!==id)return;
+    if(Z.det.analisis){Z.det.analisis=null;Z.det.errorAnalisis=null;return rerender()}
+    Z.det.cargandoAnalisis=true;Z.det.errorAnalisis=null;rerender();
+    try{Z.det.analisis=await cargarAnalisisTemas(id)}
+    catch(x){Z.det.errorAnalisis=x.message||'No se pudo calcular el análisis.'}
+    Z.det.cargandoAnalisis=false;rerender();
   },
   async empezar(id){
     const r=await sb.rpc('periodo_preguntas',{p_prueba:id});if(r.error)return err(r.error);
