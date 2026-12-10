@@ -6,11 +6,11 @@ const e=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>
 const CATS=[['planeador','📒 Planeador'],['observador','📘 Observador y ficha de seguimiento'],['plan_area','🗂️ Plan de área'],['clase','📖 Plan de clase'],['taller','✏️ Taller o guía de trabajo'],['examen','📝 Examen o evaluación'],['seguimiento','🎯 Plan de mejora, boletín o rúbrica'],['familias','📣 Comunicado a familias'],['permisos','📄 Permisos y planillas'],['cobertura','✅ Cobertura curricular'],['otro','📎 Otro']];
 const TAB2CAT={docped:'planeador',claseia:'clase',recia:'taller',talleria:'taller',guias:'taller',ceval:'examen',exia:'examen',diag:'examen',examc:'examen',periodo:'examen',recup:'examen',simp:'examen',acad:'seguimiento',familias:'familias',permisos:'permisos',cobdoc:'cobertura',cobrec:'cobertura'};
 const NOMCAT=Object.fromEntries(CATS);
-let Z={lista:null,busy:false,cat:'planeador',filtro:''};
+let Z={lista:null,busy:false,cat:'planeador',filtro:'',error:''};
 const isDirM=()=>typeof M!=='undefined'&&M&&(M.role==='rector'||M.role==='coordinador');
 async function cargar(force){
   if(Z.lista&&!force)return;
-  try{const r=await sb.from('formatos_inst').select('*').order('created_at',{ascending:false});Z.lista=r.data||[]}catch(x){Z.lista=[]}
+  try{const r=await sb.from('formatos_inst').select('*').order('created_at',{ascending:false});if(r.error)throw r.error;Z.lista=r.data||[];Z.error=''}catch(x){Z.lista=[];Z.error=x.message||'No fue posible consultar los formatos.'}
 }
 async function abrir(id){
   const f=(Z.lista||[]).find(x=>x.id===id);if(!f)return;
@@ -46,7 +46,7 @@ function panel(cat){
   const l=(Z.lista||[]).filter(f=>f.categoria===cat);
   const sin=typeof MODO!=='undefined'&&MODO.sin();
   const quien=isDirM();
-  return`<div id="fmt-panel" class="fm-panel"><div class="fm-h"><b>📎 Formatos de mi institución</b><small>${l.length?l.length+' disponible'+(l.length>1?'s':''):'Aún no hay formato subido'}${sin?' · También puedes usar los modelos de la plataforma':''}</small><span class="fm-sp"></span>${quien?subirBtn(cat,false):''}${subirBtn(cat,true).replace('ac-neu','ac-neu').replace(quien?'⬆ Subir uno mío':'⬆ Subir uno mío',quien?'⬆ Subir uno mío':'⬆ Subir el de mi colegio')}</div>${l.length?`<div class="fm-list">${l.map(fila).join('')}</div>`:''}${Z.busy?'<div class="fm-b">⏳ Subiendo…</div>':''}</div>`;
+  return`<div id="fmt-panel" class="fm-panel"><div class="fm-h"><b>📎 Formatos de mi institución</b><small>${l.length?l.length+' disponible'+(l.length>1?'s':''):'Aún no hay formato subido'}${sin?' · También puedes usar los modelos de la plataforma':''}</small><span class="fm-sp"></span>${quien?subirBtn(cat,false):''}${subirBtn(cat,true).replace('ac-neu','ac-neu').replace(quien?'⬆ Subir uno mío':'⬆ Subir uno mío',quien?'⬆ Subir uno mío':'⬆ Subir el de mi colegio')}</div>${Z.error?`<div class="fm-b" style="color:#b91c1c">⚠️ ${e(Z.error)}</div>`:''}${l.length?`<div class="fm-list">${l.map(fila).join('')}</div>`:''}${Z.busy?'<div class="fm-b">⏳ Subiendo…</div>':''}</div>`;
 }
 function inyecta(){
   const main=document.querySelector('.aic-main');if(!main||typeof tab==='undefined'||typeof M==='undefined'||!M||M.role==='est')return;
@@ -67,7 +67,7 @@ function view(){
   <div class="ac-bar"><label class="ac-lbl">Tipo de documento<br><select onchange="FMI.set('cat',this.value)" style="border:1px solid #d3dbe7;border-radius:10px;padding:9px 11px;font-size:13px;min-width:260px">${CATS.map(([k,t])=>`<option value="${k}" ${Z.cat===k?'selected':''}>${t}</option>`).join('')}</select></label></div>
   <div class="ac-actions">${dir?subirBtn(Z.cat,false):''}${subirBtn(Z.cat,true)}</div>
   <div class="ac-bar"><label class="ac-lbl">Ver<br><select onchange="FMI.set('filtro',this.value)" style="border:1px solid #d3dbe7;border-radius:10px;padding:9px 11px;font-size:13px"><option value="">Todos los tipos</option>${CATS.map(([k,t])=>`<option value="${k}" ${Z.filtro===k?'selected':''}>${t}</option>`).join('')}</select></label></div>
-  ${l.length?`<div class="fm-list">${l.map(f=>fila(f).replace('fm-t">','fm-t">'+e('')) ).join('')}</div>`:'<div class="fm-vacio">Aún no hay formatos subidos en este tipo.</div>'}</div>`;
+  ${Z.error?`<div class="fm-vacio" style="color:#b91c1c">⚠️ ${e(Z.error)}</div>`:''}${l.length?`<div class="fm-list">${l.map(f=>fila(f).replace('fm-t">','fm-t">'+e('')) ).join('')}</div>`:'<div class="fm-vacio">Aún no hay formatos subidos en este tipo.</div>'}</div>`;
 }
 window.FMI={load:()=>cargar(true),view,abrir,subir,borrar,set:(k,v)=>{Z[k]=v;if(typeof render==='function')render()}};
 new MutationObserver(()=>{if(!inyecta.t)inyecta.t=requestAnimationFrame(()=>{inyecta.t=0;inyecta()})}).observe(document.documentElement,{childList:true,subtree:true});
