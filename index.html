@@ -925,12 +925,16 @@ function editQClass(id){
 function cancelQClass(){QED={id:'',topic:'',subtopic:'',competency:'',component:'',evidence:''};render()}
 async function saveQClass(id){
   if(!M||!M.is_admin||QED.id!==id)return toast('⚠️','No permitido','Solo el administrador puede clasificar el banco.');
-  const val=k=>{const el=document.getElementById('qcl_'+k);return el&&el.value.trim()?el.value.trim():null};
-  const patch={topic:val('topic'),subtopic:val('subtopic'),competency:val('competency'),component:val('component'),evidence:val('evidence')};
+  if(!navigator.onLine||(window.OFFL&&window.OFFL.forzado()))return toast('⚠️','Se requiere conexión','Edita la clasificación con internet para evitar sobrescribir cambios recientes del banco.');
+  const campos=['topic','subtopic','competency','component','evidence'],val=k=>{const el=document.getElementById('qcl_'+k);return el&&el.value.trim()?el.value.trim():null};
+  const actual=await sb.from('questions').select('topic,subtopic,competency,component,evidence').eq('id',id).single();if(actual.error)return err(actual.error);
+  for(const k of campos)if(String(actual.data[k]||'')!==String(QED[k]||'')){QED.id='';await loadPreg();render();return toast('⚠️','La pregunta cambió','Otro proceso actualizó su clasificación. Se recargó la pregunta; revisa los datos antes de guardar.');}
+  const patch={};for(const k of campos){const v=val(k);if(v!== (actual.data[k]||null))patch[k]=v;}
+  if(!Object.keys(patch).length){QED.id='';render();return toast('ℹ️','Sin cambios','No modificaste los metadatos.');}
   if(!confirm('¿Guardar estos metadatos de clasificación? El enunciado, las opciones y la clave de respuesta no cambiarán.'))return;
   const result=await sb.from('questions').update(patch).eq('id',id);if(result.error)return err(result.error);
   QED.id='';if(D.pclassCache)delete D.pclassCache[QF.g+'|'+QF.s];
-  if(result.queued){const q=(D.pq||[]).find(x=>x.id===id);if(q)Object.assign(q,patch);D.pclass=null;render();toast('⏳','Clasificación pendiente de sincronizar','El cambio está guardado en este dispositivo y se enviará al recuperar internet. Evita cerrar sesión antes de sincronizar.');return;}
+  if(result.queued){const q=(D.pq||[]).find(x=>x.id===id);if(q)Object.assign(q,patch);D.pclass=null;render();toast('⚠️','Cambio pendiente de verificar','La conexión falló durante el guardado. Revisa la cola local antes de reenviar.');return;}
   try{await loadPreg()}catch(e){return err(e)}render();toast('✅','Clasificación guardada','Se actualizaron los metadatos; el contenido y la clave de respuesta no se modificaron.');
 }
 async function setQ(id,patch){const{error}=await sb.from('questions').update(patch).eq('id',id);if(error)return err(error);try{await loadPreg()}catch(e){err(e)}render()}
