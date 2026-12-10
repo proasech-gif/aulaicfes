@@ -18,7 +18,7 @@ const RUB_BASE=[
  {nombre:'Exposición oral',criterios:[{nombre:'Dominio del tema',max:2,desc:'Explica con seguridad y exactitud'},{nombre:'Organización',max:1,desc:'Inicio, desarrollo y cierre claros'},{nombre:'Expresión oral',max:1,desc:'Volumen, ritmo y vocabulario'},{nombre:'Material de apoyo',max:1,desc:'Apoyos visuales claros y pertinentes'}]},
  {nombre:'Informe de laboratorio',criterios:[{nombre:'Hipótesis y objetivo',max:1,desc:'Claros y coherentes con la práctica'},{nombre:'Procedimiento y datos',max:1.5,desc:'Registro completo y ordenado'},{nombre:'Análisis y conclusiones',max:1.5,desc:'Interpreta los datos y concluye con evidencia'},{nombre:'Presentación',max:1,desc:'Formato, ortografía y limpieza'}]},
  {nombre:'Ensayo o redacción',criterios:[{nombre:'Tesis y argumentos',max:2,desc:'Postura clara con argumentos sólidos'},{nombre:'Coherencia y cohesión',max:1.5,desc:'Ideas conectadas y párrafos bien construidos'},{nombre:'Ortografía y gramática',max:1,desc:'Uso correcto de la lengua'},{nombre:'Uso de fuentes',max:.5,desc:'Cita o menciona sus fuentes'}]}];
-let Z={tab:'alertas',notas:[],asis:[],sin:[],rubs:[],planes:[],coms:[],ok:false,fa:'',fg:'',fp:'',busy:{},bol:{asig:'',per:1,txt:{}},plan:null,est:{planes:[],pend:[],coms:[],retro:[],saber:null,notas:[],ok:false}};
+let Z={chat:{msgs:[],q:'',busy:false},tab:'alertas',notas:[],asis:[],sin:[],rubs:[],planes:[],coms:[],ok:false,fa:'',fg:'',fp:'',busy:{},bol:{asig:'',per:1,txt:{}},plan:null,est:{planes:[],pend:[],coms:[],retro:[],saber:null,notas:[],ok:false}};
 
 async function load(t){
   if(t==='miplan'){await loadEst();return}
@@ -27,7 +27,7 @@ async function load(t){
     sb.from('planes_mejora').select('*').order('created_at',{ascending:false}).limit(300),
     sb.from('boletin_comentarios').select('*').order('updated_at',{ascending:false}).limit(1000)]);
   Z.notas=q[0].data||[];Z.asis=q[1].data||[];Z.sin=q[2].data||[];Z.rubs=q[3].data||[];Z.planes=q[4].data||[];Z.coms=q[5].data||[];Z.ok=true;
-  if(!isDir()&&!['alertas','plan','boletin','rubricas','comparativo'].includes(Z.tab))Z.tab='alertas';
+  if(!isDir()&&!['alertas','plan','boletin','rubricas','comparativo','chat'].includes(Z.tab))Z.tab='alertas';
 }
 
 /* ---------- análisis ---------- */
@@ -64,13 +64,52 @@ function tabsList(){
   const l=[['alertas','🚨 Alertas de riesgo']];
   if(!isDir())l.push(['plan','🛟 Plan de mejora'],['boletin','🧾 Comentarios de boletín'],['rubricas','📐 Rúbricas']);
   l.push(['comparativo','📊 Comparativo']);
+  if(!isDir())l.push(['chat','💬 Pregúntale a la IA']);
   if(isDir())l.push(['planes','🛟 Planes de mejora'],['boletin','🧾 Boletín']);
   return l;
 }
 function view(){
   const tabs=tabsList().map(x=>`<button onclick="ACAD.tab('${x[0]}')" class="ac-tab${Z.tab===x[0]?' on':''}">${x[1]}</button>`).join('');
-  const sub=!Z.ok?'<p>⏳ Cargando…</p>':({alertas:vAlertas,plan:vPlan,boletin:vBoletin,rubricas:vRubricas,comparativo:vComparativo,planes:vPlanesDir}[Z.tab]||vAlertas)();
+  const sub=!Z.ok?'<p>⏳ Cargando…</p>':({alertas:vAlertas,plan:vPlan,boletin:vBoletin,rubricas:vRubricas,comparativo:vComparativo,planes:vPlanesDir,chat:vChat}[Z.tab]||vAlertas)();
   return`<div class="aic-card ac" style="padding:20px"><h2 class="ac-h">🎯 Seguimiento académico</h2><p class="ac-p">Detecta a tiempo quién necesita apoyo, crea planes de mejora y comentarios con IA (tú revisas y apruebas), y compara resultados.</p><div class="ac-tabs">${tabs}</div><div class="ac-body">${sub}</div></div>`;
+}
+
+
+/* ---------- chat: pregúntale a la IA sobre tus cursos ---------- */
+function chatCtx(){ // datos anónimos: E1, E2… (los nombres no salen de la plataforma)
+  const cod={},inv={};let n=0;
+  const rows=resumen().map(o=>{if(!cod[o.est]){cod[o.est]='E'+(++n);inv['E'+n]=o.nombre}
+    return{e:cod[o.est],g:(o.grado||'')+(o.grupo?'-'+o.grupo:''),a:o.asig,prom:o.prom,faltas:o.faltas,ses:o.ses,sin:o.sin}});
+  return{rows,inv};
+}
+function chatNombres(t,inv){return e(t).replace(/\bE(\d{1,4})\b/g,(m)=>inv[m]?'<b>'+e(inv[m])+'</b>':m).replace(/\n/g,'<br>')}
+function vChat(){
+  const C=Z.chat,{inv}=chatCtx();
+  const sug=['¿Quiénes están en mayor riesgo de perder la materia?','¿Qué estudiantes tienen muchas faltas y notas bajas a la vez?','¿Quién tiene trabajos sin entregar?'];
+  const hist=C.msgs.map(m=>m.r==='u'?`<div style="text-align:right;margin:8px 0"><span style="display:inline-block;background:#e0e7ff;border-radius:12px;padding:8px 12px;max-width:85%;text-align:left;font-size:13.5px">${e(m.t)}</span></div>`:`<div style="margin:8px 0"><span style="display:inline-block;background:#f1f5f9;border-radius:12px;padding:8px 12px;max-width:92%;font-size:13.5px;line-height:1.5">${chatNombres(m.t,inv)}</span></div>`).join('');
+  return`<p style="font-size:13px;color:#64748b;margin-bottom:8px">Hazle preguntas a la IA sobre tus cursos. Ella ve las notas, faltas y trabajos pendientes, <b>sin los nombres</b> de los estudiantes (los nombres se ponen aquí, en tu pantalla).</p>
+  ${!Z.notas.length&&!Z.asis.length&&!Z.sin.length?'<p style="font-size:13px;color:#b45309">Aún no hay notas ni asistencia registradas para consultar.</p>':''}
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${sug.map((x,i)=>`<button onclick="ACAD.chatSug(${i})" ${bt('#475569')}>${e(x)}</button>`).join('')}<button onclick="ACAD.chatSug(3)" ${bt('#7c3aed')}>⚡ Generar plan de acción</button></div>
+  <div style="min-height:80px;max-height:420px;overflow:auto;border:1px solid #e2e8f0;border-radius:12px;padding:8px 12px;background:#fff">${hist||'<p style="color:#94a3b8;font-size:13px">Aquí aparecerá la conversación.</p>'}${C.busy?'<p style="font-size:13px;color:#64748b">⏳ Pensando…</p>':''}</div>
+  <div style="display:flex;gap:8px;margin-top:10px"><input id="acad-chatq" value="${e(C.q)}" oninput="ACAD.chatQ(this.value)" onkeydown="if(event.key==='Enter')ACAD.chatEnviar()" placeholder="Escribe tu pregunta…" ${inp}><button onclick="ACAD.chatEnviar()" ${C.busy?'disabled':''} ${bt('#7c3aed')}>Enviar</button></div>
+  ${C.msgs.length?`<button onclick="ACAD.chatLimpiar()" style="font-size:12px;color:#64748b;text-decoration:underline;margin-top:8px">Borrar conversación</button>`:''}`;
+}
+const CHAT_SUG=['¿Quiénes están en mayor riesgo de perder la materia? Ordénalos del más al menos urgente y di por qué.','¿Qué estudiantes tienen muchas faltas y notas bajas a la vez?','¿Quién tiene trabajos sin entregar? Dime cuáles.','Genera un plan de acción para esta semana con prioridades: a quién atender primero, qué reforzar y qué hablar con las familias.'];
+function chatSug(i){Z.chat.q=CHAT_SUG[i];chatEnviar()}
+function chatQ(v){Z.chat.q=v}
+function chatLimpiar(){Z.chat={msgs:[],q:'',busy:false};R()}
+async function chatEnviar(){
+  const C=Z.chat,q=(C.q||'').trim();if(!q||C.busy)return;
+  const {rows}=chatCtx();
+  const hist=C.msgs.slice();C.msgs.push({r:'u',t:q});C.q='';C.busy=true;R();
+  let d=null;
+  if(window.MODO&&MODO.sin()){d={texto:'(Modo de prueba) Con los datos de tus cursos te diría aquí quién está en riesgo y qué hacer. Cuando la IA esté activa responderá de verdad.'}}
+  else{const r=await sb.functions.invoke('curso-chat',{body:{pregunta:q,historial:hist.slice(-6),contexto:rows}});d=r.data;
+    if(r.error&&!d){try{d=await r.error.context.json()}catch(_){}}}
+  C.busy=false;
+  if(!d||d.error||d.sin_clave){C.msgs.pop();C.q=q;toast('⚠️','No se pudo usar la IA',d&&d.sin_clave?'La IA aún no está activada en la plataforma.':(d&&d.error)||'Intenta de nuevo');R();return}
+  C.msgs.push({r:'ia',t:d.texto});R();
+  setTimeout(()=>{const x=document.getElementById('acad-chatq');if(x)x.focus()},30);
 }
 
 /* ---------- 1. alertas ---------- */
@@ -400,7 +439,7 @@ async function guardarMeta(){
 function verPlanEst(id){const p=Z.est.planes.find(x=>x.id===id);if(p)modal(planHtml(p,M.full_name||'Estudiante'))}
 function impPlanEst(id){const p=Z.est.planes.find(x=>x.id===id);if(p)doPrint(planHtml(p,M.full_name||'Estudiante'),{tipo:'PLA',titulo:'Plan de mejoramiento · '+p.asignatura,sinCodigo:true})}
 
-return{load,view,viewEst,guardarMeta,cerrar,planPara,genPlan,genTodos,enviarTodos,avisoFam,verPlan,impPlan,editPlan,guardarPlan,enviarPlan,borrarPlan,genBol,guardarBol,imprimirBol,boletinEst,bolSet,bolTxt,rubBase,rubGuardar,rubBorrar,imprimirAlertas,verPlanEst,impPlanEst,
+return{chatSug,chatQ,chatEnviar,chatLimpiar,load,view,viewEst,guardarMeta,cerrar,planPara,genPlan,genTodos,enviarTodos,avisoFam,verPlan,impPlan,editPlan,guardarPlan,enviarPlan,borrarPlan,genBol,guardarBol,imprimirBol,boletinEst,bolSet,bolTxt,rubBase,rubGuardar,rubBorrar,imprimirAlertas,verPlanEst,impPlanEst,
   f(k,v){Z[k]=v;R()},
   tab(t){Z.tab=t;R()}};
 })();
