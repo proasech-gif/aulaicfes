@@ -77,3 +77,18 @@ La RPC `create_diag_v2` ya está aplicada a la misma Supabase. Falta prueba func
 - El diseño de permisos delegados, tablas aditivas propuestas, límites de acceso y pruebas está en [DELEGACION_SECRETARIA.md](./DELEGACION_SECRETARIA.md). No se aplica a Supabase hasta contar con autorización expresa.
 - El modo offline actual es una primera implementación y no se considera validado para todos los módulos. La idempotencia y la resolución de conflictos son tareas prioritarias.
 - Informe ICFES permanece protegido y requiere pruebas de regresión antes de cualquier integración.
+
+
+## Actualización Saber 11 — guía ICFES 2026-2
+
+Se contrastó el módulo con la guía oficial ICFES 2026-2, publicada en 2026. Para el cuadernillo estándar, las cinco pruebas calificadas suman 254 preguntas: sesión 1 = 120 (Matemáticas 25, Lectura Crítica 41, Sociales y Ciudadanas 25, Ciencias Naturales 29); sesión 2 = 134 (Matemáticas 25, Sociales y Ciudadanas 25, Ciencias Naturales 29, Inglés 55). Cada sesión corresponde a 4 h 30 min.
+
+La guía también incluye cuestionarios auxiliares no calificables: socioeconómico (11 en sesión 1 y 13 en sesión 2) y clima escolar (12 por sesión). Por tanto, los totales de los cuadernillos estándar son 143 y 159 preguntas, respectivamente. La implementación actual de KAIRUNA reproduce las cinco pruebas calificadas, pero todavía no incorpora esos 48 ítems auxiliares. Se corrigió la interfaz y el cuadernillo impreso para comunicar esa limitación explícitamente y evitar afirmar que el simulacro incluye la totalidad de los cuestionarios oficiales.
+
+Fuente oficial: https://www.icfes.gov.co/evaluaciones-icfes/saber-11/guia-de-orientacion-examen-saber-11/ (Guía de orientación Saber 11, 2026-2, Tabla 1, páginas 11–12 del PDF).
+
+- [x] Contrastar número de preguntas y duración de las cinco pruebas calificadas.
+- [x] Separar en la interfaz las preguntas calificadas de los cuestionarios auxiliares.
+- [x] Informar que los 48 ítems auxiliares no están implementados todavía.
+- [ ] Diseñar un módulo independiente para cuestionarios auxiliares, sin alterar el motor de calificación de las cinco pruebas.
+- [ ] Prueba funcional de generación y presentación con cuenta/cursos de prueba autorizados.
