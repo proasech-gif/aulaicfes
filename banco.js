@@ -6,13 +6,13 @@
 (function(){
 'use strict';
 const BUCKET='banco-icfes',JSZIP='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
-if(!document.getElementById('bq-css')){const st=document.createElement('style');st.id='bq-css';st.textContent='.bq-barra{background:#e2e8f0;border-radius:8px;height:10px;overflow:hidden}.bq-barra>div{background:#4f46e5;height:10px;width:0;transition:width .2s}.bq-mt{margin-top:.75rem}.bq-mb{margin-bottom:.5rem}.bq-ok{color:#047857}.bq-mal{color:#b91c1c}.bq-av{color:#b45309}.bq-mini{display:inline-block;margin:0 .25rem .25rem 0;padding:.1rem .45rem;border-radius:.4rem;background:#eef2ff;font-size:.72rem}.bq-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.6rem}.bq-grid img{width:100%;border:1px solid #cbd5e1;border-radius:.4rem;background:#fff}';document.head.appendChild(st)}
+if(!document.getElementById('bq-css')){const st=document.createElement('style');st.id='bq-css';st.textContent='.bq-barra{background:#e2e8f0;border-radius:8px;height:10px;overflow:hidden}.bq-barra>div{background:#168675;height:10px;width:0;transition:width .2s}.bq-mt{margin-top:.75rem}.bq-mb{margin-bottom:.5rem}.bq-ok{color:#168675}.bq-mal{color:#b91c1c}.bq-av{color:#C47A45}.bq-mini{display:inline-block;margin:0 .25rem .25rem 0;padding:.1rem .45rem;border-radius:.4rem;background:#e4f1ec;font-size:.72rem}.bq-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.6rem}.bq-grid img{width:100%;border:1px solid #cbd5e1;border-radius:.4rem;background:#fff}';document.head.appendChild(st)}
 const B={docs:[],items:[],materias:[],ver:null,pags:[],pagN:0,filtro:'',claves:[],informes:{},cargando:false};
 const PAG=24;
 const ok=r=>{if(r&&r.error)throw r.error;return(r&&r.data)||[]};
 const card=h=>`<div class="bg-white rounded-2xl p-4 shadow">${h}</div>`;
 const btn=(fn,t,c)=>`<button onclick="${fn}" class="px-3 py-1.5 rounded-lg text-xs ${c||'bg-slate-200'}">${t}</button>`;
-const BTN='bg-indigo-600 text-white';
+const BTN='bg-emerald-700 text-white';
 const fd=x=>x?new Date(x).toLocaleDateString('es-CO'):'—';
 const mb=n=>(n/1048576).toFixed(1)+' MB';
 const setT=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t};
@@ -77,7 +77,7 @@ function vBanco(){
   if(!M.is_admin)return card('<h2 class="text-xl font-bold">📦 Banco por paquetes</h2><p class="text-sm bq-mal">Solo el administrador puede usar esta pantalla.</p>');
   const cab=card(`<h2 class="text-xl font-bold">📦 Banco de preguntas por paquetes</h2>
     <p class="text-sm text-slate-600">Sube aquí los paquetes (.zip) de cada área. La página lee el zip, sube las imágenes de las páginas al depósito privado y guarda las páginas y sus claves en la base de datos. Puedes subir varios a la vez.</p>
-    <div class="bq-mt"><label class="px-3 py-2 rounded-lg text-sm bg-indigo-600 text-white" style="cursor:pointer">📤 Elegir paquete(s) .zip<input id="bq_file" type="file" multiple accept=".zip" style="display:none" onchange="BANCO.elegir(this)"></label></div>
+    <div class="bq-mt"><label class="px-3 py-2 rounded-lg text-sm bg-emerald-700 text-white" style="cursor:pointer">📤 Elegir paquete(s) .zip<input id="bq_file" type="file" multiple accept=".zip" style="display:none" onchange="BANCO.elegir(this)"></label></div>
     <details class="bq-mt"><summary class="text-sm" style="cursor:pointer">¿Qué formato de paquete se acepta?</summary><div class="text-xs text-slate-600 bq-mt">Se leen solos los paquetes de <b>Biología</b>, <b>Química</b> y <b>Lectura Crítica</b> con la forma en que ya los tienes. Para áreas nuevas usa el <b>formato general</b>: un zip con un archivo <code>banco.json</code> (materia, nombre y la lista de páginas con su imagen), las imágenes de las páginas y, si lo tienes, el PDF original. Lo que venga en el paquete se guarda tal cual, sin cambiarlo.</div></details>`);
   const items=B.items.map((it,i)=>card(cuerpoItem(it,i))).join('');
   return`<div class="space-y-4">${window.BQP?BQP.view():''}${cab}${items}${vDocs()}${vVisor()}</div>`;
