@@ -204,9 +204,9 @@ function histU(){
   <div class="aic-table-wrap"><table style="min-width:560px"><thead><tr><th>FECHA</th><th>TIPO</th><th>ÁREA / ASIGNATURA</th><th>GRUPO</th><th>TEMA</th><th>ESTADO</th><th></th></tr></thead><tbody>${L.map(r=>`<tr><td>${fF(r.f)}</td><td>${r.t}</td><td>${e(r.a)}</td><td>${e(r.g)}</td><td>${e(r.x)}</td><td>${e(r.st)}</td><td>${r.k==='p'?`<button class="aic-link" onclick="PLN.abrir('${r.id}')">Abrir</button> <button class="aic-link" onclick="PLN.imprimirId('${r.id}')">Imprimir</button>`:`<button class="aic-link" onclick="PLN.verDia('${r.f}')">Ver en el diario</button>`}</td></tr>`).join('')||'<tr><td colspan="7">Todavía no tienes registros.</td></tr>'}</tbody></table></div></div>`}
 async function guardarCur(){
   const c=Z.cur;
-  if(!c||!c.fecha||!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(c.fecha))||Number.isNaN(new Date(c.fecha+'T12:00:00').getTime()))throw new Error('Selecciona una fecha válida para la clase.');
+  if(!c||!c.fecha||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(String(c.fecha))||Number.isNaN(new Date(c.fecha+'T12:00:00').getTime())||new Date(c.fecha+'T12:00:00').toISOString().slice(0,10)!==String(c.fecha))throw new Error('Selecciona una fecha válida para la clase.');
   if(!c.asignatura||!String(c.asignatura).trim())throw new Error('Elige el área / asignatura.');
-  if(c.grado===''||c.grado==null||!Number.isFinite(Number(c.grado)))throw new Error('Selecciona el grado del grupo.');
+  if(c.grado===''||c.grado==null||!Number.isInteger(Number(c.grado)))throw new Error('Selecciona el grado del grupo.');
   const row={docente_id:M.id,colegio_id:M.colegio_id||null,fecha:c.fecha,asignatura:String(c.asignatura).trim(),grado:Number(c.grado),grupo:c.grupo||null,datos:c.datos,updated_at:new Date().toISOString()};
   if(c.id){
     const r=await sb.from('planeador_diario').update(row).eq('id',c.id).select('id').maybeSingle();
@@ -318,7 +318,7 @@ const api={
         if(!Z.cur.datos.archivo)throw new Error('Sube tu planeador diligenciado (PDF o Word).')}
       await guardarCur();
       const r=await sb.rpc('planeador_enviar',{p_id:Z.cur.id,p_a:destinos});if(r.error)throw r.error;
-      toast('📤','Enviado','A: '+a.join(' y '));Z.cur=null;await load();R();
+      toast('📤','Enviado','A: '+destinos.join(' y '));Z.cur=null;await load();R();
     }catch(x){toast('⚠️','No se envió',x.message||'')}
   },
   async borrar(id){if(!confirm('¿Borrar este borrador?'))return;const r=await sb.from('planeador_diario').delete().eq('id',id);if(r.error)return err(r.error);await load();R()},
