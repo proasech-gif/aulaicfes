@@ -145,3 +145,8 @@ Se añadió búsqueda textual local a los resultados ya autorizados de consulta 
 ## Importación de listados de estudiantes — 9 de diciembre de 2026
 
 El módulo de listados ahora detecta documentos repetidos dentro del mismo archivo, conserva solo la primera fila para evitar duplicación en el lote y muestra los documentos repetidos para revisión. Mantiene la validación de nombre/documento y ahora informa el número de registros omitidos por el servidor al guardar. No cambia la RPC ni el esquema de base de datos.
+
+
+## Tablero evaluativo por grado y asignatura — 9 de diciembre de 2026
+
+Se amplió el tablero directivo con desglose de intentos de la fuente `attempts` por grado y asignatura. Se mantiene separado de los agregados de pruebas de periodo y Saber 11 para no mezclar poblaciones ni atribuirles campos que no existen. El desglose utiliza únicamente registros visibles por RLS, no muestra identificadores ni nombres de estudiantes y limita la presentación a las ocho categorías con más intentos.
