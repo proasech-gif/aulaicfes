@@ -63,9 +63,10 @@ function constructor_(kind,name,args0,real){
     const esMut=kind==='from'&&MUT.test(first||'');
     const esRpcCola=kind==='rpc'&&RPC_COLA.test(name);
     const u=uid();
-    const scope=(()=>{try{return String(M.role||'')+'|'+String(M.colegio_id||'')+'|'+(M.is_admin?'1':'0')}catch(e){return''}})();
+    const scope=(()=>{try{return [M.role||'',M.colegio_id||'',M.is_admin?'1':'0',M.teacher_status||'',M.activo===false?'0':'1',JSON.stringify(M.asignaturas||[]),JSON.stringify(M.banco_subjects||[]),JSON.stringify(M.grados||[])].join('|')}catch(e){return''}})();
     let key=null;try{key=u+'|'+scope+'|'+kind+'|'+name+'|'+JSON.stringify(args0)+'|'+JSON.stringify(calls)}catch(e){}
-    const cacheable=kind==='rpc'?(RPC_CACHE.test(name)&&((M&&M.role==='prof')||(M&&M.is_admin))):(kind==='from'&&CACHE_TABLES.has(name));
+    const rolAutorizado=(()=>{try{return !!(M&&(M.is_admin||(M.role==='prof'&&M.teacher_status==='aprobado'&&M.activo!==false)))}catch(e){return false}})();
+    const cacheable=kind==='rpc'?(RPC_CACHE.test(name)&&rolAutorizado):(kind==='from'&&CACHE_TABLES.has(name));
     let r;
     const F=forzado()&&!!u;
     const sinRedAntes=F||!navigator.onLine;
