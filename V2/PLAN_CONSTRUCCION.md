@@ -128,3 +128,10 @@ La administración puede editar manualmente tema, subtema, competencia, componen
 
 
 La revisión del banco incluye ahora filtros administrativos por metadatos faltantes y edición manual por pregunta de tema, subtema, competencia, componente y evidencia. La actualización modifica únicamente esos campos y requiere confirmación; RLS reserva la escritura al administrador. Pendiente: importación masiva validada, sugerencias asistidas con referentes oficiales y auditoría histórica de cambios.
+
+
+## Tablero longitudinal institucional — 9 de diciembre de 2026
+
+Se añadió al Centro de Evaluaciones un tablero agregado para Rectoría, Coordinación y administración global. Consulta los intentos visibles por RLS en `attempts`, `periodo_intentos` y `saber_attempts` durante los últimos 12 meses y presenta volumen de intentos, respuestas correctas y proporción agregada de aciertos. No expone nombres ni respuestas individuales y advierte que el porcentaje no es puntaje oficial ICFES ni una medida suficiente de aprendizaje. Las fuentes sin acceso se excluyen y se informan. No se modificaron tablas, políticas, RPC ni el motor Informe ICFES.
+
+Validación realizada: sintaxis JavaScript. Pendiente: verificación visual y funcional en preview con perfiles directivos autorizados y datos reales; no se han ejecutado pruebas de navegador.
