@@ -56,7 +56,7 @@
         <div class="aic-back" onclick="this.closest('.aic-sidebar').classList.remove('open')"></div>
         <div class="aic-drawer">
         <div class="aic-side-label">MENÚ PRINCIPAL</div><nav>${navHtml}</nav>
-        ${M&&M.is_admin&&!(window.VC&&VC.on())?'':`<button onclick="toggleVirtual()" style="margin:10px 6px 0;padding:10px;border-radius:10px;font-weight:800;font-size:12px;background:${VMODE.on()?'#16a34a':'#ffffff22'};color:#fff;text-align:center;width:calc(100% - 12px)">${VMODE.on()?'💻 Modo virtual: ACTIVADO':'🖨️ Modo virtual: apagado'}<br><small style="font-weight:400">${VMODE.on()?'Toca para volver a solo imprimir':'Toca para activar lo virtual'}</small></button>`}
+        ${M&&M.is_admin&&!(window.VC&&VC.on())?'':`<button onclick="toggleVirtual()" style="margin:10px 6px 0;padding:10px;border-radius:10px;font-weight:800;font-size:12px;background:${VMODE.on()?'#168675':'#ffffff22'};color:#fff;text-align:center;width:calc(100% - 12px)">${VMODE.on()?'💻 Modo virtual: ACTIVADO':'🖨️ Modo virtual: apagado'}<br><small style="font-weight:400">${VMODE.on()?'Toca para volver a solo imprimir':'Toca para activar lo virtual'}</small></button>`}
         <div class="aic-side-bottom"><div class="aic-avatar">${ini}</div><div><b>${name}</b><small>${rol}</small></div><button onclick="logout()" title="Cerrar sesión">↗</button></div>
         </div>
       </aside>
@@ -66,7 +66,7 @@
           <div class="aic-top-actions"><button class="aic-icon-btn" onclick="passModal()" title="Cambiar contraseña">⚙</button><button class="aic-user" onclick="logout()"><span class="aic-avatar">${ini}</span><span>${name}<small>Cerrar sesión</small></span>⌄</button></div>
         </header>
         <div id="livebar">${live||''}</div>
-        ${grOf(M,tab)==='ceval'&&tab!=='exia'?`<button onclick="go('exia')" style="margin:0 0 10px;padding:10px 18px;border-radius:12px;font-weight:800;font-size:14px;border:2px solid #168675;background:#eef2ff;color:#3730a3;cursor:pointer">← Volver a Crear examen con IA</button>`:''}
+        ${grOf(M,tab)==='ceval'&&tab!=='exia'?`<button onclick="go('exia')" style="margin:0 0 10px;padding:10px 18px;border-radius:12px;font-weight:800;font-size:14px;border:2px solid #168675;background:#e4f1ec;color:#123C35;cursor:pointer">← Volver a Crear examen con IA</button>`:''}
         ${grOf(M,tab)?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px">${TABGR[grOf(M,tab)].filter(([k])=>!(M.role==='coordinador'&&(k==='dcoo'||k==='cgrupos'))).map(([k,l])=>`<button onclick="go('${k}')" style="padding:9px 16px;border-radius:999px;font-weight:800;font-size:13px;border:2px solid ${k===tab?'#168675':'#cbd5e1'};background:${k===tab?'#168675':'#fff'};color:${k===tab?'#fff':'#334155'}">${l}</button>`).join('')}</div>`:''}
         ${body}
       </main></div>`;
@@ -74,9 +74,9 @@
   function perfil(M,email){
     const ini=avi(M);
     const row=(k,v)=>v?`<div class="aic-prow"><small>${k}</small><b>${esc(v)}</b></div>`:'';
-    return `<section class="aic-card aic-profile"><div class="aic-pcard"><div class="aic-avatar big">${ini}</div><h3>${esc(M?.full_name||'')}</h3><p>${M?.role==='rector'?'Rector':M?.is_admin?'Administrador':M?.role==='coordinador'?'Coordinador':M?.role==='secretaria'?'Secretaría':'Docente'}</p><label class="aic-foto" style="display:inline-block;margin-top:8px;padding:8px 14px;border-radius:999px;background:#2563eb;color:#fff;font-weight:700;font-size:12px;cursor:pointer">📷 ${M?.foto?'Cambiar foto':'Subir foto'}<input type="file" accept="image/png,image/jpeg,image/webp" hidden onchange="pickFoto(this.files[0])"></label>${M?.foto?'<button onclick="delFoto()" style="display:block;margin:6px auto 0;font-size:11px;color:#64748b;text-decoration:underline">Quitar foto</button>':''}</div>
+    return `<section class="aic-card aic-profile"><div class="aic-pcard"><div class="aic-avatar big">${ini}</div><h3>${esc(M?.full_name||'')}</h3><p>${M?.role==='rector'?'Rector':M?.is_admin?'Administrador':M?.role==='coordinador'?'Coordinador':M?.role==='secretaria'?'Secretaría':'Docente'}</p><label class="aic-foto" style="display:inline-block;margin-top:8px;padding:8px 14px;border-radius:999px;background:#168675;color:#fff;font-weight:700;font-size:12px;cursor:pointer">📷 ${M?.foto?'Cambiar foto':'Subir foto'}<input type="file" accept="image/png,image/jpeg,image/webp" hidden onchange="pickFoto(this.files[0])"></label>${M?.foto?'<button onclick="delFoto()" style="display:block;margin:6px auto 0;font-size:11px;color:#64748b;text-decoration:underline">Quitar foto</button>':''}</div>
       <div class="aic-pinfo">${row('Correo',email)}${row('Colegio',M?.school_other)}${row('Asignaturas',(M?.asignaturas||[]).join(', '))}${row('Teléfono',M?.phone)}
-      <div class="aic-hero-actions"><button onclick="passModal()">🔑 Cambiar contraseña</button><button class="ghost" style="color:#172554;border-color:#cbd5e1" onclick="logout()">Cerrar sesión</button></div></div></section>`;
+      <div class="aic-hero-actions"><button onclick="passModal()">🔑 Cambiar contraseña</button><button class="ghost" style="color:#123C35;border-color:#cbd5e1" onclick="logout()">Cerrar sesión</button></div></div></section>`;
   }
   function view(D,M){
     const s=stats(D.all||[]),name=(M?.full_name||'Docente').trim().split(/\s+/)[0];
@@ -105,7 +105,7 @@
     const s=stats(D.all||[]); if(!s.all.length)return;
     const subjects=Object.entries(s.subjects).sort((a,b)=>mean(b[1])-mean(a[1]));
     const c1=document.getElementById('aic-subject-chart');
-    if(c1)charts.push(new Chart(c1,{type:'bar',data:{labels:subjects.map(x=>x[0]),datasets:[{label:'Promedio',data:subjects.map(x=>mean(x[1])),backgroundColor:['#123C35','#19a879','#8758df','#f59b32','#22a6b5'],borderRadius:8,maxBarThickness:42}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${fmt(c.raw)} / 100`}}},scales:{y:{min:0,max:100,grid:{color:'#edf1f7'},ticks:{stepSize:20}},x:{grid:{display:false}}}}}));
+    if(c1)charts.push(new Chart(c1,{type:'bar',data:{labels:subjects.map(x=>x[0]),datasets:[{label:'Promedio',data:subjects.map(x=>mean(x[1])),backgroundColor:['#123C35','#168675','#168675','#f59b32','#168675'],borderRadius:8,maxBarThickness:42}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${fmt(c.raw)} / 100`}}},scales:{y:{min:0,max:100,grid:{color:'#edf1f7'},ticks:{stepSize:20}},x:{grid:{display:false}}}}}));
     const c2=document.getElementById('aic-trend-chart');
     if(c2)charts.push(new Chart(c2,{type:'line',data:{labels:s.trend.map(x=>x[0]),datasets:[{label:'Promedio',data:s.trend.map(x=>mean(x[1])),borderColor:'#123C35',backgroundColor:'rgba(40,100,232,.10)',fill:true,tension:.35,pointRadius:3,pointBackgroundColor:'#fff',pointBorderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${fmt(c.raw)} / 100`}}},scales:{y:{min:0,max:100,grid:{color:'#edf1f7'},ticks:{stepSize:20}},x:{grid:{display:false}}}}}));
   }
