@@ -121,3 +121,6 @@ La caché de lectura ahora usa lista positiva de tablas educativas y de planeaci
 ## Calidad de clasificación del banco — 9 de diciembre de 2026
 
 La vista del banco ahora muestra tema, subtema, competencia, componente y evidencia, y el administrador puede filtrar preguntas sin tema, sin competencia o sin componente. En la consulta de solo lectura de preguntas activas/publicadas se encontraron 10.178 registros: 8.054 sin tema, 1.480 sin competencia, 3.117 sin componente y 10.178 sin subtema ni evidencia. Estas cifras son una fotografía del banco al momento de la consulta; no se inventan clasificaciones ni se alteran preguntas. Queda pendiente una herramienta de clasificación asistida con revisión humana y registro de cambios.
+
+
+La administración puede editar manualmente tema, subtema, competencia, componente y evidencia de cada pregunta, sin modificar el enunciado, las opciones ni la clave. Los docentes solo consultan estos metadatos. La clasificación asistida en lote y su historial de auditoría quedan pendientes.
