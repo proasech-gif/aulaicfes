@@ -468,7 +468,7 @@ async function go(t){
     if(t==='cgrupos'){await loadScript('consulta_grupos.js?v=4');await CGR.load()}
     if(t==='dipl'||t==='mencion'){await loadScript('constancias.js?v=2');await CST.load(t)}
     if(t==='reun'){await loadScript('reuniones.js?v=1');await REU.load()}
-    if(t==='msgs'){await loadScript('mensajes.js?v=1');await MSG.load()}
+    if(t==='msgs'){await loadScript('mensajes.js?v=2');await MSG.load()}
     if(t==='permisos'){await loadScript('permisos.js?v=7');await PERM.load()}
     if(['periodo','examc','recup','virtual','plan','saberimp','diag','semanal'].includes(t)){
       const MOD={periodo:['periodo.js','PER'],examc:['periodo.js','PER'],recup:['periodo.js','PER'],virtual:['virtual.js','VIRT'],plan:['docente.js','DOCP'],diario:['docente.js','DOCP'],saberimp:['saberimp.js','SIMP'],diag:['saberimp.js','SIMP'],semanal:['saberimp.js','SIMP']}[t];
