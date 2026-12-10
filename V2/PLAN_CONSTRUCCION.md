@@ -38,7 +38,8 @@ Construir KAIRUNA sobre el repositorio existente y la misma instancia Supabase `
 - [x] Trazabilidad tema → pregunta → evaluación → resultado con análisis agregado por tema, competencia y componente.
 - [x] Conectar resultados por tema con acciones de mejoramiento en la fila correspondiente del Plan de Área; el docente redacta y confirma cada acción.
 - [x] Registrar estado de la acción (pendiente/en curso/completado) y fecha de seguimiento en el Plan de Área.
-- [ ] Medir el impacto comparando una evaluación posterior con la línea base de la evaluación inicial.
+- [x] Guardar la línea base del tema al registrar una acción y comparar evaluaciones posteriores, mostrando la variación en puntos porcentuales.
+- [ ] Automatizar tendencias longitudinales por estudiante/grupo y alertas configurables, sin convertir el porcentaje de aciertos en puntaje oficial ICFES.
 
 ## Entrega 5 — Offline y calidad
 - [x] Cola offline con deduplicación de escrituras pendientes, bloqueo de reenvíos ambiguos, verificación manual y detección de conflictos de actualización.
