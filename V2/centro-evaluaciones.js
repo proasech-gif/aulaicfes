@@ -1,6 +1,4 @@
-/* Centro unificado de evaluación AULA ICFES PROFESIONAL V2.
-   Reutiliza tablas, RPC y módulos existentes de la misma Supabase.
-   No crea ni modifica tablas. */
+/* Centro unificado de evaluación KAIRUNA EDUCACIÓN. Reutiliza módulos existentes. */
 (function(){
 'use strict';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -24,23 +22,23 @@ const docentes=[
  {k:'cal',ic:'📷',t:'Calificar hojas por foto',d:'Lee las marcas y permite revisar respuestas dudosas antes de guardar.',tag:'OMR con revisión'},
  {k:'preg',ic:'📚',t:'Banco de preguntas',d:'Busca preguntas publicadas según asignatura y grado.',tag:'Banco existente'}
 ];
-function card(x){return `<button type="button" onclick="go('${x.k}')" style="text-align:left;background:#fff;border:1px solid #dbe3ef;border-radius:16px;padding:16px;min-height:150px;box-shadow:0 2px 8px rgba(15,23,42,.04);display:flex;flex-direction:column;gap:7px"><span style="font-size:26px">${x.ic}</span><b style="font-size:15px;color:#0f172a">${esc(x.t)}</b><span style="font-size:12.5px;line-height:1.45;color:#475569">${esc(x.d)}</span><span style="margin-top:auto;font-size:11px;font-weight:800;color:#4f46e5">${esc(x.tag)} ↗</span></button>`}
+function card(x){return `<button type="button" onclick="go('${x.k}')" style="text-align:left;background:#fff;border:1px solid #dce7e2;border-radius:16px;padding:17px;min-height:154px;box-shadow:0 5px 18px rgba(18,60,53,.06);display:flex;flex-direction:column;gap:8px;transition:transform .18s,border-color .18s"><span style="font-size:26px">${x.ic}</span><b style="font-size:15px;color:#123C35">${esc(x.t)}</b><span style="font-size:12.5px;line-height:1.45;color:#52645f">${esc(x.d)}</span><span style="margin-top:auto;font-size:11px;font-weight:800;color:#168675">${esc(x.tag)} ↗</span></button>`}
 function view(){
  const items=isDir()?directivos:isProf()?docentes:[];
  if(!items.length)return '<div class="aic-card" style="padding:20px">Este centro está disponible para docentes y directivos.</div>';
  const role=isDir()?'Directivos':'Docentes';
  return `<div style="display:grid;gap:16px">
-  <section style="background:linear-gradient(135deg,#102a43,#1d4e89);color:#fff;border-radius:18px;padding:22px">
-   <div style="font-size:12px;font-weight:800;letter-spacing:.08em;opacity:.85">AULA ICFES PROFESIONAL V2</div>
-   <h2 style="font-size:24px;font-weight:900;margin:5px 0">Centro de Evaluaciones</h2>
-   <p style="font-size:13px;max-width:720px;line-height:1.6;opacity:.92">Un solo punto de entrada para diagnósticos, pruebas de aula, simulacros, Saber 11, impresión, calificación y análisis. ${role} · ${esc(M.full_name||'')}</p>
+  <section style="background:linear-gradient(125deg,#123C35,#168675);color:#fff;border-radius:20px;padding:24px;box-shadow:0 12px 28px rgba(18,60,53,.16)">
+   <div style="display:flex;align-items:center;gap:9px;font-size:11px;font-weight:900;letter-spacing:.14em;opacity:.9"><span style="width:8px;height:8px;border-radius:50%;background:#C47A45;display:inline-block"></span> KAIRUNA EDUCACIÓN</div>
+   <h2 style="font-size:26px;font-weight:900;margin:8px 0 5px;letter-spacing:-.03em">Centro de Evaluaciones</h2>
+   <p style="font-size:13px;max-width:740px;line-height:1.65;opacity:.94;margin:0">Diseña, aplica y analiza experiencias de evaluación. Accesos organizados según el perfil de ${role.toLocaleLowerCase('es')} · ${esc(M.full_name||'')}</p>
   </section>
-  <section style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:14px;padding:13px;color:#1e3a8a;font-size:12px;line-height:1.55">
-   <b>Conexión segura con la base actual:</b> este centro reutiliza el banco de preguntas, las tablas de evaluaciones, los intentos, los cuadernillos y los resultados que ya existen en la Supabase de AULA ICFES. No crea tablas duplicadas ni cambia el Informe ICFES.
+  <section style="background:#f3f6f2;border:1px solid #dce7e2;border-radius:14px;padding:14px;color:#34534b;font-size:12px;line-height:1.6">
+   <b style="color:#123C35">Integración con la plataforma:</b> los accesos reutilizan los módulos de evaluación disponibles en esta instalación. Los resultados y permisos dependen de cada módulo y del perfil autenticado.
   </section>
-  <section><h3 style="font-weight:900;font-size:17px;margin-bottom:10px">${role}: herramientas disponibles</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:11px">${items.map(card).join('')}</div></section>
-  <section style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:14px;padding:13px;color:#1e3a8a;font-size:12px;line-height:1.55">
-   <b>Diagnósticos ampliados:</b> el generador nuevo exige de 30 a 60 preguntas por área, verifica la disponibilidad del banco y organiza los cuadernillos en hojas de respuesta de hasta 134 preguntas. La función anterior se conserva para no interrumpir evaluaciones existentes.
+  <section><div style="display:flex;align-items:end;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:11px"><div><h3 style="font-weight:900;font-size:18px;color:#123C35;margin:0">${role}: herramientas disponibles</h3><p style="font-size:12px;color:#64756f;margin:3px 0 0">Selecciona una herramienta para abrir su módulo.</p></div><span style="font-size:11px;font-weight:800;color:#168675;background:#e5f2ed;padding:6px 10px;border-radius:999px">${items.length} herramientas</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px">${items.map(card).join('')}</div></section>
+  <section style="background:#fff;border:1px solid #e3eae6;border-left:4px solid #C47A45;border-radius:12px;padding:13px;color:#52645f;font-size:12px;line-height:1.6">
+   <b style="color:#123C35">Nota sobre diagnósticos:</b> la disponibilidad de preguntas depende del banco clasificado y de las reglas del generador. El sistema debe confirmar la cobertura antes de crear un diagnóstico; no se deben asumir preguntas que no estén disponibles.
   </section>
  </div>`;
 }
