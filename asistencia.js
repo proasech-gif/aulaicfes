@@ -90,7 +90,7 @@ const api={
   csv(){
     const rs=resumen();
     const l=[['Docente','Día','Llegada','Salida','Tiempo'],...rs.map(o=>[o.n,dk(o.d),o.ent?hora(o.ent):'',o.sal?hora(o.sal):'',dur(o.ent,o.sal)])];
-    const t='﻿'+l.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+    const t='﻿'+l.map(r=>r.map(c=>{let x=String(c??'');if(typeof c==='string'&&/^[\\s]*[=+@-]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"'}).join(';')).join('\r\n');
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv;charset=utf-8'}));a.download='asistencia_docentes.csv';a.click();
   }
 };
