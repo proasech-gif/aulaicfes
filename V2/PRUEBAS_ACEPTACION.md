@@ -228,3 +228,15 @@ Pendiente: probar archivos reales DOCX/PDF/XLSX/CSV y verificar resultados con c
 | LST-PARSE-02 | Importar encabezado habitual nombre/documento | El encabezado se ignora sin reportarlo como estudiante |
 
 | LST-CSV-01 | Descargar informe de filas problemáticas | El CSV separa filas no interpretables y documentos duplicados con su motivo |
+
+
+## Mensajería y adjuntos
+
+| Caso | Acción | Resultado esperado |
+|---|---|---|
+| MSG-ADJ-01 | Adjuntar extensión no admitida | Se rechaza antes de cargar el archivo |
+| MSG-ADJ-02 | Adjuntar archivo mayor de 15 MB | Se rechaza con aviso de tamaño |
+| MSG-ADJ-03 | Enviar aviso externo con adjunto | El mensaje externo no contiene URL firmada reutilizable; indica descargar desde KAIRUNA |
+| MSG-ADJ-04 | Descargar desde la conversación autenticada | Se genera enlace firmado de corta duración |
+
+Pendiente: prueba funcional con dos cuentas autorizadas y archivos reales.
