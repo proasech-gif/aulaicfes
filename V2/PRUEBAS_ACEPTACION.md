@@ -133,3 +133,10 @@ Las claves de caché también quedan segmentadas por usuario, rol, institución,
 |---|---|---|---|
 | OFF-WRITE-001 | Usuario sin conexión | Repetir dos veces la misma escritura pendiente | Se conserva una sola operación en cola y se reutiliza su identificador local |
 | OFF-WRITE-002 | Usuario con respuesta ambigua | Repetir el mismo envío sin verificar el servidor | Se bloquea la segunda operación y se exige revisar la cola |
+
+
+| Caso | Actor | Acción | Resultado esperado |
+|---|---|---|---|
+| EVAL-PA-004 | Docente propietario | Desde el análisis de un tema, registrar una acción de mejoramiento | La acción y el resultado agregado se anexan a la fila coincidente del Plan de Área, en el periodo de la evaluación, solo tras confirmación docente |
+| EVAL-PA-005 | Docente propietario | Registrar una acción para un tema sin coincidencia exacta en la malla | Se informa que no existe coincidencia y no se modifica el Plan de Área |
+| EVAL-PA-006 | Docente propietario | Abrir Plan de Área después de registrar una acción | El campo “Acción de mejoramiento” conserva la nota y permite editarla/guardar la malla |
