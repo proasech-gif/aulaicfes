@@ -7,7 +7,7 @@ const isDoc=()=>M&&M.role==='prof',isRec=()=>M&&M.role==='rector',isDir=()=>M&&(
 const R=()=>render();
 const hoy=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Bogota'});
 const fF=d=>d?new Date(d.length<=10?d+'T12:00:00':d).toLocaleDateString('es-CO',{day:'2-digit',month:'short',year:'numeric'}):'';
-let Z={vista:'doc',hist:[],areasTbl:[],dia:0,cfg:null,lista:[],cur:null,cursos:[],planes:[],rec:[],ver:null,filtro:{q:'',asig:'',grado:'',estado:''},tema:'',busy:false};
+let Z={vista:'doc',hist:[],areasTbl:[],dia:0,cfg:null,lista:[],cur:null,cursos:[],planes:[],rec:[],ver:null,filtro:{q:'',asig:'',grado:'',estado:''},curri:[],curriError:'',curriFiltro:{q:'',estado:''},tema:'',busy:false};
 const MOM=[['Exploración','Activación de saberes previos'],['Estructuración','Construcción / explicación'],['Práctica y ejecución','Aplicación guiada o autónoma'],['Transferencia','Uso en contexto / resolución'],['Valoración y cierre','Síntesis / metacognición']];
 const inp='style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-size:14px"';
 const colegio=()=>{try{return LH().l1||''}catch(x){return ''}};
@@ -21,7 +21,7 @@ async function load(t){
     const cs=await sb.from('courses').select('id,name,grade').eq('teacher_id',M.id).order('grade').order('name');Z.cursos=cs.data||[];
     try{const ar=await sb.from('areas').select('nombre').order('nombre');Z.areasTbl=(ar.data||[]).map(x=>x.nombre)}catch(x){Z.areasTbl=[]}
     const p=await sb.from('planes_area').select('asignatura,grado,anio,malla').eq('docente_id',M.id);Z.planes=p.data||[];
-  }else if(isDir()){const r=await sb.rpc('planeador_recibidos');if(r.error)throw r.error;Z.rec=r.data||[]}
+  }else if(isDir()){const r=await sb.rpc('planeador_recibidos');if(r.error)throw r.error;Z.rec=r.data||[];await cargarSeguimientoCurricular()}
   if(isDoc()&&Z.vista==='diario')await cargaDiario();
 }
 async function cargaDiario(){if(!window.DOCP)await loadScript('docente.js?v=15');await DOCP.load('diario')}
@@ -137,11 +137,47 @@ function fmtPrev(){
 }
 function cfgPanel(){
   const c=Z.cfg||{modo:'plataforma'};
-  return`<div class="aic-card" style="padding:16px;margin-bottom:14px"><h3 style="font-weight:800">⚙ Formato del planeador de tu colegio</h3>
+  return`${seguimiento}<div class="aic-card" style="padding:16px;margin-bottom:14px"><h3 style="font-weight:800">⚙ Formato del planeador de tu colegio</h3>
   <label style="display:flex;gap:8px;margin-top:8px;font-size:14px"><input type="radio" name="pl_m" ${c.modo!=='propio'?'checked':''} onchange="PLN.modo('plataforma')"> <span><b>Usar el formato de la plataforma</b> (Día a día pedagógico, ya diseñado y diligenciable en pantalla)</span></label>
   <label style="display:flex;gap:8px;margin-top:8px;font-size:14px"><input type="radio" name="pl_m" ${c.modo==='propio'?'checked':''} onchange="PLN.modo('propio')"> <span><b>Usar el formato de mi colegio</b> (subo mi archivo; los docentes lo descargan, lo diligencian y lo suben aquí)</span></label>
   ${c.modo!=='propio'?fmtPrev():''}
   ${c.modo==='propio'?`<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="pl_fmt" type="file" accept=".pdf,.doc,.docx" style="border:1px solid #cbd5e1;border-radius:8px;padding:8px"><button onclick="PLN.subirFmt()" style="background:#168675;color:#fff;padding:10px 14px;border-radius:10px;font-weight:700">⬆ Subir formato</button>${c.archivo_nombre?`<span style="font-size:13px">Actual: <b>${e(c.archivo_nombre)}</b></span>`:'<span style="font-size:13px;color:#b45309">Aún no has subido el formato.</span>'}</div>`:''}</div>`;
+}
+
+async function cargarSeguimientoCurricular(){
+  Z.curri=[];Z.curriError='';
+  const anio=new Date().getFullYear();
+  try{
+    const r=await sb.from('planeaciones').select('id,docente_id,fecha,curso,asignatura,tema,estado,cumplimiento').eq('colegio_id',M.colegio_id).gte('fecha',anio+'-01-01').lte('fecha',anio+'-12-31').order('fecha',{ascending:false}).limit(5000);
+    if(r.error)throw r.error;
+    const rows=r.data||[],ids=[...new Set(rows.map(x=>x.docente_id).filter(Boolean))];
+    const nombres={};
+    if(ids.length){const pr=await sb.from('profiles').select('id,full_name').in('id',ids);if(pr.error)throw pr.error;(pr.data||[]).forEach(x=>nombres[x.id]=x.full_name||'Docente sin nombre')}
+    const pa=await sb.from('planes_area').select('docente_id,asignatura,grado,anio,malla').eq('colegio_id',M.colegio_id).eq('anio',anio).limit(3000);
+    if(pa.error)throw pa.error;
+    const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLocaleLowerCase('es').replace(/\s+/g,' ').trim(),temas=new Map();
+    (pa.data||[]).forEach(p=>{const key=[p.docente_id,norm(p.asignatura),String(p.grado)].join('|');const ts=(p.malla&&Array.isArray(p.malla.periodos)?p.malla.periodos:[]).flatMap(per=>(per.filas||[]).map(x=>norm(x.tema)).filter(Boolean));temas.set(key,ts)});
+    Z.curri=rows.map(x=>{const g=String(parseInt(String(x.curso||''),10)),key=[x.docente_id,norm(x.asignatura),g].join('|'),ts=temas.get(key)||[],tema=norm(x.tema);return {...x,docente:nombres[x.docente_id]||'Docente sin nombre',grado:g==='NaN'?'':g,tienePlan:temas.has(key),coincide:!!tema&&ts.some(t=>t===tema||(t.length>=12&&tema.length>=12&&(t.includes(tema)||tema.includes(t))))}});
+  }catch(err){Z.curriError=err&&err.message?err.message:'No fue posible consultar el seguimiento curricular.';Z.curri=[]}
+}
+function seguimientoCurricular(){
+  const rows=Z.curri||[],f=Z.curriFiltro||(Z.curriFiltro={q:'',estado:''}),q=String(f.q||'').trim().toLocaleLowerCase('es');
+  const vis=rows.filter(x=>(!q||[x.docente,x.asignatura,x.curso,x.tema].some(v=>String(v||'').toLocaleLowerCase('es').includes(q)))&&(!f.estado||x.estado===f.estado));
+  const counts={dictada:0,pendiente:0,no_dictada:0,reprogramada:0};rows.forEach(x=>{if(Object.prototype.hasOwnProperty.call(counts,x.estado))counts[x.estado]++});
+  const groups=new Map();
+  rows.forEach(x=>{const key=[x.docente,x.asignatura,x.curso].join('|');if(!groups.has(key))groups.set(key,{docente:x.docente,asignatura:x.asignatura||'Sin asignatura',curso:x.curso||'Sin grupo',dictadas:0,pendientes:0,noDictadas:0,reprogramadas:0,conPlan:0,coinciden:0});const g=groups.get(key);if(x.estado==='dictada'){g.dictadas++;if(x.tienePlan){g.conPlan++;if(x.coincide)g.coinciden++}}else if(x.estado==='pendiente')g.pendientes++;else if(x.estado==='no_dictada')g.noDictadas++;else if(x.estado==='reprogramada')g.reprogramadas++});
+  const ordered=[...groups.values()].filter(g=>!q||[g.docente,g.asignatura,g.curso].some(v=>String(v).toLocaleLowerCase('es').includes(q))).sort((a,b)=>a.docente.localeCompare(b.docente,'es')||a.asignatura.localeCompare(b.asignatura,'es'));
+  const k=(n,l)=>'<div class="dcp-kpi"><b>'+n+'</b><span>'+l+'</span></div>';
+  let html='<div class="aic-card" style="padding:16px;margin-bottom:14px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><h3 style="font-weight:800">📚 Seguimiento curricular institucional · '+new Date().getFullYear()+'</h3><p style="font-size:12px;color:#64748b;margin:4px 0">Registros de planeación diaria visibles para tu rol. La coincidencia temática es aproximada y no certifica aprendizaje.</p></div><button onclick="PLN.recargarCurricular()" style="border:1px solid #cbd5e1;padding:8px 11px;border-radius:8px;font-weight:700">↻ Actualizar</button></div>';
+  if(Z.curriError){html+='<p style="color:#b91c1c;font-size:13px;margin-top:10px">No se pudo cargar el seguimiento: '+e(Z.curriError)+'</p>'}
+  else{
+    html+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:12px 0">'+k(rows.length,'Clases registradas')+k(counts.dictada,'Dictadas')+k(counts.pendiente,'Pendientes')+k(counts.no_dictada,'No dictadas')+k(counts.reprogramada,'Reprogramadas')+'</div>';
+    html+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:8px 0 12px"><label style="font-size:12px;font-weight:700">Buscar docente, asignatura o tema<input value="'+e(f.q)+'" placeholder="Escribe para filtrar" onchange="PLN.filtroCurricular(\'q\',this.value)" style="display:block;width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:9px;margin-top:4px"></label><label style="font-size:12px;font-weight:700">Estado<select onchange="PLN.filtroCurricular(\'estado\',this.value)" style="display:block;width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:9px;margin-top:4px"><option value="">Todos</option><option value="dictada" '+(f.estado==='dictada'?'selected':'')+'>Dictadas</option><option value="pendiente" '+(f.estado==='pendiente'?'selected':'')+'>Pendientes</option><option value="no_dictada" '+(f.estado==='no_dictada'?'selected':'')+'>No dictadas</option><option value="reprogramada" '+(f.estado==='reprogramada'?'selected':'')+'>Reprogramadas</option></select></label></div>';
+    html+='<p style="font-size:12px;color:#64748b;margin:4px 0 8px">Mostrando '+vis.length+' de '+rows.length+' registros. Consulta limitada a 5.000 clases del año actual.</p><div class="aic-table-wrap"><table style="min-width:850px"><thead><tr><th>DOCENTE</th><th>ASIGNATURA</th><th>GRADO / GRUPO</th><th>DICTADAS</th><th>PENDIENTES</th><th>NO DICTADAS</th><th>REPROGRAMADAS</th><th>COINCIDENCIA CON PLAN</th></tr></thead><tbody>';
+    html+=ordered.map(g=>'<tr><td>'+e(g.docente)+'</td><td>'+e(g.asignatura)+'</td><td>'+e(g.curso)+'</td><td>'+g.dictadas+'</td><td>'+g.pendientes+'</td><td>'+g.noDictadas+'</td><td>'+g.reprogramadas+'</td><td>'+(g.conPlan?g.coinciden+'/'+g.conPlan+' ('+Math.round(g.coinciden/g.conPlan*100)+'%)':'Sin datos comparables')+'</td></tr>').join('')||'<tr><td colspan="8">No hay registros para los filtros seleccionados.</td></tr>';
+    html+='</tbody></table></div><p style="font-size:11px;color:#64748b;margin-top:8px">La coincidencia compara el tema con el Plan de Área del mismo docente, asignatura, grado y año. Es orientativa; no reemplaza la revisión pedagógica.</p>';
+  }
+  return html+'</div>';
 }
 function exportarRecibidos(){
   const f=Z.filtro||(Z.filtro={q:'',asig:'',grado:'',estado:''}),q=String(f.q||'').trim().toLocaleLowerCase('es');
@@ -155,6 +191,7 @@ function exportarRecibidos(){
   toast('⬇️','Exportación lista',rows.length+' planeador(es) autorizados exportados.');
 }
 function recibidos(){
+  const seguimiento=seguimientoCurricular();
   const total=Z.rec.length;
   const pendientes=Z.rec.filter(x=>x.estado!=='revisado').length;
   const revisados=total-pendientes;
@@ -356,6 +393,8 @@ const api={
   async formato(){const p=Z.cfg&&Z.cfg.archivo_path;if(!p)return toast('⚠️','Sin formato','Tu rector aún no ha subido el formato.');const u=await sb.storage.from('planeador-formatos').createSignedUrl(p,300,{download:Z.cfg.archivo_nombre||true});if(u.error)return err(u.error);window.open(u.data.signedUrl,'_blank')},
   async bajar(p){const u=await sb.storage.from('planeador-formatos').createSignedUrl(p,300);if(u.error)return err(u.error);window.open(u.data.signedUrl,'_blank')},
   exportarRecibidos,
+  async recargarCurricular(){await cargarSeguimientoCurricular();R()},
+  filtroCurricular(k,v){Z.curriFiltro=Z.curriFiltro||{q:'',estado:''};Z.curriFiltro[k]=v;R()},
   filtro(k,v){Z.filtro=Z.filtro||{q:'',asig:'',grado:'',estado:''};Z.filtro[k]=v;R()},limpiarFiltros(){Z.filtro={q:'',asig:'',grado:'',estado:''};R()},verRec(id){Z.ver=Z.rec.find(x=>x.id===id)||null;R()},cerrarVer(){Z.ver=null;R()},
   imprimirRec(id){const x=Z.rec.find(y=>y.id===id);if(!x)return;if(x.datos&&x.datos.archivo)return api.bajar(x.datos.archivo.path);doPrint(printHtml(x),{hoja:true})},
   async revisado(id){const r=await sb.rpc('planeador_revisar',{p_id:id});if(r.error)return err(r.error);await load();R()}
