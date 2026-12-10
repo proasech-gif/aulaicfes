@@ -146,3 +146,8 @@ Las claves de caché también quedan segmentadas por usuario, rol, institución,
 |---|---|---|---|
 | EVAL-PA-007 | Docente | Registrar una acción de mejoramiento | La fila queda con estado “Pendiente” y el docente puede definir fecha de seguimiento |
 | EVAL-PA-008 | Docente | Cambiar estado a “En curso” o “Completado” y guardar malla | El estado y fecha quedan persistidos en la fila del Plan de Área |
+
+
+| Caso | Actor | Acción | Resultado esperado |
+|---|---|---|---|
+| EVAL-PA-009 | Docente | Registrar acción y línea base en evaluación A; analizar evaluación B del mismo tema | El reporte B muestra porcentaje base y variación en puntos porcentuales; no compara la evaluación consigo misma |
