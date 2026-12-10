@@ -66,8 +66,8 @@
           <div class="aic-top-actions"><button class="aic-icon-btn" onclick="passModal()" title="Cambiar contraseña">⚙</button><button class="aic-user" onclick="logout()"><span class="aic-avatar">${ini}</span><span>${name}<small>Cerrar sesión</small></span>⌄</button></div>
         </header>
         <div id="livebar">${live||''}</div>
-        ${grOf(M,tab)==='ceval'&&tab!=='exia'?`<button onclick="go('exia')" style="margin:0 0 10px;padding:10px 18px;border-radius:12px;font-weight:800;font-size:14px;border:2px solid #4f46e5;background:#eef2ff;color:#3730a3;cursor:pointer">← Volver a Crear examen con IA</button>`:''}
-        ${grOf(M,tab)?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px">${TABGR[grOf(M,tab)].filter(([k])=>!(M.role==='coordinador'&&(k==='dcoo'||k==='cgrupos'))).map(([k,l])=>`<button onclick="go('${k}')" style="padding:9px 16px;border-radius:999px;font-weight:800;font-size:13px;border:2px solid ${k===tab?'#4f46e5':'#cbd5e1'};background:${k===tab?'#4f46e5':'#fff'};color:${k===tab?'#fff':'#334155'}">${l}</button>`).join('')}</div>`:''}
+        ${grOf(M,tab)==='ceval'&&tab!=='exia'?`<button onclick="go('exia')" style="margin:0 0 10px;padding:10px 18px;border-radius:12px;font-weight:800;font-size:14px;border:2px solid #168675;background:#eef2ff;color:#3730a3;cursor:pointer">← Volver a Crear examen con IA</button>`:''}
+        ${grOf(M,tab)?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px">${TABGR[grOf(M,tab)].filter(([k])=>!(M.role==='coordinador'&&(k==='dcoo'||k==='cgrupos'))).map(([k,l])=>`<button onclick="go('${k}')" style="padding:9px 16px;border-radius:999px;font-weight:800;font-size:13px;border:2px solid ${k===tab?'#168675':'#cbd5e1'};background:${k===tab?'#168675':'#fff'};color:${k===tab?'#fff':'#334155'}">${l}</button>`).join('')}</div>`:''}
         ${body}
       </main></div>`;
   }
@@ -105,9 +105,9 @@
     const s=stats(D.all||[]); if(!s.all.length)return;
     const subjects=Object.entries(s.subjects).sort((a,b)=>mean(b[1])-mean(a[1]));
     const c1=document.getElementById('aic-subject-chart');
-    if(c1)charts.push(new Chart(c1,{type:'bar',data:{labels:subjects.map(x=>x[0]),datasets:[{label:'Promedio',data:subjects.map(x=>mean(x[1])),backgroundColor:['#2864e8','#19a879','#8758df','#f59b32','#22a6b5'],borderRadius:8,maxBarThickness:42}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${fmt(c.raw)} / 100`}}},scales:{y:{min:0,max:100,grid:{color:'#edf1f7'},ticks:{stepSize:20}},x:{grid:{display:false}}}}}));
+    if(c1)charts.push(new Chart(c1,{type:'bar',data:{labels:subjects.map(x=>x[0]),datasets:[{label:'Promedio',data:subjects.map(x=>mean(x[1])),backgroundColor:['#123C35','#19a879','#8758df','#f59b32','#22a6b5'],borderRadius:8,maxBarThickness:42}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${fmt(c.raw)} / 100`}}},scales:{y:{min:0,max:100,grid:{color:'#edf1f7'},ticks:{stepSize:20}},x:{grid:{display:false}}}}}));
     const c2=document.getElementById('aic-trend-chart');
-    if(c2)charts.push(new Chart(c2,{type:'line',data:{labels:s.trend.map(x=>x[0]),datasets:[{label:'Promedio',data:s.trend.map(x=>mean(x[1])),borderColor:'#2864e8',backgroundColor:'rgba(40,100,232,.10)',fill:true,tension:.35,pointRadius:3,pointBackgroundColor:'#fff',pointBorderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${fmt(c.raw)} / 100`}}},scales:{y:{min:0,max:100,grid:{color:'#edf1f7'},ticks:{stepSize:20}},x:{grid:{display:false}}}}}));
+    if(c2)charts.push(new Chart(c2,{type:'line',data:{labels:s.trend.map(x=>x[0]),datasets:[{label:'Promedio',data:s.trend.map(x=>mean(x[1])),borderColor:'#123C35',backgroundColor:'rgba(40,100,232,.10)',fill:true,tension:.35,pointRadius:3,pointBackgroundColor:'#fff',pointBorderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${fmt(c.raw)} / 100`}}},scales:{y:{min:0,max:100,grid:{color:'#edf1f7'},ticks:{stepSize:20}},x:{grid:{display:false}}}}}));
   }
   window.AulaDashboard={view,mount,shell,perfil};
 })();
