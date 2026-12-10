@@ -1,7 +1,7 @@
-# Plan de construcción — AULA ICFES PROFESIONAL V2
+# Plan de construcción — KAIRUNA EDUCACIÓN
 
 ## Estrategia vigente
-Construir sobre el repositorio y la Supabase existentes. La prioridad es reutilizar módulos y datos que ya funcionan. Los cambios de base serán aditivos y solo cuando se demuestre que falta una capacidad.
+Construir KAIRUNA sobre el repositorio existente y la misma instancia Supabase `pmigzkhhqxzhspqmkbvf`. Reutilizar módulos, tablas, datos, RLS, RPC y buckets que ya funcionan. Los cambios de base deben ser aditivos, auditados y autorizados; no crear una base paralela.
 
 ## Entrega 0 — Protección
 - [x] Rama independiente de GitHub.
@@ -14,17 +14,17 @@ Construir sobre el repositorio y la Supabase existentes. La prioridad es reutili
 - [x] Enlaces a diagnóstico, examen de clase, periodo, recuperación, simulacros y Saber 11.
 - [x] Enlaces a impresión, hojas de respuesta, calificación por foto y análisis ICFES.
 - [x] Reutilización de tablas y RPC existentes.
-- [ ] Pruebas visuales y funcionales en entorno de despliegue.
+- [ ] Pruebas visuales y funcionales en el preview de la rama.
 
 ## Entrega 2 — Diagnósticos
 - [x] Revisión del RPC actual `create_diag`.
 - [x] Crear RPC aditiva `create_diag_v2` con mínimo 30 preguntas por área seleccionada.
 - [x] Verificar cobertura real del banco por área y grado; la RPC rechaza solicitudes sin cobertura.
-- [ ] Pruebas funcionales de creación con cuentas reales de rector, coordinador y docentes autorizados.
+- [ ] Pruebas funcionales autenticadas con cuentas de prueba autorizadas y cursos controlados; no crear registros en cursos activos.
 - [x] Mantener intacto `create_diag`; la nueva interfaz V2 llama a `create_diag_v2`.
 
 ## Entrega 3 — Saber 11 y evaluación impresa
-- [ ] Validar estructura contra guía ICFES vigente antes de cambiar plantillas.
+- [ ] Validar estructura contra especificaciones oficiales ICFES vigentes antes de cambiar plantillas.
 - [ ] Pruebas de cuadernillos y hojas de respuesta.
 - [ ] OMR: revisión humana obligatoria de marcas ambiguas.
 - [ ] Reportes por estudiante, grupo, área y competencia.
@@ -35,7 +35,7 @@ Construir sobre el repositorio y la Supabase existentes. La prioridad es reutili
 - [ ] IA propone; el docente revisa y aprueba.
 
 ## Entrega 5 — Offline y calidad
-- [ ] Cola de sincronización idempotente y manejo de conflictos.
+- [ ] Cola offline idempotente, matriz de operaciones permitidas y manejo de conflictos.
 - [ ] Pruebas de aislamiento institucional y roles.
 - [ ] Congelar y comparar resultados del Informe ICFES.
 - [ ] Despliegue gradual con reversión.
@@ -44,7 +44,7 @@ Construir sobre el repositorio y la Supabase existentes. La prioridad es reutili
 No declarar un módulo terminado por tener una pantalla. Debe guardar y recuperar datos reales, respetar RLS, manejar errores y pasar pruebas.
 
 
-La RPC V2 ya está aplicada a la misma Supabase. Falta prueba funcional autenticada con cursos reales de prueba antes de declarar la generación completa como validada.
+La RPC `create_diag_v2` ya está aplicada a la misma Supabase. Falta prueba funcional autenticada con curso controlado antes de declarar la generación completa como validada. La RPC `saber_imp_resultados_v2` también está aplicada; su prueba visual con datos calificados autorizados sigue pendiente.
 
 ## Entrega 3 — Informes por competencia
 - [x] Nueva RPC aditiva para agregar resultados por competencia y componente.
@@ -66,3 +66,13 @@ La RPC V2 ya está aplicada a la misma Supabase. Falta prueba funcional autentic
 - [ ] Prueba visual con documento real de un docente.
 - [ ] Probar un PDF escaneado y confirmar mensaje de OCR requerido.
 - [ ] Probar límites de acceso de dos docentes distintos.
+
+
+## Actualización de arquitectura KAIRUNA — 9 de diciembre de 2026
+
+- La rama de trabajo es `aula-icfes-profesional-v2`; la rama `main` permanece sin integrar estos cambios.
+- Se conserva la Supabase existente. No se debe crear una segunda base ni asumir que existe un proyecto V2 aislado.
+- La arquitectura integral, roles, mapa de módulos, capas de infraestructura, brechas y fases están documentados en [ARQUITECTURA_INTEGRAL.md](./ARQUITECTURA_INTEGRAL.md).
+- La Secretaría se debe construir como rol explícito de permisos mínimos y delegables; no se debe equiparar automáticamente a rectoría o coordinación.
+- El modo offline actual es una primera implementación y no se considera validado para todos los módulos. La idempotencia y la resolución de conflictos son tareas prioritarias.
+- Informe ICFES permanece protegido y requiere pruebas de regresión antes de cualquier integración.
