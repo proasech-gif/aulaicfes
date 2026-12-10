@@ -30,6 +30,7 @@ jobs:
             saber.js saberimp.js banco.js bancoia.js observador.js academico.js
             docped.js sw.js icfes.js analisis.js analisis_motor.js
             asistencia.js claseasis.js consulta_grupos.js listados.js mensajes.js formatos.js
+            colegio.js layout.js informes.js
             V2/centro-evaluaciones.js V2/secretaria-delegaciones.js
           )
           for file in "${files[@]}"; do
