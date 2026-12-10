@@ -47,21 +47,26 @@ function item(m){
    ${abierto?`<div style="margin-top:8px;font-size:14px;white-space:pre-wrap">${e(m.texto||'')}</div>${m.adjunto_path?`<div style="margin-top:8px"><button class="aic-link" onclick="MSG.bajar('${m.id}')">📎 ${e(m.adjunto_nombre||'Descargar adjunto')}</button></div>`:''}
    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${!mio?`<button class="aic-link" onclick="MSG.responder('${otro}','${m.id}')">↩ Responder</button>`:''}${avisoBtns(p,m.asunto||'Mensaje de AULA360',(m.texto||'')+'\n\n(Enviado desde AULA360)')}</div>`:''}</div>`;
 }
+function mensajesFiltrados(){
+  const rec=Z.msgs.filter(m=>m.para_id===M.id),env=Z.msgs.filter(m=>m.de_id===M.id),q=Z.q.trim().toLocaleLowerCase('es');
+  return (Z.sub==='in'?rec:env).filter(m=>{const p=Z.names[m.de_id===M.id?m.para_id:m.de_id]||{};return (!q||[m.asunto,m.texto,p.full_name].some(v=>String(v||'').toLocaleLowerCase('es').includes(q)))&&(Z.tipoFiltro==='todos'||m.tipo===Z.tipoFiltro)});
+}
+function refreshMensajes(){const el=document.getElementById('msg-lista');if(el)el.innerHTML=mensajesFiltrados().map(item).join('')||'<p style="font-size:13px;color:#64748b">No hay mensajes que coincidan con la búsqueda.</p>'}
 function view(){
-  const rec=Z.msgs.filter(m=>m.para_id===M.id),env=Z.msgs.filter(m=>m.de_id===M.id);
-  const lista=(Z.sub==='in'?rec:env).filter(m=>{const q=Z.q.trim().toLocaleLowerCase('es'),p=Z.names[m.de_id===M.id?m.para_id:m.de_id]||{};return (!q||[m.asunto,m.texto,p.full_name].some(v=>String(v||'').toLocaleLowerCase('es').includes(q)))&&(Z.tipoFiltro==='todos'||m.tipo===Z.tipoFiltro)});
+  const rec=Z.msgs.filter(m=>m.para_id===M.id);
+  const lista=mensajesFiltrados();
   const nuevos=rec.filter(m=>!m.leido_at).length;
   return`<div style="display:grid;gap:14px">${compose()}
   <div class="aic-card" style="padding:16px"><div style="display:flex;gap:8px;margin-bottom:10px"><button onclick="MSG.tab('in')" class="px-4 py-2 rounded-lg text-sm ${Z.sub==='in'?'on':'bg-white'}" style="border:1px solid #e2e8f0">📥 Recibidos${nuevos?` (${nuevos} nuevos)`:''}</button><button onclick="MSG.tab('out')" class="px-4 py-2 rounded-lg text-sm ${Z.sub==='out'?'on':'bg-white'}" style="border:1px solid #e2e8f0">📤 Enviados</button></div>
-  <div style="display:grid;grid-template-columns:1fr 190px;gap:8px;margin-bottom:10px"><input type="search" value="${e(Z.q)}" placeholder="Buscar asunto, persona o mensaje…" oninput="MSG.buscar(this.value)" style="border:1px solid #cbd5e1;border-radius:9px;padding:9px;min-width:0"><select onchange="MSG.filtro(this.value)" style="border:1px solid #cbd5e1;border-radius:9px;padding:9px"><option value="todos" ${Z.tipoFiltro==='todos'?'selected':''}>Todos los tipos</option><option value="mensaje" ${Z.tipoFiltro==='mensaje'?'selected':''}>Mensajes</option><option value="documento" ${Z.tipoFiltro==='documento'?'selected':''}>Documentos</option><option value="permiso" ${Z.tipoFiltro==='permiso'?'selected':''}>Permisos</option><option value="respuesta_permiso" ${Z.tipoFiltro==='respuesta_permiso'?'selected':''}>Respuestas</option></select></div>${lista.map(item).join('')||'<p style="font-size:13px;color:#64748b">No hay mensajes que coincidan con la búsqueda.</p>'}</div></div>`;
+  <div style="display:grid;grid-template-columns:1fr 190px;gap:8px;margin-bottom:10px"><input type="search" value="${e(Z.q)}" placeholder="Buscar asunto, persona o mensaje…" oninput="MSG.buscar(this.value)" style="border:1px solid #cbd5e1;border-radius:9px;padding:9px;min-width:0"><select onchange="MSG.filtro(this.value)" style="border:1px solid #cbd5e1;border-radius:9px;padding:9px"><option value="todos" ${Z.tipoFiltro==='todos'?'selected':''}>Todos los tipos</option><option value="mensaje" ${Z.tipoFiltro==='mensaje'?'selected':''}>Mensajes</option><option value="documento" ${Z.tipoFiltro==='documento'?'selected':''}>Documentos</option><option value="permiso" ${Z.tipoFiltro==='permiso'?'selected':''}>Permisos</option><option value="respuesta_permiso" ${Z.tipoFiltro==='respuesta_permiso'?'selected':''}>Respuestas</option></select></div><div id="msg-lista">${lista.map(item).join('')||'<p style="font-size:13px;color:#64748b">No hay mensajes que coincidan con la búsqueda.</p>'}</div></div></div>`;
 }
 const api={
   load,view,avisoBtns,waLink,mailLink,
   set asunto(v){Z.asunto=v},set texto(v){Z.texto=v},
   set(k,v){Z[k]=v;if(k==='para')R()},
   tab(k){Z.sub=k;Z.q='';Z.tipoFiltro='todos';R()},
-  buscar(v){Z.q=v;R()},
-  filtro(v){Z.tipoFiltro=v;R()},
+  buscar(v){Z.q=v;refreshMensajes()},
+  filtro(v){Z.tipoFiltro=v;refreshMensajes()},
   async abrir(id){
     Z.abierto=Z.abierto===id?null:id;
     const m=Z.msgs.find(x=>x.id===id);
