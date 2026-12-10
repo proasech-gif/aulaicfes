@@ -121,4 +121,4 @@ Las claves de caché también quedan segmentadas por usuario, rol, institución,
 
 | Caso | Actor | Acción | Resultado esperado |
 |---|---|---|---|
-| EVAL-REP-005 | Docente propietario | Consultar resultados de una prueba | Lista estudiantes con grupo/grado y resumen de promedio e intentos por grupo |
+| EVAL-REP-005 | Docente propietario | Consultar resultados de una prueba | Lista estudiantes con grupo/grado y resumen por grupo usando el mejor intento de cada estudiante, con conteo de estudiantes e intentos |
