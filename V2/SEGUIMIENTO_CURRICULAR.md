@@ -79,3 +79,14 @@ La función `planeador_recibidos()` devuelve `id`, nombre del docente, fecha, as
 - La cobertura temática se identifica como aproximada y puede revisarse.
 - Informe ICFES y sus cálculos producen exactamente los mismos resultados antes y después.
 - Si falla una consulta o falta un permiso, se muestra un error claro; nunca se muestran cifras inventadas.
+
+
+## Acciones de mejoramiento y línea base — 10 de diciembre de 2026
+
+Sin agregar columnas ni alterar el esquema de `planes_area`, cada fila de `malla.periodos[].filas[]` puede conservar estos campos JSONB opcionales:
+- `mejoramiento`: historial textual de acciones confirmadas por el docente, con el resultado de la evaluación que originó la acción.
+- `mejoramiento_estado`: `pendiente`, `en_curso` o `completado`.
+- `fecha_seguimiento`: fecha opcional de revisión.
+- `mejoramiento_base`: objeto con `prueba_id`, `titulo`, `fecha`, `porcentaje`, `correctas` y `respuestas`; se conserva al normalizar la malla.
+
+El análisis de una evaluación posterior compara el porcentaje de aciertos del tema con la última línea base registrada y muestra la variación en puntos porcentuales. Solo se guarda una nueva acción cuando el docente la redacta y confirma; la coincidencia de tema con la fila del Plan de Área es exacta tras normalizar mayúsculas, espacios y acentos. Si no existe coincidencia, no se modifica la malla. El porcentaje es un indicador interno de aciertos, no el puntaje oficial ICFES.
