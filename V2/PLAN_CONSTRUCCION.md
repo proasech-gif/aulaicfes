@@ -37,7 +37,8 @@ Construir KAIRUNA sobre el repositorio existente y la misma instancia Supabase `
 - [x] IA propone; el docente revisa y aprueba la incorporación de temas a su malla.
 - [x] Trazabilidad tema → pregunta → evaluación → resultado con análisis agregado por tema, competencia y componente.
 - [x] Conectar resultados por tema con acciones de mejoramiento en la fila correspondiente del Plan de Área; el docente redacta y confirma cada acción.
-- [ ] Añadir seguimiento periódico de cumplimiento y medición posterior del impacto de cada acción.
+- [x] Registrar estado de la acción (pendiente/en curso/completado) y fecha de seguimiento en el Plan de Área.
+- [ ] Medir el impacto comparando una evaluación posterior con la línea base de la evaluación inicial.
 
 ## Entrega 5 — Offline y calidad
 - [x] Cola offline con deduplicación de escrituras pendientes, bloqueo de reenvíos ambiguos, verificación manual y detección de conflictos de actualización.
