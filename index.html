@@ -912,6 +912,7 @@ async function saveQClass(id){
   if(!M||!M.is_admin||QED.id!==id)return toast('⚠️','No permitido','Solo el administrador puede clasificar el banco.');
   const val=k=>{const el=document.getElementById('qcl_'+k);return el&&el.value.trim()?el.value.trim():null};
   const patch={topic:val('topic'),subtopic:val('subtopic'),competency:val('competency'),component:val('component'),evidence:val('evidence')};
+  if(!confirm('¿Guardar estos metadatos de clasificación? El enunciado, las opciones y la clave de respuesta no cambiarán.'))return;
   const{error}=await sb.from('questions').update(patch).eq('id',id);if(error)return err(error);
   QED.id='';try{await loadPreg()}catch(e){return err(e)}render();toast('✅','Clasificación guardada','Se actualizaron los metadatos; el contenido y la clave de respuesta no se modificaron.');
 }
