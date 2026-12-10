@@ -78,7 +78,7 @@ const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(
 const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0;
 const v=id=>document.getElementById(id)?.value?.trim()||'';
 const RG0=()=>({nm:'',tel:'',em:'',pw:'',dep:'',mun:'',col:'',otro:false,otroTxt:'',q:'',gs:[],cur:{},area:'',asg:[]});
-let M=null,tab='sim',S=null,RES=null,D={},timer=null,charts=[],chan=null,liveChan=null,authMode='login',QF={g:11,s:'',f:'all',p:0},SF={k:'simulacro',t:'',g:11,s:'',n:10,m:2,a:1,due:'',desc:'',cs:[]},CF={g:6,name:''},RF={c:'',f:'excel',txt:'',rows:[],skip:0,fname:''},RG=RG0(),ED={id:'',nm:'',tel:'',area:'',asg:[],gs:[]},PJ={c:'',t:'',s:'',n:10,v:3,d:'',st:'',ver:'',refs:[]},LT={l1:'',l2:'',l3:'',logo:''};
+let M=null,tab='sim',S=null,RES=null,D={},timer=null,charts=[],chan=null,liveChan=null,authMode='login',QF={g:11,s:'',f:'all',cl:'all',p:0},SF={k:'simulacro',t:'',g:11,s:'',n:10,m:2,a:1,due:'',desc:'',cs:[]},CF={g:6,name:''},RF={c:'',f:'excel',txt:'',rows:[],skip:0,fname:''},RG=RG0(),ED={id:'',nm:'',tel:'',area:'',asg:[],gs:[]},PJ={c:'',t:'',s:'',n:10,v:3,d:'',st:'',ver:'',refs:[]},LT={l1:'',l2:'',l3:'',logo:''};
 
 function freeCobro(){try{const d=new Date(FREE_H+'T12:00:00');d.setDate(d.getDate()+1);return d.toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'})}catch(x){return ''}}
 let AUTHOK='',AUTHEM='',AUTHMSG='',AUTHBUSY=false,FREE=false,FREE_H='';
@@ -894,6 +894,9 @@ async function loadPreg(){
   if(!QF.s||!av[QF.g][QF.s])QF.s=subs[0];
   let q=sb.from('questions').select('id,body,options,image_path,stimulus_title,stimulus_content,difficulty,status,active,ext_id,topic,subtopic,competency,component,evidence,question_keys(correct,explanation)',{count:'exact'}).eq('grade',QF.g).eq('subject',QF.s);
   if(QF.f==='on')q=q.eq('active',true);if(QF.f==='off')q=q.eq('active',false);if(QF.f==='draft')q=q.eq('status','draft');if(QF.f==='rev')q=q.eq('status','published');
+  if(QF.cl==='sin_tema')q=q.or('topic.is.null,topic.eq.');
+  if(QF.cl==='sin_competencia')q=q.or('competency.is.null,competency.eq.');
+  if(QF.cl==='sin_componente')q=q.or('component.is.null,component.eq.');
   const r=await q.order('ext_id',{nullsFirst:false}).order('id').range(QF.p*10,QF.p*10+9);
   if(r.error)throw r.error;D.pq=r.data;D.pn=r.count||0;
   const t=await sb.from('questions').select('active,status').eq('grade',QF.g).eq('subject',QF.s).limit(1000);
@@ -1085,11 +1088,11 @@ function vPreg0(){
   const adm=!!M.is_admin,av=D.pav||{},gs=Object.keys(av).map(Number).sort((a,b)=>a-b);
   if(!gs.length)return`<div class="bg-white rounded-2xl p-6 shadow text-center text-slate-600">No hay preguntas visibles de tu asignatura todavía.</div>`;
   const subs=Object.keys(av[QF.g]||{}).sort(),st=D.pstat||{on:0,rev:0,tot:0},pages=Math.max(1,Math.ceil((D.pn||0)/10));
-  const F=[['all','Todas'],['on','Visibles'],['off','Ocultas'],['draft','En borrador'],['rev','Revisadas']];
+  const F=[['all','Todas'],['on','Visibles'],['off','Ocultas'],['draft','En borrador'],['rev','Revisadas']],CL=[['all','Todas las clasificaciones'],['sin_tema','Sin tema'],['sin_competencia','Sin competencia'],['sin_componente','Sin componente']];
   return`<div class="space-y-4"><div class="bg-white rounded-2xl p-4 shadow space-y-3"><h2 class="text-xl font-bold">📚 ${adm?'Revisión del banco de preguntas':'Banco de preguntas de tu asignatura'}</h2>${adm?'':`<p class="text-sm text-slate-600">Ves las preguntas activas de tu asignatura (${E((M.asignaturas||[]).join(', '))}). Solo el administrador puede revisarlas, activarlas u ocultarlas.</p>`}
   <div class="grid sm:grid-cols-3 gap-3"><label class="text-sm">Grado<select class="w-full border rounded-lg p-2 mt-1" onchange="QF.g=+this.value;QF.s='';QF.p=0;go('preg')">${gs.map(g=>`<option ${g==QF.g?'selected':''}>${g}</option>`).join('')}</select></label>
   <label class="text-sm">Materia<select class="w-full border rounded-lg p-2 mt-1" onchange="QF.s=this.value;QF.p=0;go('preg')">${subs.map(s=>`<option ${s==QF.s?'selected':''}>${E(s)}</option>`).join('')}</select></label>
-  ${adm?`<label class="text-sm">Mostrar<select class="w-full border rounded-lg p-2 mt-1" onchange="QF.f=this.value;QF.p=0;go('preg')">${F.map(([k,l])=>`<option value="${k}" ${k==QF.f?'selected':''}>${l}</option>`).join('')}</select></label>`:''}</div>
+  ${adm?`<label class="text-sm">Mostrar<select class="w-full border rounded-lg p-2 mt-1" onchange="QF.f=this.value;QF.p=0;go('preg')">${F.map(([k,l])=>`<option value="${k}" ${k==QF.f?'selected':''}>${l}</option>`).join('')}</select></label><label class="text-sm">Clasificación<select class="w-full border rounded-lg p-2 mt-1" onchange="QF.cl=this.value;QF.p=0;go('preg')">${CL.map(([k,l])=>`<option value="${k}" ${k==QF.cl?'selected':''}>${l}</option>`).join('')}</select></label>`:''}</div>
   <p class="text-sm text-slate-600">${E(QF.s)} · ${QF.g}°: <b>${st.tot}</b> preguntas${adm?` · <b>${st.on}</b> visibles para estudiantes · <b>${st.rev}</b> revisadas`:''}</p>
   ${adm?`<div class="flex flex-wrap gap-2"><button onclick="bulk({active:true},'Mostrar')" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm">Mostrar todas</button><button onclick="bulk({active:false},'Ocultar')" class="px-4 py-2 rounded-lg bg-slate-200 text-sm">Ocultar todas</button><button onclick="bulk({status:'published'},'Marcar como revisadas')" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm">Marcar todas revisadas</button></div>`:''}</div>
   ${(D.pq||[]).map(q=>{const kk=Array.isArray(q.question_keys)?q.question_keys[0]:q.question_keys,c=kk?kk.correct:-1;return`<div class="border rounded-xl p-4 space-y-2 text-sm ${q.active?'bg-white':'bg-slate-100'}"><div class="flex flex-wrap justify-between gap-2 text-xs text-slate-500"><span>${E(q.ext_id||'ejemplo')} · ${E(q.difficulty||'')}</span>${adm?`<span>${q.active?'👁 Visible':'🚫 Oculta'} · ${q.status==='published'?'✅ Revisada':'📝 Borrador'}</span>`:''}</div>
