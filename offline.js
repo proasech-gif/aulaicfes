@@ -28,7 +28,7 @@ async function depuraCacheNoPermitida(){
     const t=d.transaction('cache','readwrite'),s=t.objectStore('cache'),cur=s.openCursor();
     cur.onsuccess=()=>{
       const x=cur.result;if(!x)return;
-      const p=String(x.key||'').split('|'),kind=p[1],name=p[2];
+      const p=String(x.key||'').split('|'),kind=p[2],name=p[3];
       const permitido=kind==='rpc'?RPC_CACHE.test(name||''):(kind==='from'&&CACHE_TABLES.has(name));
       if(!permitido)x.delete();
       x.continue();
@@ -63,8 +63,9 @@ function constructor_(kind,name,args0,real){
     const esMut=kind==='from'&&MUT.test(first||'');
     const esRpcCola=kind==='rpc'&&RPC_COLA.test(name);
     const u=uid();
-    let key=null;try{key=u+'|'+kind+'|'+name+'|'+JSON.stringify(args0)+'|'+JSON.stringify(calls)}catch(e){}
-    const cacheable=kind==='rpc'?RPC_CACHE.test(name):(kind==='from'&&CACHE_TABLES.has(name));
+    const scope=(()=>{try{return String(M.role||'')+'|'+String(M.colegio_id||'')+'|'+(M.is_admin?'1':'0')}catch(e){return''}})();
+    let key=null;try{key=u+'|'+scope+'|'+kind+'|'+name+'|'+JSON.stringify(args0)+'|'+JSON.stringify(calls)}catch(e){}
+    const cacheable=kind==='rpc'?(RPC_CACHE.test(name)&&((M&&M.role==='prof')||(M&&M.is_admin))):(kind==='from'&&CACHE_TABLES.has(name));
     let r;
     const F=forzado()&&!!u;
     const sinRedAntes=F||!navigator.onLine;
