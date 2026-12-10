@@ -13,6 +13,7 @@ const directivos=[
  {k:'preg',ic:'📚',t:'Banco de preguntas',d:'Consulta la disponibilidad de preguntas y su clasificación.',tag:'Banco existente'}
 ];
 const docentes=[
+ {k:'plan',ic:'📘',t:'Plan de Área y mejoramiento',d:'Organiza temas, registra acciones de refuerzo y compara resultados de evaluaciones posteriores.',tag:'Seguimiento curricular'},
  {k:'examc',ic:'📝',t:'Examen de clase',d:'Selecciona temas y preguntas del banco para evaluar.',tag:'Virtual o imprimible'},
  {k:'periodo',ic:'🧾',t:'Examen de periodo',d:'Programa, publica y consulta intentos y resultados.',tag:'Evaluación institucional'},
  {k:'recup',ic:'🔁',t:'Recuperaciones',d:'Prepara evaluaciones para estudiantes que requieren refuerzo.',tag:'Seguimiento'},
