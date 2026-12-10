@@ -200,3 +200,15 @@ Pendiente: ejecución visual y funcional con perfiles autorizados en preview; la
 | CGR-SEG-01 | Consultar como directivo | No se amplían permisos ni se omiten controles RLS existentes |
 
 Pendiente: prueba visual/funcional con perfiles reales autorizados.
+
+
+## Listados de estudiantes — validación de duplicados
+
+| Caso | Acción | Resultado esperado |
+|---|---|---|
+| LST-DUP-01 | Cargar archivo con el mismo documento dos veces | Se conserva la primera fila y se informa el duplicado |
+| LST-VAL-01 | Cargar fila sin nombre completo o documento válido | Se marca como incompleta y no se incluye en el lote |
+| LST-SRV-01 | Guardar listado con estudiantes ya existentes | La interfaz informa guardados y omitidos reportados por la RPC |
+| LST-SEG-01 | Guardar como rector/coordinador | Se mantienen las validaciones y permisos de `rector_cargar_lista` |
+
+Pendiente: probar archivos reales DOCX/PDF/XLSX/CSV y verificar resultados con cuenta institucional autorizada.
