@@ -54,7 +54,7 @@ function css(){
 .dcp textarea{resize:vertical;min-height:62px;line-height:1.4}
 .dcp input:focus,.dcp select:focus,.dcp textarea:focus{outline:2px solid #168675;outline-offset:0;border-color:#168675}
 .dcp-btn{border:0;border-radius:10px;padding:8px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;background:#168675;color:#fff}
-.dcp-btn:hover{background:#1d52c4}
+.dcp-btn:hover{background:#123C35}
 .dcp-btn:disabled{opacity:.55;cursor:wait}
 .dcp-btn.sec{background:#e2e8f0;color:#123C35}.dcp-btn.sec:hover{background:#cbd5e1}
 .dcp-btn.red{background:#fee2e2;color:#b91c1c}.dcp-btn.red:hover{background:#fecaca}
@@ -63,7 +63,7 @@ function css(){
 .dcp-plan{border:1px solid #e2e8f0;border-radius:14px;margin:0 18px 14px;background:#fff;overflow:hidden}
 .dcp-plan-h{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;background:#f8fafd}
 .dcp-plan-h b{font-size:15px}
-.dcp-chip{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;background:#e6eefc;color:#168675}
+.dcp-chip{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;background:#e4f1ec;color:#168675}
 .dcp-malla{padding:12px 14px;border-top:1px solid #e2e8f0}
 .dcp-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .dcp-tab{border:1px solid #cbd5e1;background:#fff;border-radius:99px;padding:5px 14px;font-size:13px;font-weight:600;cursor:pointer;color:#123C35}
@@ -72,7 +72,7 @@ function css(){
 .dcp-fila textarea{min-height:56px}
 .dcp-kpi{background:#f3f7f4;border:1px solid #dce9df;border-radius:11px;padding:10px 12px}.dcp-kpi b{display:block;color:#123c35;font-size:21px;font-weight:900}.dcp-kpi span{display:block;color:#647b70;font-size:11px;font-weight:700;margin-top:2px}
 .dcp-fila-b{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}
-.dcp-ref{border:1px dashed #168675;background:#f3f7ff;border-radius:12px;padding:10px;margin:8px 0}
+.dcp-ref{border:1px dashed #168675;background:#f3f6f2;border-radius:12px;padding:10px;margin:8px 0}
 .dcp-ref-i{display:flex;gap:8px;justify-content:space-between;align-items:flex-start;padding:7px 0;border-top:1px solid #dbe5f8;font-size:13px}
 .dcp-ref-l{max-height:260px;overflow:auto}
 .dcp-sticky{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
@@ -84,7 +84,7 @@ function css(){
 .dcp-day{border:1px solid #cbd5e1;background:#fff;border-radius:12px;padding:8px 4px;text-align:center;cursor:pointer;font:inherit;color:#123C35}
 .dcp-day small{display:block;font-size:11px;color:#64748b}
 .dcp-day b{font-size:16px}
-.dcp-day.on{background:#168675;border-color:#168675;color:#fff}.dcp-day.on small{color:#dbe7ff}
+.dcp-day.on{background:#168675;border-color:#168675;color:#fff}.dcp-day.on small{color:#d1e7de}
 .dcp-day.hoy{box-shadow:0 0 0 2px #f59e0b inset}
 .dcp-acc{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px 14px}
 .dcp-cls{border:1px solid #e2e8f0;border-radius:14px;margin:0 18px 10px;background:#fff;overflow:hidden}
@@ -95,20 +95,20 @@ function css(){
 .dcp-cls-t b{display:block;font-size:15px}
 .dcp-cls-t span{display:block;font-size:13px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dcp-badge{font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap}
-.dcp-b-pendiente{background:#fef3c7;color:#92400e}.dcp-b-dictada{background:#dcfce7;color:#166534}
-.dcp-b-no_dictada{background:#fee2e2;color:#991b1b}.dcp-b-reprogramada{background:#e0e7ff;color:#3730a3}
+.dcp-b-pendiente{background:#fef3c7;color:#92400e}.dcp-b-dictada{background:#dcfce7;color:#123C35}
+.dcp-b-no_dictada{background:#fee2e2;color:#991b1b}.dcp-b-reprogramada{background:#d1e7de;color:#123C35}
 .dcp-cls-b{display:none;padding:4px 14px 14px;border-top:1px solid #e2e8f0}
 .dcp-cls.open .dcp-cls-b{display:block}
 .dcp-cls.open .dcp-arrow{transform:rotate(90deg)}
 .dcp-arrow{transition:transform .15s;color:#64748b}
 .dcp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .dcp-grid .dcp-wide{grid-column:1/-1}
-.dcp-st{font-size:12px;color:#166534;min-height:16px}
+.dcp-st{font-size:12px;color:#123C35;min-height:16px}
 .dcp-st.bad{color:#b91c1c}
 .dcp-aviso{margin:0 18px 14px;padding:12px 14px;border-radius:12px;background:#fff7ed;border:1px solid #fed7aa;color:#7c2d12;font-size:14px;line-height:1.5}
 .dcp-vacio{margin:6px 18px 18px;padding:22px;border:2px dashed #cbd5e1;border-radius:14px;text-align:center;color:#475569;font-size:14px;line-height:1.6}
 .dcp-vacio b{display:block;color:#123C35;font-size:16px;margin-bottom:4px}
-.dcp-man{margin:0 18px 14px;padding:14px;border-radius:12px;background:#f3f7ff;border:1px solid #cfdcf7;display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;align-items:end}
+.dcp-man{margin:0 18px 14px;padding:14px;border-radius:12px;background:#f3f6f2;border:1px solid #dce7e2;display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;align-items:end}
 @media (max-width:760px){
   .dcp-form{grid-template-columns:1fr 1fr;padding:12px}
   .dcp-plan,.dcp-cls,.dcp-aviso,.dcp-vacio,.dcp-man{margin-left:10px;margin-right:10px}
@@ -608,7 +608,7 @@ function vDiario(){
   <button class="dcp-btn sec" onclick="DOCP.manualToggle()">+ Agregar clase manual</button>
   <button class="dcp-btn sec" onclick="DOCP.copiar()">Copiar de la semana pasada</button>
   <button class="dcp-btn sec" onclick="DOCP.vistaSemana()">👁 Vista previa</button> <button class="dcp-btn sec" onclick="DOCP.imprimir()">Imprimir la semana</button></div>
-  ${S.nota?`<div class="dcp-aviso" style="background:#f0fdf4;border-color:#bbf7d0;color:#166534">${esc(S.nota)}</div>`:''}
+  ${S.nota?`<div class="dcp-aviso" style="background:#f0fdf4;border-color:#bbf7d0;color:#123C35">${esc(S.nota)}</div>`:''}
   ${S.manual?vManual():''}${vAviso()}</div>
   <div class="aic-card" style="padding:14px 0 4px">${dia.length?dia.map(vClase).join(''):`<div class="dcp-vacio"><b>No hay clases planeadas para este día</b>${puede?'Pulsa «Generar las clases del día» y se crean solas desde tu horario.':'Puedes agregar una a mano con «+ Agregar clase manual».'}</div>`}</div></div>`;
 }
@@ -722,7 +722,7 @@ async function syncCob(it){
 }
 function modalDoc(h){const o=document.getElementById('dcp-m');if(o)o.remove();const d=document.createElement('div');d.id='dcp-m';d.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px';
   d.innerHTML='<div style="background:#fff;border-radius:14px;max-width:1000px;width:100%;max-height:94vh;overflow:auto;padding:16px"><div style="text-align:right;margin-bottom:6px"><button onclick="document.getElementById(\'dcp-m\').remove()" style="background:#475569;color:#fff;padding:10px 14px;border-radius:10px;font-weight:800">Cerrar</button></div><div style="font-family:Arial,Helvetica,sans-serif;font-size:12pt;text-align:justify;color:#000">'+h+'</div></div>';document.body.appendChild(d)}
-const TD='style="border:1px solid #000;padding:5px 7px;vertical-align:top;text-align:justify"',TH='style="border:1px solid #000;padding:5px 7px;background:#dbeafe;text-align:left"';
+const TD='style="border:1px solid #000;padding:5px 7px;vertical-align:top;text-align:justify"',TH='style="border:1px solid #000;padding:5px 7px;background:#d1e7de;text-align:left"';
 function planHtml(p){
   const ps=['Primer','Segundo','Tercer','Cuarto'];
   const filas=p.malla.periodos.map((x,i)=>x.filas.map(f=>`<tr><td ${TD}>${ps[i]}</td><td ${TD}>${esc(f.tema)}</td><td ${TD}>${esc(f.estandar)}</td><td ${TD}>${esc(f.indicador)}</td><td ${TD}>${esc(f.evaluacion)}</td><td ${TD}>${esc(f.semanas)}</td></tr>`).join('')).join('');
@@ -734,8 +734,8 @@ function vistaPlan(id){const p=planById(id);if(!p)return;modalDoc(planHtml(p))}
 function vistaSemana(){
   const wk=lunes(S.fecha);let h=`<div style="font-weight:700;font-size:12pt;margin-bottom:6px">Planeación semanal de clases</div><p>Docente: <b>${esc(M.full_name||'')}</b> · Semana del ${esc(bonita(wk))} al ${esc(bonita(add(wk,5)))}</p>`;
   for(let n=0;n<6;n++){const f=add(wk,n),l=itemsDia(f);if(!l.length)continue;
-    h+=`<div style="font-weight:700;background:#e8eefc;padding:4px 8px;margin:12px 0 6px">${esc(bonita(f))}</div>`+l.map(x=>`<table style="width:100%;border-collapse:collapse;margin-bottom:8px;font-size:12pt">`+[['Hora',x.hora],['Curso',x.curso],['Asignatura',x.asignatura],['Tema',x.tema],['Objetivo',x.objetivo],['Inicio',x.inicio],['Desarrollo',x.desarrollo],['Cierre',x.cierre],['Recursos',x.recursos],['Evaluación',x.evaluacion],['Tarea',x.tarea],['Estado',x.estado]].map(r=>`<tr><td ${TH} width="22%">${r[0]}</td><td ${TD}>${esc(r[1]||'')}</td></tr>`).join('')+`</table>`).join('')}
-  if(h.indexOf('background:#e8eefc')<0)h+='<p>No hay clases planeadas en esta semana.</p>';
+    h+=`<div style="font-weight:700;background:#e4f1ec;padding:4px 8px;margin:12px 0 6px">${esc(bonita(f))}</div>`+l.map(x=>`<table style="width:100%;border-collapse:collapse;margin-bottom:8px;font-size:12pt">`+[['Hora',x.hora],['Curso',x.curso],['Asignatura',x.asignatura],['Tema',x.tema],['Objetivo',x.objetivo],['Inicio',x.inicio],['Desarrollo',x.desarrollo],['Cierre',x.cierre],['Recursos',x.recursos],['Evaluación',x.evaluacion],['Tarea',x.tarea],['Estado',x.estado]].map(r=>`<tr><td ${TH} width="22%">${r[0]}</td><td ${TD}>${esc(r[1]||'')}</td></tr>`).join('')+`</table>`).join('')}
+  if(h.indexOf('background:#e4f1ec')<0)h+='<p>No hay clases planeadas en esta semana.</p>';
   modalDoc(h)}
 function imprimir(){
   const w=window.open('','_blank');
@@ -748,7 +748,7 @@ function imprimir(){
   }
   if(!h)h='<p>No hay clases planeadas en esta semana.</p>';
   w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Planeación semanal</title><style>
-@page{size:landscape;margin:12mm}body{font:12pt Arial,sans-serif;color:#111;text-align:justify}h1{font-size:18px;margin:0 0 2px}h2{font-size:14px;margin:16px 0 6px;background:#e8eefc;padding:4px 8px}
+@page{size:landscape;margin:12mm}body{font:12pt Arial,sans-serif;color:#111;text-align:justify}h1{font-size:18px;margin:0 0 2px}h2{font-size:14px;margin:16px 0 6px;background:#e4f1ec;padding:4px 8px}
 .s{color:#444;margin-bottom:8px}table{width:100%;border-collapse:collapse;table-layout:fixed;page-break-inside:auto}th,td{border:1px solid #666;padding:4px;vertical-align:top;word-wrap:break-word;white-space:pre-wrap}th{background:#f1f5f9;font-size:12pt}tr{page-break-inside:avoid}
 .f{margin-top:40px;display:flex;gap:60px}.f div{border-top:1px solid #000;padding-top:4px;width:260px}</style></head><body>
 <h1>Planeación semanal de clases</h1><div class="s">Docente: <b>${esc(M.full_name||'')}</b> · Semana del ${esc(bonita(wk))} al ${esc(bonita(add(wk,5)))}</div>${h}
