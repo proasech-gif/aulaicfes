@@ -149,7 +149,7 @@ function exportarRecibidos(){
   if(!rows.length){toast('ℹ️','Sin resultados','No hay planeadores para exportar con los filtros actuales.');return}
   const cols=[['enviado_at','Fecha de envío'],['docente','Docente'],['fecha','Fecha de clase'],['asignatura','Asignatura'],['grado','Grado'],['grupo','Grupo'],['estado','Estado']];
   const cell=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
-  const csv='\\uFEFF'+[cols.map(x=>cell(x[1])).join(';'),...rows.map(x=>cols.map(([k])=>cell(k==='estado'?(x[k]==='revisado'?'Revisado':'Pendiente de revisión'):x[k])).join(';'))].join('\\r\\n');
+  const csv='\uFEFF'+[cols.map(x=>cell(x[1])).join(';'),...rows.map(x=>cols.map(([k])=>cell(k==='estado'?(x[k]==='revisado'?'Revisado':'Pendiente de revisión'):x[k])).join(';'))].join('\r\n');
   const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download='kairuna_planeadores_recibidos_'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
   toast('⬇️','Exportación lista',rows.length+' planeador(es) autorizados exportados.');
