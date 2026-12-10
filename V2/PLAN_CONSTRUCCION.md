@@ -39,7 +39,8 @@ Construir KAIRUNA sobre el repositorio existente y la misma instancia Supabase `
 - [ ] Conectar los resultados a recomendaciones y seguimiento del plan de mejoramiento, con aprobación docente.
 
 ## Entrega 5 — Offline y calidad
-- [ ] Cola offline idempotente, matriz de operaciones permitidas y manejo de conflictos.
+- [x] Cola offline con deduplicación de escrituras pendientes, bloqueo de reenvíos ambiguos, verificación manual y detección de conflictos de actualización.
+- [ ] Idempotencia garantizada en servidor y matriz completa de operaciones/RPC diferibles.
 - [ ] Pruebas de aislamiento institucional y roles.
 - [ ] Congelar y comparar resultados del Informe ICFES.
 - [ ] Despliegue gradual con reversión.
