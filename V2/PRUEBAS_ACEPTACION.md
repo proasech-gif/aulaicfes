@@ -86,3 +86,6 @@ Estos hashes permiten comprobar que los cambios de KAIRUNA no han alterado esos 
 La caché local de lectura se restringió mediante lista positiva a tablas educativas y de planeación. Se excluyen perfiles, listados, asistencia, intentos, resultados, mensajes, documentos y delegaciones. Solo se cachea la RPC `periodo_banco`, destinada a docentes autorizados para contenido de preguntas. En la actualización se purgan las entradas antiguas que no cumplan la lista permitida; la cola de escrituras pendientes se conserva y sigue separada por usuario.
 
 Pendiente: prueba en navegador/dispositivo con dos cuentas distintas, inspección de IndexedDB tras cerrar sesión y verificación de que las tablas excluidas no se almacenan.
+
+
+Las claves de caché también quedan segmentadas por usuario, rol, institución, estado de aprobación/actividad y asignaturas/grados autorizados. Así, una misma cuenta que cambie de rol, institución o alcance académico no reutiliza automáticamente la caché anterior. La depuración elimina claves creadas por el formato anterior.
