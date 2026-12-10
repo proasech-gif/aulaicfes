@@ -69,3 +69,13 @@ Validación realizada: sintaxis JavaScript de `offline.js`. Pendiente: pruebas d
 | EVAL-PA-001 | Docente con Plan de Área | Seleccionar asignatura, grado y periodo | Solo aparecen temas de esa malla y periodo |
 | EVAL-PA-002 | Docente | Elegir tema sin preguntas etiquetadas | Se muestran conteos transparentes de etiquetas y coincidencias textuales; no se inventa cobertura |
 | EVAL-PA-003 | Docente | Seleccionar preguntas y publicar | Solo se guardan preguntas marcadas manualmente y cursos del grado elegido |
+
+
+## Línea base protegida del Informe ICFES
+
+Al 10 de diciembre de 2026, estos archivos del motor e interfaz del Informe ICFES conservan exactamente el mismo SHA de contenido que `main`:
+- `icfes.js`: `8fdaf8653566069d03f674ac5bed32f55876a204`
+- `analisis_motor.js`: `fc4d91f9446bac527898e0fa2f932aca8e826a9f`
+- `analisis.js`: `0cf4a6759444e449a36885bf7057009deccd3c00`
+
+Estos hashes permiten comprobar que los cambios de KAIRUNA no han alterado esos archivos. La regresión funcional de cálculos y resultados sigue siendo obligatoria antes de integrar a `main`.
