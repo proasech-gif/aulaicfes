@@ -251,3 +251,6 @@ Pendiente: prueba funcional con dos cuentas autorizadas y archivos reales.
 
 
 | CSV-SEC-01 | Exportar texto que comienza con `=`, `+`, `-` o `@` | El valor de texto se neutraliza para evitar ejecución como fórmula en hojas de cálculo |
+
+
+| FMT-ERR-01 | Fallar consulta de formatos | Se muestra un aviso de error y no un estado vacío engañoso |
