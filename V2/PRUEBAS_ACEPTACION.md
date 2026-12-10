@@ -244,3 +244,7 @@ Pendiente: prueba funcional con dos cuentas autorizadas y archivos reales.
 
 | MSG-BUS-01 | Buscar por asunto, contenido o persona | Se filtran los mensajes visibles sin perder el foco del campo |
 | MSG-BUS-02 | Filtrar por tipo y cambiar entre recibidos/enviados | La lista muestra únicamente el tipo y bandeja seleccionados |
+
+
+| FMT-VAL-01 | Subir archivo con extensión no permitida | Se rechaza antes de Storage |
+| FMT-DEL-01 | Eliminar formato | La interfaz informa cualquier error de Storage o metadatos y no muestra éxito falso |
