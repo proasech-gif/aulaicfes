@@ -114,3 +114,14 @@ Se agregaron validaciones de consistencia en la interfaz: una clase no puede mar
 ## Precisión del indicador de cumplimiento — 9 de diciembre de 2026
 
 El promedio de cumplimiento semanal del docente se calcula ahora exclusivamente con clases cuyo estado es «Dictada» y que tienen un porcentaje de cumplimiento registrado. Las clases pendientes, no dictadas o reprogramadas no alteran ese promedio. La interfaz muestra cuántas clases dictadas tienen dato de cumplimiento, evitando presentar como cobertura ejecutada un dato que no corresponde. No se cambia el esquema ni se alteran registros existentes.
+
+
+## Bandeja directiva: resumen por docente y exportación — 9 de diciembre de 2026
+
+Se amplió la bandeja de planeadores que Rectoría y Coordinación ya reciben mediante la RPC y las políticas existentes:
+- Nuevo resumen agregado por docente: total de planeadores recibidos, pendientes de revisión, revisados y fecha del último envío.
+- Exportación CSV de los registros que la bandeja tiene autorizados y que coinciden con los filtros activos (búsqueda, asignatura, grado y estado).
+- El CSV incluye únicamente metadatos del planeador (fecha de envío, docente, fecha de clase, asignatura, grado, grupo y estado); no exporta el contenido JSON, observaciones, archivos ni datos de estudiantes.
+- Se conserva la nota visible de que estos conteos representan solo la bandeja autorizada y no equivalen a cobertura curricular ni al histórico completo de clases.
+
+No se amplió el acceso a datos ni se cambió la RPC, RLS o el esquema. El cargador se actualizó a `planeador.js?v=14` y la caché PWA a `kairuna-v1.98.6`. Pendiente: prueba de sesión real de Rectoría y Coordinación y comprobación de descarga CSV en navegador.
