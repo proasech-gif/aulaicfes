@@ -43,36 +43,36 @@ function css(){
   if(byId('dcp-css'))return;
   const s=document.createElement('style');s.id='dcp-css';
   s.textContent=`
-.dcp{max-width:1100px;margin:0 auto;color:#102a5c}
+.dcp{max-width:1100px;margin:0 auto;color:#123C35}
 .dcp *{box-sizing:border-box}
 .dcp h3{margin:0}
 .dcp-help{font-size:13px;color:#475569;line-height:1.5}
 .dcp-form{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:14px 18px 18px}
 .dcp-form .dcp-wide{grid-column:1/-1}
 .dcp-lbl{display:block;font-size:11px;font-weight:700;color:#475569;margin-bottom:3px;text-transform:uppercase;letter-spacing:.02em}
-.dcp input[type=text],.dcp input[type=number],.dcp input[type=date],.dcp select,.dcp textarea{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;background:#fff;color:#102a5c}
+.dcp input[type=text],.dcp input[type=number],.dcp input[type=date],.dcp select,.dcp textarea{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;background:#fff;color:#123C35}
 .dcp textarea{resize:vertical;min-height:62px;line-height:1.4}
-.dcp input:focus,.dcp select:focus,.dcp textarea:focus{outline:2px solid #2864e8;outline-offset:0;border-color:#2864e8}
-.dcp-btn{border:0;border-radius:10px;padding:8px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;background:#2864e8;color:#fff}
+.dcp input:focus,.dcp select:focus,.dcp textarea:focus{outline:2px solid #168675;outline-offset:0;border-color:#168675}
+.dcp-btn{border:0;border-radius:10px;padding:8px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;background:#168675;color:#fff}
 .dcp-btn:hover{background:#1d52c4}
 .dcp-btn:disabled{opacity:.55;cursor:wait}
-.dcp-btn.sec{background:#e2e8f0;color:#102a5c}.dcp-btn.sec:hover{background:#cbd5e1}
+.dcp-btn.sec{background:#e2e8f0;color:#123C35}.dcp-btn.sec:hover{background:#cbd5e1}
 .dcp-btn.red{background:#fee2e2;color:#b91c1c}.dcp-btn.red:hover{background:#fecaca}
 .dcp-btn.sm{padding:5px 10px;font-size:12px}
 .dcp-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .dcp-plan{border:1px solid #e2e8f0;border-radius:14px;margin:0 18px 14px;background:#fff;overflow:hidden}
 .dcp-plan-h{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;background:#f8fafd}
 .dcp-plan-h b{font-size:15px}
-.dcp-chip{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;background:#e6eefc;color:#2864e8}
+.dcp-chip{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;background:#e6eefc;color:#168675}
 .dcp-malla{padding:12px 14px;border-top:1px solid #e2e8f0}
 .dcp-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.dcp-tab{border:1px solid #cbd5e1;background:#fff;border-radius:99px;padding:5px 14px;font-size:13px;font-weight:600;cursor:pointer;color:#102a5c}
-.dcp-tab.on{background:#2864e8;color:#fff;border-color:#2864e8}
+.dcp-tab{border:1px solid #cbd5e1;background:#fff;border-radius:99px;padding:5px 14px;font-size:13px;font-weight:600;cursor:pointer;color:#123C35}
+.dcp-tab.on{background:#168675;color:#fff;border-color:#168675}
 .dcp-fila{display:grid;grid-template-columns:1.2fr 1.4fr 1.4fr 1.2fr .5fr;gap:8px;padding:10px;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:8px;background:#fcfdff}
 .dcp-fila textarea{min-height:56px}
 .dcp-kpi{background:#f3f7f4;border:1px solid #dce9df;border-radius:11px;padding:10px 12px}.dcp-kpi b{display:block;color:#123c35;font-size:21px;font-weight:900}.dcp-kpi span{display:block;color:#647b70;font-size:11px;font-weight:700;margin-top:2px}
 .dcp-fila-b{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}
-.dcp-ref{border:1px dashed #2864e8;background:#f3f7ff;border-radius:12px;padding:10px;margin:8px 0}
+.dcp-ref{border:1px dashed #168675;background:#f3f7ff;border-radius:12px;padding:10px;margin:8px 0}
 .dcp-ref-i{display:flex;gap:8px;justify-content:space-between;align-items:flex-start;padding:7px 0;border-top:1px solid #dbe5f8;font-size:13px}
 .dcp-ref-l{max-height:260px;overflow:auto}
 .dcp-sticky{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
@@ -81,16 +81,16 @@ function css(){
 .dcp-nav input[type=date]{width:auto}
 .dcp-fecha{font-weight:700;font-size:16px;flex:1;min-width:200px}
 .dcp-week{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:0 18px 14px}
-.dcp-day{border:1px solid #cbd5e1;background:#fff;border-radius:12px;padding:8px 4px;text-align:center;cursor:pointer;font:inherit;color:#102a5c}
+.dcp-day{border:1px solid #cbd5e1;background:#fff;border-radius:12px;padding:8px 4px;text-align:center;cursor:pointer;font:inherit;color:#123C35}
 .dcp-day small{display:block;font-size:11px;color:#64748b}
 .dcp-day b{font-size:16px}
-.dcp-day.on{background:#2864e8;border-color:#2864e8;color:#fff}.dcp-day.on small{color:#dbe7ff}
+.dcp-day.on{background:#168675;border-color:#168675;color:#fff}.dcp-day.on small{color:#dbe7ff}
 .dcp-day.hoy{box-shadow:0 0 0 2px #f59e0b inset}
 .dcp-acc{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px 14px}
 .dcp-cls{border:1px solid #e2e8f0;border-radius:14px;margin:0 18px 10px;background:#fff;overflow:hidden}
 .dcp-cls-h{display:flex;gap:10px;align-items:center;padding:12px 14px;cursor:pointer;background:#fff}
 .dcp-cls-h:hover{background:#f8fafd}
-.dcp-hora{font-size:12px;font-weight:700;color:#2864e8;min-width:84px}
+.dcp-hora{font-size:12px;font-weight:700;color:#168675;min-width:84px}
 .dcp-cls-t{flex:1;min-width:0}
 .dcp-cls-t b{display:block;font-size:15px}
 .dcp-cls-t span{display:block;font-size:13px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -107,7 +107,7 @@ function css(){
 .dcp-st.bad{color:#b91c1c}
 .dcp-aviso{margin:0 18px 14px;padding:12px 14px;border-radius:12px;background:#fff7ed;border:1px solid #fed7aa;color:#7c2d12;font-size:14px;line-height:1.5}
 .dcp-vacio{margin:6px 18px 18px;padding:22px;border:2px dashed #cbd5e1;border-radius:14px;text-align:center;color:#475569;font-size:14px;line-height:1.6}
-.dcp-vacio b{display:block;color:#102a5c;font-size:16px;margin-bottom:4px}
+.dcp-vacio b{display:block;color:#123C35;font-size:16px;margin-bottom:4px}
 .dcp-man{margin:0 18px 14px;padding:14px;border-radius:12px;background:#f3f7ff;border:1px solid #cfdcf7;display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;align-items:end}
 @media (max-width:760px){
   .dcp-form{grid-template-columns:1fr 1fr;padding:12px}
