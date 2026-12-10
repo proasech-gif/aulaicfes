@@ -904,8 +904,13 @@ async function loadPreg(){
   }else{QF.f='all';QF.cl='all';}
   const r=await q.order('ext_id',{nullsFirst:false}).order('id').range(QF.p*10,QF.p*10+9);
   if(r.error)throw r.error;D.pq=r.data;D.pn=r.count||0;
-  const t=await sb.from('questions').select('active,status').eq('grade',QF.g).eq('subject',QF.s).limit(1000);
-  const x=t.data||[];D.pstat={on:x.filter(i=>i.active).length,rev:x.filter(i=>i.status==='published').length,tot:x.length};
+  const [cntOn,cntRev,cntAll]=await Promise.all([
+    sb.from('questions').select('id',{count:'exact',head:true}).eq('grade',QF.g).eq('subject',QF.s).eq('active',true),
+    sb.from('questions').select('id',{count:'exact',head:true}).eq('grade',QF.g).eq('subject',QF.s).eq('status','published'),
+    sb.from('questions').select('id',{count:'exact',head:true}).eq('grade',QF.g).eq('subject',QF.s)
+  ]);
+  if(cntOn.error||cntRev.error||cntAll.error)throw cntOn.error||cntRev.error||cntAll.error;
+  D.pstat={on:cntOn.count||0,rev:cntRev.count||0,tot:cntAll.count||0};
   if(M&&M.is_admin){
     D.pclassCache=D.pclassCache||{};const ck=QF.g+'|'+QF.s;
     if(!D.pclassCache[ck]){
