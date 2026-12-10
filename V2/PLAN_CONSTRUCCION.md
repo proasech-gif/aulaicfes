@@ -7,7 +7,7 @@ Construir KAIRUNA sobre el repositorio existente y la misma instancia Supabase `
 - [x] Rama independiente de GitHub.
 - [x] Inspección de tablas y migraciones de Supabase.
 - [x] Confirmación de módulos de evaluación existentes.
-- [x] No se han modificado tablas ni registros existentes.
+- [x] No se modificaron tablas, registros ni funciones existentes; las estructuras de delegación documental de Secretaría son aditivas y se aplicaron con autorización explícita.
 
 ## Entrega 1 — Centro de Evaluaciones
 - [x] Panel unificado para docentes y directivos.
@@ -59,7 +59,7 @@ La RPC `create_diag_v2` ya está aplicada a la misma Supabase. Falta prueba func
 - [x] Integración con el módulo de resultados impresos.
 - [x] Tablas de desempeño por competencia en informes individuales y grupales.
 - [ ] Prueba visual con un diagnóstico ya calificado y datos reales autorizados.
-- [ ] Verificar calidad de clasificación: preguntas sin competencia aparecen como “Sin clasificar”.
+- [x] Mostrar metadatos incompletos como “Sin clasificar”, filtrar preguntas sin metadatos y permitir clasificación manual del administrador.
 
 - [x] Reportar competencias y componentes ya clasificados en el banco.
 - [x] Mantener transparentes las preguntas sin competencia o componente.
