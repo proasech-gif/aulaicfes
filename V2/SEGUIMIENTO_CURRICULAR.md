@@ -147,3 +147,12 @@ Pendiente: validar con sesiones reales de Rectoría y Coordinación, confirmar a
 Se amplió el tablero directivo de seguimiento curricular con un resumen agregado de evaluaciones registradas en `periodo_pruebas`, agrupadas por docente, asignatura, grado y período. Se cuentan los intentos visibles en `periodo_intentos`, se calcula un promedio ponderado sobre los puntajes visibles y se muestra la distribución de estados de las evaluaciones, sin mostrar información individual de estudiantes. La consulta usa las políticas RLS existentes; si el rol no tiene permiso o la consulta falla, se muestra el error y no se generan datos ficticios. El tablero no presenta este promedio como resultado oficial ni como medida directa de aprendizaje.
 
 No se crearon tablas, columnas, RPC ni políticas, y no se modificó el módulo Informe ICFES. Se actualizó el cargador a `planeador.js?v=16` y la caché PWA a `kairuna-v1.98.8`. Pendiente: prueba con sesiones reales de directivos y docentes, y verificación del despliegue.
+
+
+## Cumplimiento del Plan de Área por período — 10 de diciembre de 2026
+
+Se amplió el tablero curricular para desglosar la malla programada por período y compararla con los registros de clases dictadas. La asignación del período a una clase se realiza exclusivamente cuando existe un planeador diario enviado y visible para el directivo que declara ese período para la fecha; en planeadores semanales se aplica a los cinco días laborables. No se infiere el período a partir de la fecha. Las clases sin evidencia temporal quedan identificadas como no clasificadas.
+
+El resumen muestra temas programados, temas con coincidencia temática en clases dictadas del mismo período, clases con período trazable, DBA consignados, estándares escritos en la malla y referentes que el propio texto marca como pendientes de verificación. La coincidencia no demuestra aprendizaje. La presencia de un estándar o DBA en el archivo no certifica correspondencia oficial con el MEN. El tablero respeta RLS de `planeador_diario`, `planeaciones` y `planes_area`; no se crean ni modifican tablas, columnas, políticas o RPC.
+
+También se corrigió el cálculo del promedio de puntajes de evaluaciones: solo se promedian puntajes no nulos y el promedio se pondera por intento visible. Cargador `planeador.js?v=19`; caché PWA `kairuna-v1.98.11`.
