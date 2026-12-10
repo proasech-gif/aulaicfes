@@ -135,3 +135,14 @@ Se incorporó `V2/secretaria-delegaciones.js` y se integró en `index.html`:
 - Se añadió el módulo al precaché offline y se incrementó la versión del service worker a `kairuna-v1.12.0`.
 
 Validación realizada: sintaxis del módulo, scripts inline de `index.html` y service worker. No se ha realizado todavía una prueba funcional en navegador con cuentas reales. El permiso no se presenta como acceso efectivo a información hasta conectar una consulta institucional mínima que lo verifique en servidor.
+
+
+## Consulta institucional protegida — 2026-12-09
+Se añadió la RPC `secretaria_datos_institucion()` como migración aditiva. La función:
+- Exige sesión autenticada y perfil `secretaria` activo y aprobado.
+- Obtiene el colegio desde el perfil autenticado, no desde parámetros del navegador.
+- Exige que `secretaria_tiene_permiso('institucion.ver_datos_basicos')` sea verdadero.
+- Devuelve únicamente nombre, naturaleza, código institucional, municipio y departamento del colegio asociado.
+- Tiene `search_path` fijo, es `SECURITY DEFINER` y su ejecución se concede solo a `authenticated`.
+
+El panel de Secretaría ahora solicita esta RPC y presenta esos datos solo cuando el servidor los autoriza. La ausencia de permiso mantiene el panel restringido. La prueba de autorización real requiere iniciar sesión con una cuenta de Secretaría a la que Rectoría haya concedido el permiso.
