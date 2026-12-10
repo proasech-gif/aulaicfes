@@ -194,7 +194,11 @@ function cursosBox(sel,fn,solo11){
 function estructura(){
   return`<table style="font-size:13px;border-collapse:collapse;width:100%;max-width:560px"><tr style="color:#64748b;text-align:left"><th>Prueba</th><th>Sec. 1</th><th>Sec. 2</th><th>Inglés</th><th>Total</th></tr>
   ${[['Lectura Crítica',41,'—','—',41],['Matemáticas',25,25,'—',50],['Sociales y Ciudadanas',25,25,'—',50],['Ciencias Naturales',29,29,'—',58],['Inglés','—','—',55,55]].map(r=>`<tr style="border-top:1px solid #e2e8f0"><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td><b>${r[4]}</b></td></tr>`).join('')}
-  <tr style="border-top:2px solid #0f172a"><td><b>Total</b></td><td><b>120</b></td><td><b>79</b></td><td><b>55</b></td><td><b>254</b></td></tr></table>`;
+  <tr style="border-top:2px solid #123C35"><td><b>Total</b></td><td><b>120</b></td><td><b>79</b></td><td><b>55</b></td><td><b>254</b></td></tr></table>
+  <div style="margin-top:8px;padding:10px;border:1px solid #dce7e2;border-radius:10px;background:#f3f6f2;font-size:12px;line-height:1.5">
+   <b>Alcance de este simulacro:</b> incluye las cinco pruebas calificadas (254 preguntas). La guía oficial ICFES 2026-2 incluye además 48 preguntas auxiliares no calificables: socioeconómico (11 en sesión 1 y 13 en sesión 2) y clima escolar (12 por sesión). Estos cuestionarios todavía no están incluidos aquí.
+   <br><a href="https://www.icfes.gov.co/evaluaciones-icfes/saber-11/guia-de-orientacion-examen-saber-11/" target="_blank" rel="noopener" style="color:#168675;font-weight:700">Consultar guía oficial ICFES 2026-2 ↗</a>
+  </div>`;
 }
 
 function cardIA(){
