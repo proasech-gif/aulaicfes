@@ -6,7 +6,7 @@ const IM=()=>typeof IMG!=='undefined'?IMG:'';
 const isEst=()=>!(M&&(M.role==='prof'||M.role==='rector'||M.role==='coordinador'));
 let Z={tipo:'periodo',rec:{asig:'',periodo:1,umbral:60,busy:false},lista:[],subs:[],res:null,f:null,banco:[],sel:new Set(),q:'',R:null,timer:null,det:null};
 const fmtF=d=>d?new Date(d).toLocaleString('es-CO',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'—';
-const nuevoF=()=>({titulo:'',asig:'',periodo:1,min:60,intentos:1,abre:'',cierra:'',cursos:[]});
+const nuevoF=()=>({titulo:'',asig:'',grado:11,periodo:1,min:60,intentos:1,abre:'',cierra:'',cursos:[]});
 async function load(t){
   Z.tipo=t==='examc'?'clase':t==='recup'?'recuperacion':'periodo';
   if(!isEst()&&!window.CUAD)await loadScript('cuadernillo.js?v=5');
@@ -28,7 +28,7 @@ function rerender(){render()}
 async function cargarBanco(){
   const sub=Z.subs.find(x=>x.nombre===Z.f.asig);if(!sub){Z.banco=[];return rerender()}
   toast('⏳','Cargando preguntas…',sub.nombre);
-  const r=await sb.rpc('periodo_banco',{p_subject:sub.banco_subject,p_grade:null});
+  const r=await sb.rpc('periodo_banco',{p_subject:sub.banco_subject,p_grade:+Z.f.grado||11});
   if(r.error)return err(r.error);
   Z.banco=r.data||[];Z.sel=new Set();rerender();
 }
@@ -48,8 +48,9 @@ function validar(){
 async function guardar(publicar){
   const v=validar();if(v)return toast('⚠️','Falta algo',v);
   if(publicar&&!Z.f.cursos.length)return toast('⚠️','Elige los cursos','Marca los cursos que la presentarán.');
-  const f=Z.f,qs=seleccionadas();
-  const r=await sb.from('periodo_pruebas').insert({titulo:f.titulo.trim(),asignatura:f.asig,grado:11,periodo:+f.periodo,minutos:+f.min,max_intentos:+f.intentos,abre:f.abre?new Date(f.abre).toISOString():null,cierra:f.cierra?new Date(f.cierra).toISOString():null,estado:publicar?'publicada':'borrador',tipo:Z.tipo==='recuperacion'?'periodo':Z.tipo}).select('id').single();
+  const f=Z.f,qs=seleccionadas(),cursosSel=(D.courses||[]).filter(c=>f.cursos.includes(c.id));
+  if(cursosSel.some(c=>+c.grade!==+f.grado))return toast('⚠️','Grados incompatibles','Todos los cursos deben corresponder al grado seleccionado.');
+  const r=await sb.from('periodo_pruebas').insert({titulo:f.titulo.trim(),asignatura:f.asig,grado:+f.grado||11,periodo:+f.periodo,minutos:+f.min,max_intentos:+f.intentos,abre:f.abre?new Date(f.abre).toISOString():null,cierra:f.cierra?new Date(f.cierra).toISOString():null,estado:publicar?'publicada':'borrador',tipo:Z.tipo==='recuperacion'?'periodo':Z.tipo}).select('id').single();
   if(r.error)return err(r.error);
   const id=r.data.id;
   const it=await sb.from('periodo_items').insert(qs.map((q,i)=>({prueba_id:id,pos:i+1,question_id:q.id})));
@@ -77,7 +78,7 @@ function viewDoc(){
   const f=Z.f||nuevoF(),q=(Z.q||'').toLowerCase();
   const ws=q.split(/\s+/).filter(w=>w.length>=4);
   const banco=Z.banco.filter(x=>{if(!q)return true;const t=(x.body+' '+(x.stimulus_title||'')+' '+(x.topic||'')).toLowerCase();return t.includes(q)||(ws.length>0&&ws.some(w=>t.includes(w)))});
-  const temas=(()=>{if(!Z.plan||!f.asig)return[];const out=[];Z.plan.filter(p=>p.asignatura===f.asig).forEach(p=>{((p.malla&&p.malla.periodos)||[]).filter(x=>String(x.n)===String(f.periodo)).forEach(x=>(x.filas||[]).forEach(r=>{if(r.tema&&!out.includes(r.tema))out.push(r.tema)}))});return out})();
+  const temas=(()=>{if(!Z.plan||!f.asig)return[];const out=[];Z.plan.filter(p=>p.asignatura===f.asig&&+p.grado===+f.grado).forEach(p=>{((p.malla&&p.malla.periodos)||[]).filter(x=>String(x.n)===String(f.periodo)).forEach(x=>(x.filas||[]).forEach(r=>{if(r.tema&&!out.includes(r.tema))out.push(r.tema)}))});return out})();
   const grupos=[];let last=null;
   banco.forEach(x=>{const k=x.grupo_key&&x.stimulus_content?x.grupo_key:null;if(k&&last&&last.k===k)last.items.push(x);else{last={k,items:[x]};grupos.push(last)}});
   const lista=Z.lista.filter(p=>(p.tipo||'periodo')===(Z.tipo==='recuperacion'?'periodo':Z.tipo)).map(p=>`<div class="aic-card" style="padding:14px;margin-bottom:10px"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
@@ -89,7 +90,8 @@ function viewDoc(){
       ${p.estado==='publicada'?`<button class="aic-link" onclick="PER.estado('${p.id}','cerrada')">⛔ Cerrar</button>`:`<button class="aic-link" onclick="PER.estado('${p.id}','publicada')">✅ Publicar</button>`}
       <button class="aic-link" style="color:#b91c1c" onclick="PER.borrar('${p.id}')">🗑</button></div></div>
     ${Z.det&&Z.det.id===p.id?detHtml():''}</div>`).join('')||'<p style="color:#64748b">Aún no has creado pruebas.</p>';
-  const cursos=(D.courses||[]).map(c=>`<label style="display:inline-flex;gap:4px;align-items:center;margin-right:10px;font-size:13px"><input type="checkbox" ${f.cursos.includes(c.id)?'checked':''} onchange="PER.curso('${c.id}',this.checked)">${c.grade}° ${e(c.name)}</label>`).join('')||'<span style="font-size:13px;color:#64748b">Primero crea un curso.</span>';
+  const cursosGrado=(D.courses||[]).filter(c=>+c.grade===+f.grado);
+  const cursos=cursosGrado.length?cursosGrado.map(c=>`<label style="display:inline-flex;gap:4px;align-items:center;margin-right:10px;font-size:13px"><input type="checkbox" ${f.cursos.includes(c.id)?'checked':''} onchange="PER.curso('${c.id}',this.checked)">${c.grade}° ${e(c.name)}</label>`).join(''):(D.courses||[]).length?'<span style="font-size:13px;color:#b45309">No tienes cursos de este grado. Elige otro grado o crea el curso.</span>':'<span style="font-size:13px;color:#64748b">Primero crea un curso.</span>';
   const inp='style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px"';
   return`<div style="display:grid;gap:16px">
   <div class="aic-card" style="padding:18px"><h2 style="font-weight:800;font-size:18px">${Z.tipo==='clase'?'📝 Nuevo examen de clase':'🧾 Nuevo examen de periodo'}</h2>
@@ -97,6 +99,7 @@ function viewDoc(){
    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">
     <label style="font-size:13px">Nombre<input ${inp} value="${e(f.titulo)}" oninput="PER.set('titulo',this.value)" placeholder="Ej. Prueba del 2.º periodo"></label>
     <label style="font-size:13px">Asignatura<select ${inp} onchange="PER.set('asig',this.value);PER.banco()"><option value="">— Elegir —</option>${Z.subs.map(s=>`<option ${s.nombre===f.asig?'selected':''}>${e(s.nombre)}</option>`).join('')}</select></label>
+    <label style="font-size:13px">Grado<select ${inp} onchange="PER.grado(this.value)">${Array.from({length:11},(_,i)=>i+1).map(g=>`<option value="${g}" ${+f.grado===g?'selected':''}>${g}°</option>`).join('')}</select></label>
     <label style="font-size:13px">Periodo<select ${inp} onchange="PER.set('periodo',this.value)">${[1,2,3,4].map(n=>`<option ${+f.periodo===n?'selected':''}>${n}</option>`).join('')}</select></label>
     ${virt?`<label style="font-size:13px">Minutos<input type="number" min="5" max="300" ${inp} value="${f.min}" oninput="PER.set('min',this.value)"></label>`:''}
     ${virt?`<label style="font-size:13px">Intentos<input type="number" min="1" max="5" ${inp} value="${f.intentos}" oninput="PER.set('intentos',this.value)"></label>`:''}
@@ -161,7 +164,8 @@ const api={
     if(x.error){rerender();return err(x.error)}
     const d=x.data||{};await load('recup');rerender();
     toast(d.creadas?'✅':'ℹ️',d.creadas?d.creadas+' recuperación(es) armada(s)':'No hay estudiantes por recuperar',d.creadas?'Revísalas y pulsa «Aplicar ahora» cuando quieras.':'Nadie perdió exámenes de esa asignatura y periodo con ese porcentaje.')},
-  set(k,v){Z.f[k]=v;if(['asig','periodo'].includes(k))rerender()},
+  set(k,v){Z.f[k]=v;if(k==='asig'){Z.q='';Z.sel=new Set()}if(['asig','periodo'].includes(k))rerender()},
+  async grado(v){Z.f.grado=+v;Z.f.cursos=[];Z.q='';Z.sel=new Set();Z.banco=[];rerender();if(Z.f.asig)await cargarBanco()},
   curso(id,on){const s=new Set(Z.f.cursos);on?s.add(id):s.delete(id);Z.f.cursos=[...s]},
   banco:cargarBanco,
   buscar(v){Z.q=v;rerender();setTimeout(()=>{const i=document.querySelector('input[placeholder="Buscar…"]');if(i){i.focus();i.setSelectionRange(v.length,v.length)}},0)},
