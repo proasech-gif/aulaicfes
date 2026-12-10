@@ -245,7 +245,7 @@ const api={
     if(!fila)return toast('⚠️','Tema no coincide','No encontré una fila con ese tema exacto en el Plan de Área. No se modificó la malla.');
     const accion=prompt('Escribe la acción de mejoramiento que vas a aplicar para «'+row.label+'». Se guardará en el Plan de Área del periodo '+t.data.periodo+'.');
     if(!accion||!accion.trim())return;
-    if(!confirm('¿Guardar esta acción en el Plan de Área?'))return;
+    if(!confirm('¿Guardar esta acción en el Plan de Área de '+t.data.asignatura+', grado '+t.data.grado+', año '+p.data.anio+', periodo '+t.data.periodo+'?'))return;
     const fecha=new Date().toLocaleDateString('es-CO');
     const resumen='Resultado de «'+t.data.titulo+'»: '+row.correctas+'/'+row.respuestas+' respuestas correctas ('+(row.porcentaje==null?'sin porcentaje':row.porcentaje+'%')+'), '+row.preguntas+' pregunta(s).';
     const nota=fecha+' · '+resumen+'\nAcción docente: '+accion.trim();
