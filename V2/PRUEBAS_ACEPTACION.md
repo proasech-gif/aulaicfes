@@ -163,3 +163,9 @@ Las claves de caché también quedan segmentadas por usuario, rol, institución,
 |---|---|---|---|
 | BANK-CLS-003 | Administrador | Editar tema, subtema, competencia, componente y evidencia | Solo se actualizan esos metadatos; texto, opciones y clave de respuesta permanecen intactos |
 | BANK-CLS-004 | Docente | Intentar modificar clasificación por API | RLS deniega la actualización; el docente solo consulta los metadatos |
+
+
+| Caso | Actor | Acción | Resultado esperado |
+|---|---|---|---|
+| OFF-CLS-001 | Administrador sin conexión | Guardar clasificación de una pregunta | Se encola la actualización, se informa que está pendiente y no se presenta como sincronizada |
+| OFF-PA-001 | Docente sin conexión o en modo forzado | Registrar acción sobre la malla JSONB | Se solicita conexión para evitar sobrescribir una malla desactualizada |
