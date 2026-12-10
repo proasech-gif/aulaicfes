@@ -1,6 +1,6 @@
 # Matriz de pruebas de seguridad y aceptación V2
 
-Estas pruebas son criterios de aceptación. Deben ejecutarse en un proyecto Supabase V2 aislado, nunca en el proyecto legado.
+Estas pruebas son criterios de aceptación para la rama KAIRUNA sobre la instancia Supabase existente `pmigzkhhqxzhspqmkbvf`. Ejecutarlas solo con cuentas y datos de prueba autorizados, en cursos/instituciones controlados; nunca introducir datos ficticios en cursos activos. No crear una segunda base para esta fase.
 
 | Caso | Actor | Acción | Resultado esperado |
 |---|---|---|---|
@@ -32,7 +32,7 @@ Documentación preparada. Las pruebas no se han ejecutado porque la base V2 toda
 
 ## Actualización — Diagnósticos ampliados
 
-La nueva función `create_diag_v2` ya está aplicada a Supabase. La prueba de permisos confirmó que `anon` no puede ejecutarla y `authenticated` sí. La prueba de creación con un curso real está pendiente para no generar diagnósticos de prueba dentro de cursos activos.
+La nueva función `create_diag_v2` ya está aplicada a la Supabase existente. La prueba de permisos confirmó que `anon` no puede ejecutarla y `authenticated` sí. La prueba funcional debe hacerse con un curso controlado autorizado, no con cursos activos.
 
 ## Actualización — informes por competencia
 
@@ -40,4 +40,14 @@ La RPC `saber_imp_resultados_v2` se aplicó a Supabase y se comprobó su permiso
 
 La auditoría del banco activo y publicado encontró 8.698 preguntas con competencia y 7.061 con componente; 1.480 no tienen competencia registrada. El informe no inventa clasificación para esas preguntas.
 
-El módulo Plan de Área ya incluye una importación asistida con revisión humana. No se aplicaron cambios de esquema ni se crearon tablas: usa `planes_area`, `malla` y el bucket privado existente. La extracción requiere conexión y un PDF con texto seleccionable, DOCX o Excel. La validación final de usuario real y aislamiento entre docentes sigue pendiente.
+El módulo Plan de Área ya incluye una importación asistida con revisión humana. No se crearon tablas nuevas para esta función: usa `planes_area`, `malla` y el bucket privado existente. La extracción requiere conexión y un PDF con texto seleccionable, DOCX o Excel. La validación final de usuario real y aislamiento entre docentes sigue pendiente.
+
+
+## Alineación con KAIRUNA y la infraestructura existente
+
+- La plataforma no se migra a una base V2 separada: se conserva la misma Supabase y se trabaja en la rama Git independiente.
+- La matriz debe ampliarse para cubrir explícitamente Administrador global, Rector, Coordinador, Secretaría, Docente y Estudiante.
+- Los permisos de Secretaría deben ser mínimos y delegables; por defecto no puede consultar notas, observadores ni información pedagógica sensible.
+- Antes de ampliar el modo offline, probar separación por usuario, expiración de sesión, reintentos, idempotencia, conflictos, eliminaciones y recuperación tras pérdida de red.
+- Los criterios de aceptación se ejecutan con datos controlados autorizados. No se deben alterar datos de Informe ICFES ni generar evaluaciones de prueba en grupos reales.
+- Ver arquitectura completa en [ARQUITECTURA_INTEGRAL.md](./ARQUITECTURA_INTEGRAL.md).
