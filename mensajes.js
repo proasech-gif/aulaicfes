@@ -1,4 +1,4 @@
-/* AULA360 — Mensajería entre rector, coordinador y docentes.
+/* KAIRUNA — Mensajería entre rector, coordinador y docentes.
    Mensajes, notas, documentos y respuestas de permisos. Se puede avisar también por WhatsApp o por correo. */
 window.MSG=(function(){
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -45,7 +45,7 @@ function item(m){
   return`<div style="border:1px solid ${!mio&&!m.leido_at?'#93c5fd':'#e2e8f0'};background:${!mio&&!m.leido_at?'#eff6ff':'#fff'};border-radius:12px;padding:10px 12px;margin-bottom:8px">
    <div style="display:flex;justify-content:space-between;gap:8px;cursor:pointer" onclick="MSG.abrir('${m.id}')"><div><b>${e(m.asunto||tipos[m.tipo]||'Mensaje')}</b><div style="font-size:12px;color:#64748b">${mio?'Para':'De'}: ${e(p.full_name||'—')} (${RL[p.role]||''}) · ${tipos[m.tipo]||''} · ${ft(m.created_at)}${!mio&&!m.leido_at?' · <b style="color:#2563eb">Nuevo</b>':''}${mio&&m.leido_at?' · ✔ Leído':''}</div></div><span>${abierto?'▲':'▼'}</span></div>
    ${abierto?`<div style="margin-top:8px;font-size:14px;white-space:pre-wrap">${e(m.texto||'')}</div>${m.adjunto_path?`<div style="margin-top:8px"><button class="aic-link" onclick="MSG.bajar('${m.id}')">📎 ${e(m.adjunto_nombre||'Descargar adjunto')}</button></div>`:''}
-   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${!mio?`<button class="aic-link" onclick="MSG.responder('${otro}','${m.id}')">↩ Responder</button>`:''}${avisoBtns(p,m.asunto||'Mensaje de AULA360',(m.texto||'')+'\n\n(Enviado desde AULA360)')}</div>`:''}</div>`;
+   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${!mio?`<button class="aic-link" onclick="MSG.responder('${otro}','${m.id}')">↩ Responder</button>`:''}${avisoBtns(p,m.asunto||'Mensaje de KAIRUNA',(m.texto||'')+'\n\n(Enviado desde KAIRUNA)')}</div>`:''}</div>`;
 }
 function mensajesFiltrados(){
   const rec=Z.msgs.filter(m=>m.para_id===M.id),env=Z.msgs.filter(m=>m.de_id===M.id),q=Z.q.trim().toLocaleLowerCase('es');
@@ -92,7 +92,7 @@ const api={
       if(r.error)throw r.error;
       if(path)link='\n\nSe adjuntó un archivo. Para protegerlo, ingresa a KAIRUNA y descárgalo desde la conversación en Mensajes.'
       const persona=Z.names[Z.para];
-      const env={persona,asunto:Z.asunto||'Mensaje de AULA360',texto:`${M.full_name} te escribió en AULA360:\n${Z.texto||''}${link}`};
+      const env={persona,asunto:Z.asunto||'Mensaje de KAIRUNA',texto:`${M.full_name} te escribió en KAIRUNA:\n${Z.texto||''}${link}`};
       Z.asunto='';Z.texto='';
       await load();Z.enviado=env;
     }catch(x){Z.busy=false;return err(x)}
