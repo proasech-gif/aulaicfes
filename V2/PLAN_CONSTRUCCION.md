@@ -180,3 +180,6 @@ La pantalla de formatos ahora diferencia un catálogo vacío de un error real de
 
 
 Se corrigieron las referencias de marca visibles en los avisos de mensajería para que los mensajes externos identifiquen a KAIRUNA y no a la marca heredada.
+
+
+El archivo documental de Secretaría incorpora búsqueda por nombre y filtro por categoría que actúan sobre los documentos ya cargados y autorizados, sin ampliar las consultas ni los permisos.
