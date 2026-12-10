@@ -212,3 +212,13 @@ Pendiente: prueba visual/funcional con perfiles reales autorizados.
 | LST-SEG-01 | Guardar como rector/coordinador | Se mantienen las validaciones y permisos de `rector_cargar_lista` |
 
 Pendiente: probar archivos reales DOCX/PDF/XLSX/CSV y verificar resultados con cuenta institucional autorizada.
+
+
+## Tablero evaluativo por grado y asignatura
+
+| Caso | Acción | Resultado esperado |
+|---|---|---|
+| TAB-GR-01 | Abrir tablero directivo con intentos de práctica visibles | Aparecen conteos agregados por grado y asignatura |
+| TAB-GR-02 | No existen intentos en la fuente `attempts` | No se muestra desglose vacío ni se inventan categorías |
+| TAB-GR-03 | Comparar desglose con otras fuentes | El desglose se identifica como correspondiente solo a prácticas/simulacros y no mezcla pruebas de periodo ni Saber 11 |
+| TAB-GR-04 | Consultar como perfil no directivo | No se expone el tablero institucional |
