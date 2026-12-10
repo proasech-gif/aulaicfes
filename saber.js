@@ -161,7 +161,7 @@ function vEstructura(){
 }
 function vCrear(){
   const F=Z.f,cs=(D.courses||[]).slice().sort((a,b)=>a.grade-b.grade||String(a.name).localeCompare(String(b.name)));
-  return`<div class="aic-card"><div class="aic-card-head"><div><h3>Crear simulacro Saber 11</h3><p>Se arma solo, con las preguntas publicadas del banco y la estructura oficial</p></div></div>
+  return`<div class="aic-card"><div class="aic-card-head"><div><h3>Crear simulacro Saber 11</h3><p>Se arma con las cinco pruebas calificadas y las preguntas publicadas del banco</p></div></div>
   <div class="grid sm:grid-cols-2 gap-3">
    <label class="text-sm block">Nombre<input class="border rounded-lg p-2 w-full" maxlength="80" value="${esc(F.t)}" oninput="SABER.f('t',this.value)" placeholder="Ej. Simulacro Saber 11 · Noviembre"></label>
    <label class="text-sm block">¿Qué incluye?<select class="border rounded-lg p-2 w-full" onchange="SABER.f('m',this.value)"><option value="completo" ${F.m==='completo'?'selected':''}>Examen completo (Sesión 1 y Sesión 2)</option><option value="sesion1" ${F.m==='sesion1'?'selected':''}>Solo Sesión 1</option><option value="sesion2" ${F.m==='sesion2'?'selected':''}>Solo Sesión 2</option></select></label>
@@ -188,7 +188,7 @@ function vDoc(){
     const falta=Object.values(s.resumen||{}).filter(x=>x.inc<x.esp),n=Z.items.filter(i=>i.sim_id===s.id).length,cur=Z.targets.filter(t=>t.sim_id===s.id).map(t=>cName(t.course_id)).join(', '),pres=new Set(Z.att.filter(a=>a.sim_id===s.id).map(a=>a.user_id)).size;
     return`<div style="border:1px solid #e2e8f0;border-radius:14px;padding:14px;background:#f8fafd" class="space-y-1"><div class="flex flex-wrap justify-between gap-2"><div><div class="font-bold" style="color:#123C35">${esc(s.title)} ${s.active?'':'<span class="text-xs text-slate-500">(oculto)</span>'}</div><div class="text-xs text-slate-500">${s.modo==='completo'?'Completo':s.modo==='sesion1'?'Solo Sesión 1':'Solo Sesión 2'} · ${n} preguntas · ${cur||'sin cursos'} · ${s.due_at?'límite '+fdate(s.due_at):'sin fecha límite'} · ${pres} estudiante(s) lo han presentado</div></div>
     <div class="flex flex-wrap gap-2"><button onclick="SABER.ver('${s.id}')" class="px-3 py-1.5 rounded-lg text-xs bg-indigo-600 text-white">Ver resultados</button><button onclick="SABER.act('${s.id}',${!s.active})" class="px-3 py-1.5 rounded-lg text-xs bg-slate-200">${s.active?'Ocultar a estudiantes':'Mostrar a estudiantes'}</button><button onclick="SABER.del('${s.id}')" class="px-3 py-1.5 rounded-lg text-xs bg-slate-200">Eliminar</button></div></div>
-    ${falta.length?`<div class="text-xs" style="color:#C47A45">Parcial: faltaron preguntas en ${falta.map(x=>x.area+' (S'+x.s+': '+x.inc+'/'+x.esp+')').join(', ')}</div>`:'<div class="text-xs" style="color:#168675">✅ Con todas las preguntas oficiales</div>'}</div>`}).join('');
+    ${falta.length?`<div class="text-xs" style="color:#C47A45">Parcial: faltaron preguntas en ${falta.map(x=>x.area+' (S'+x.s+': '+x.inc+'/'+x.esp+')').join(', ')}</div>`:'<div class="text-xs" style="color:#168675">✅ Con las 254 preguntas calificadas de las cinco pruebas</div>'}</div>`}).join('');
   return`<div class="space-y-4">${vEstructura()}${vCrear()}<div class="aic-card"><div class="aic-card-head"><div><h3>Mis simulacros Saber 11</h3><p>Los estudiantes los ven en la pestaña "Saber 11"</p></div></div><div class="space-y-3">${lista||'<p class="text-sm text-slate-500">Todavía no has creado ninguno.</p>'}</div></div>${vRes()}</div>`;
 }
 function view(){
