@@ -2,7 +2,7 @@
    ve la vista previa (cuadernillo tipo ICFES), publica como examen virtual o imprime. El estudiante la presenta aquí. */
 window.PER=(function(){
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const norm=s=>String(s??'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim();
+const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const IM=()=>typeof IMG!=='undefined'?IMG:'';
 const isEst=()=>!(M&&(M.role==='prof'||M.role==='rector'||M.role==='coordinador'));
 let Z={tipo:'periodo',rec:{asig:'',periodo:1,umbral:60,busy:false},lista:[],subs:[],res:null,f:null,banco:[],sel:new Set(),q:'',R:null,timer:null,det:null};
