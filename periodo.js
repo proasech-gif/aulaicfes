@@ -251,7 +251,7 @@ const api={
   },
   async enviarMejora(id,index){
     if(!M||M.role!=='prof'||!Z.det||Z.det.id!==id||!Z.det.analisis)return;
-    if(!navigator.onLine||(window.OFFL&&OFFL.forzado()))return toast('⚠️','Se requiere conexión','Para evitar sobrescribir cambios recientes de la malla, registra la acción de mejoramiento cuando estés conectado a internet.');
+    if(!navigator.onLine||(window.OFFL&&window.OFFL.forzado()))return toast('⚠️','Se requiere conexión','Para evitar sobrescribir cambios recientes de la malla, registra la acción de mejoramiento cuando estés conectado a internet.');
     const row=Z.det.analisis.tema[index];if(!row||row.label==='Sin tema clasificado')return toast('⚠️','Tema sin clasificar','No se puede asociar automáticamente a una fila del Plan de Área.');
     const t=await sb.from('periodo_pruebas').select('titulo,asignatura,grado,periodo').eq('id',id).maybeSingle();if(t.error)return err(t.error);if(!t.data)return toast('⚠️','Prueba no disponible','No se encontró la evaluación.');
     const p=await sb.from('planes_area').select('id,anio,malla').eq('docente_id',M.id).eq('asignatura',t.data.asignatura).eq('grado',t.data.grado).order('anio',{ascending:false}).limit(1).maybeSingle();
