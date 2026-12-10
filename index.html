@@ -901,6 +901,18 @@ async function loadPreg(){
   if(r.error)throw r.error;D.pq=r.data;D.pn=r.count||0;
   const t=await sb.from('questions').select('active,status').eq('grade',QF.g).eq('subject',QF.s).limit(1000);
   const x=t.data||[];D.pstat={on:x.filter(i=>i.active).length,rev:x.filter(i=>i.status==='published').length,tot:x.length};
+  if(adm){
+    D.pclassCache=D.pclassCache||{};const ck=QF.g+'|'+QF.s;
+    if(!D.pclassCache[ck]){
+      const [ct,cc,cp]=await Promise.all([
+        sb.from('questions').select('id',{count:'exact',head:true}).eq('grade',QF.g).eq('subject',QF.s).is('topic',null),
+        sb.from('questions').select('id',{count:'exact',head:true}).eq('grade',QF.g).eq('subject',QF.s).or('competency.is.null,competency.eq.'),
+        sb.from('questions').select('id',{count:'exact',head:true}).eq('grade',QF.g).eq('subject',QF.s).is('component',null)
+      ]);
+      if(!ct.error&&!cc.error&&!cp.error)D.pclassCache[ck]={tema:ct.count||0,competencia:cc.count||0,componente:cp.count||0};
+    }
+    D.pclass=D.pclassCache[ck]||null;
+  }
 }
 function editQClass(id){
   if(!M||!M.is_admin)return;
@@ -914,7 +926,7 @@ async function saveQClass(id){
   const patch={topic:val('topic'),subtopic:val('subtopic'),competency:val('competency'),component:val('component'),evidence:val('evidence')};
   if(!confirm('¿Guardar estos metadatos de clasificación? El enunciado, las opciones y la clave de respuesta no cambiarán.'))return;
   const{error}=await sb.from('questions').update(patch).eq('id',id);if(error)return err(error);
-  QED.id='';try{await loadPreg()}catch(e){return err(e)}render();toast('✅','Clasificación guardada','Se actualizaron los metadatos; el contenido y la clave de respuesta no se modificaron.');
+  QED.id='';if(D.pclassCache)delete D.pclassCache[QF.g+'|'+QF.s];try{await loadPreg()}catch(e){return err(e)}render();toast('✅','Clasificación guardada','Se actualizaron los metadatos; el contenido y la clave de respuesta no se modificaron.');
 }
 async function setQ(id,patch){const{error}=await sb.from('questions').update(patch).eq('id',id);if(error)return err(error);try{await loadPreg()}catch(e){err(e)}render()}
 async function bulk(patch,txt){
@@ -1108,6 +1120,7 @@ function vPreg0(){
   <label class="text-sm">Materia<select class="w-full border rounded-lg p-2 mt-1" onchange="QF.s=this.value;QF.p=0;go('preg')">${subs.map(s=>`<option ${s==QF.s?'selected':''}>${E(s)}</option>`).join('')}</select></label>
   ${adm?`<label class="text-sm">Mostrar<select class="w-full border rounded-lg p-2 mt-1" onchange="QF.f=this.value;QF.p=0;go('preg')">${F.map(([k,l])=>`<option value="${k}" ${k==QF.f?'selected':''}>${l}</option>`).join('')}</select></label><label class="text-sm">Clasificación<select class="w-full border rounded-lg p-2 mt-1" onchange="QF.cl=this.value;QF.p=0;go('preg')">${CL.map(([k,l])=>`<option value="${k}" ${k==QF.cl?'selected':''}>${l}</option>`).join('')}</select></label>`:''}</div>
   <p class="text-sm text-slate-600">${E(QF.s)} · ${QF.g}°: <b>${st.tot}</b> preguntas${adm?` · <b>${st.on}</b> visibles para estudiantes · <b>${st.rev}</b> revisadas`:''}</p>
+  ${adm&&D.pclass?`<p class="text-xs text-amber-700">Clasificación pendiente en este grado y asignatura: ${D.pclass.tema} sin tema · ${D.pclass.competencia} sin competencia · ${D.pclass.componente} sin componente.</p>`:''}
   ${adm?`<div class="flex flex-wrap gap-2"><button onclick="bulk({active:true},'Mostrar')" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm">Mostrar todas</button><button onclick="bulk({active:false},'Ocultar')" class="px-4 py-2 rounded-lg bg-slate-200 text-sm">Ocultar todas</button><button onclick="bulk({status:'published'},'Marcar como revisadas')" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm">Marcar todas revisadas</button></div>`:''}</div>
   ${(D.pq||[]).map(q=>{const kk=Array.isArray(q.question_keys)?q.question_keys[0]:q.question_keys,c=kk?kk.correct:-1;return`<div class="border rounded-xl p-4 space-y-2 text-sm ${q.active?'bg-white':'bg-slate-100'}"><div class="flex flex-wrap justify-between gap-2 text-xs text-slate-500"><span>${E(q.ext_id||'ejemplo')} · ${E(q.difficulty||'')}</span>${adm?`<span>${q.active?'👁 Visible':'🚫 Oculta'} · ${q.status==='published'?'✅ Revisada':'📝 Borrador'}</span>`:''}</div>
   ${vQBody(q,false)}
