@@ -74,5 +74,6 @@ La RPC `create_diag_v2` ya está aplicada a la misma Supabase. Falta prueba func
 - Se conserva la Supabase existente. No se debe crear una segunda base ni asumir que existe un proyecto V2 aislado.
 - La arquitectura integral, roles, mapa de módulos, capas de infraestructura, brechas y fases están documentados en [ARQUITECTURA_INTEGRAL.md](./ARQUITECTURA_INTEGRAL.md).
 - La Secretaría se debe construir como rol explícito de permisos mínimos y delegables; no se debe equiparar automáticamente a rectoría o coordinación.
+- El diseño de permisos delegados, tablas aditivas propuestas, límites de acceso y pruebas está en [DELEGACION_SECRETARIA.md](./DELEGACION_SECRETARIA.md). No se aplica a Supabase hasta contar con autorización expresa.
 - El modo offline actual es una primera implementación y no se considera validado para todos los módulos. La idempotencia y la resolución de conflictos son tareas prioritarias.
 - Informe ICFES permanece protegido y requiere pruebas de regresión antes de cualquier integración.
