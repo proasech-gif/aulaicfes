@@ -156,3 +156,8 @@ La importación también identifica las filas no interpretables (excepto encabez
 
 
 El panel de importación permite descargar un CSV con las filas no interpretables y los documentos duplicados para corregir el archivo de origen sin tener que transcribir los avisos.
+
+
+## Protección de adjuntos en mensajería — 9 de diciembre de 2026
+
+Se añadió validación de extensiones admitidas y se eliminó el envío de enlaces firmados de siete días por WhatsApp/correo. El destinatario recibe una indicación para entrar a KAIRUNA y descargar el adjunto desde la conversación autenticada; la descarga interna mantiene su URL firmada de corta duración. No se modificó el esquema ni la RPC de mensajería.
