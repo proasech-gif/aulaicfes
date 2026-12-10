@@ -136,7 +136,7 @@ function normMalla(m){
   const src=(m&&Array.isArray(m.periodos))?m.periodos:[];
   for(let n=1;n<=4;n++){
     const f=src.find(x=>x&&Number(x.n)===n)||src[n-1]||{};
-    const filas=(Array.isArray(f.filas)?f.filas:[]).map(r=>({tema:String(r&&r.tema||''),estandar:String(r&&(r.estandar||r.estandar_dba)||''),indicador:String(r&&r.indicador||''),evaluacion:String(r&&r.evaluacion||''),semanas:String(r&&r.semanas||''),mejoramiento:String(r&&r.mejoramiento||''),mejoramiento_estado:String(r&&r.mejoramiento_estado||''),fecha_seguimiento:String(r&&r.fecha_seguimiento||'')}));
+    const filas=(Array.isArray(f.filas)?f.filas:[]).map(r=>({tema:String(r&&r.tema||''),estandar:String(r&&(r.estandar||r.estandar_dba)||''),indicador:String(r&&r.indicador||''),evaluacion:String(r&&r.evaluacion||''),semanas:String(r&&r.semanas||''),mejoramiento:String(r&&r.mejoramiento||''),mejoramiento_estado:String(r&&r.mejoramiento_estado||''),fecha_seguimiento:String(r&&r.fecha_seguimiento||''),mejoramiento_base:r&&r.mejoramiento_base&&typeof r.mejoramiento_base==='object'?{...r.mejoramiento_base}:null}));
     out.periodos.push({n,filas});
   }
   return out;
@@ -274,10 +274,10 @@ function mCampo(id,pi,i,c,el){
   f[c]=el.value;S.dirty[id]=true;
   const b=byId('dcp-dirty-'+id);if(b)b.style.display='';
 }
-function mAdd(id,pi){draftOf(id).periodos[pi].filas.push({tema:'',estandar:'',indicador:'',evaluacion:'',semanas:'',mejoramiento:'',mejoramiento_estado:'',fecha_seguimiento:''});S.dirty[id]=true;render()}
+function mAdd(id,pi){draftOf(id).periodos[pi].filas.push({tema:'',estandar:'',indicador:'',evaluacion:'',semanas:'',mejoramiento:'',mejoramiento_estado:'',fecha_seguimiento:'',mejoramiento_base:null});S.dirty[id]=true;render()}
 function mDel(id,pi,i){
   const f=draftOf(id).periodos[pi].filas[i];
-  if(f&&(f.tema||f.estandar||f.indicador||f.evaluacion||f.mejoramiento||f.mejoramiento_estado||f.fecha_seguimiento)&&!confirm('¿Quitar esta fila?'))return;
+  if(f&&(f.tema||f.estandar||f.indicador||f.evaluacion||f.mejoramiento||f.mejoramiento_estado||f.fecha_seguimiento||f.mejoramiento_base)&&!confirm('¿Quitar esta fila?'))return;
   draftOf(id).periodos[pi].filas.splice(i,1);S.dirty[id]=true;
   if(S.ref&&S.ref.planId===id)S.ref=null;
   render();
