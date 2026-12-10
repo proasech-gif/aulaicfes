@@ -159,14 +159,15 @@ async function cargarAnalisisTemas(id){
   }).sort((a,b)=>(a.porcentaje??101)-(b.porcentaje??101));
   return{intentos:intentos.length,tema:finish(maps.tema),subtema:finish(maps.subtema),competencia:finish(maps.competencia),componente:finish(maps.componente)};
 }
-function tablaAnalisis(titulo,rows,tema){
-  return`<div class="mt-3"><h4 class="font-semibold text-sm mb-1">${titulo}</h4><div class="aic-table-wrap"><table><thead><tr><th>CLASIFICACIÓN</th><th>PREGUNTAS</th><th>ACIERTOS</th><th>ERRORES</th><th>BLANCAS</th><th>SIN CLAVE</th><th>%</th>${tema?'<th>EVIDENCIAS</th>':''}</tr></thead><tbody>${rows.map(r=>`<tr><td>${e(r.label)}</td><td>${r.preguntas}</td><td>${r.correctas}</td><td>${r.incorrectas}</td><td>${r.blancas}</td><td>${r.sinClave}</td><td>${r.porcentaje==null?'—':r.porcentaje+'%'}</td>${tema?`<td>${e(r.evidencias.join(' · ')||'—')}</td>`:''}</tr>`).join('')||'<tr><td colspan="'+(tema?8:7)+'">Sin datos.</td></tr>'}</tbody></table></div></div>`;
+function tablaAnalisis(titulo,rows,tema,id){
+  const puedeMejorar=!!(tema&&M&&M.role==='prof');
+  return`<div class="mt-3"><h4 class="font-semibold text-sm mb-1">${titulo}</h4><div class="aic-table-wrap"><table><thead><tr><th>CLASIFICACIÓN</th><th>PREGUNTAS</th><th>ACIERTOS</th><th>ERRORES</th><th>BLANCAS</th><th>SIN CLAVE</th><th>%</th>${tema?'<th>EVIDENCIAS</th>':''}${puedeMejorar?'<th>PLAN DE MEJORA</th>':''}</tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${e(r.label)}</td><td>${r.preguntas}</td><td>${r.correctas}</td><td>${r.incorrectas}</td><td>${r.blancas}</td><td>${r.sinClave}</td><td>${r.porcentaje==null?'—':r.porcentaje+'%'}</td>${tema?`<td>${e(r.evidencias.join(' · ')||'—')}</td>`:''}${puedeMejorar?`<td>${r.label==='Sin tema clasificado'?'—':`<button class="aic-link" onclick="PER.enviarMejora('${id}',${i})">Registrar acción</button>`}</td>`:''}</tr>`).join('')||'<tr><td colspan="'+(tema?(puedeMejorar?9:8):7)+'">Sin datos.</td></tr>'}</tbody></table></div></div>`;
 }
 function detHtml(){
   const d=Z.det;if(!d.rows)return'<p style="font-size:13px">Cargando…</p>';
   const grupos=[...d.rows.reduce((m,r)=>{const p=r.profiles||{},curso=p.courses||{},grado=p.grade||curso.grade||'—',nombre=curso.name||'Sin grupo',key=grado+'|'+nombre;let a=m.get(key);if(!a){a={grado,nombre,intentos:0,alumnos:new Map()};m.set(key,a)}a.intentos++;if(r.user_id){const old=a.alumnos.get(r.user_id);a.alumnos.set(r.user_id,old==null?(Number(r.score)||0):Math.max(old,Number(r.score)||0))}return m},new Map()).values()];
   const anal=d.analisis,puedeAnalizar=!!(M&&(M.role==='prof'||M.is_admin));
-  const analHtml=anal?`<div class="mt-3 p-3 rounded-xl" style="background:#f3f6f2;border:1px solid #dce7e2"><div class="text-xs text-slate-600">Análisis agregado de ${anal.intentos} intento(s). Los porcentajes se calculan sobre respuestas con clave disponible; los ítems sin clave se cuentan aparte.</div>${tablaAnalisis('Desempeño por tema',anal.tema,true)}${tablaAnalisis('Desempeño por subtema',anal.subtema,false)}${tablaAnalisis('Desempeño por competencia',anal.competencia,false)}${tablaAnalisis('Desempeño por componente',anal.componente,false)}</div>`:d.cargandoAnalisis?'<p class="text-sm text-slate-500 mt-3">Calculando análisis por tema, competencia y componente…</p>':d.errorAnalisis?`<p class="text-sm text-amber-700 mt-3">${e(d.errorAnalisis)}</p>`:'';
+  const analHtml=anal?`<div class="mt-3 p-3 rounded-xl" style="background:#f3f6f2;border:1px solid #dce7e2"><div class="text-xs text-slate-600">Análisis agregado de ${anal.intentos} intento(s). Los porcentajes se calculan sobre respuestas con clave disponible; los ítems sin clave se cuentan aparte.</div>${tablaAnalisis('Desempeño por tema',anal.tema,true,d.id)}${tablaAnalisis('Desempeño por subtema',anal.subtema,false)}${tablaAnalisis('Desempeño por competencia',anal.competencia,false)}${tablaAnalisis('Desempeño por componente',anal.componente,false)}</div>`:d.cargandoAnalisis?'<p class="text-sm text-slate-500 mt-3">Calculando análisis por tema, competencia y componente…</p>':d.errorAnalisis?`<p class="text-sm text-amber-700 mt-3">${e(d.errorAnalisis)}</p>`:'';
   return`<div class="mt-3"><h4 class="font-semibold text-sm mb-1">Resumen por grupo</h4><div class="aic-table-wrap"><table><thead><tr><th>GRADO</th><th>GRUPO</th><th>ESTUDIANTES</th><th>INTENTOS</th><th>PROMEDIO MEJOR INTENTO /100</th></tr></thead><tbody>${grupos.map(g=>`<tr><td>${e(g.grado)}</td><td>${e(g.nombre)}</td><td>${g.alumnos.size}</td><td>${g.intentos}</td><td><b>${g.alumnos.size?(Array.from(g.alumnos.values()).reduce((a,b)=>a+b,0)/g.alumnos.size).toFixed(1):'—'}</b></td></tr>`).join('')||'<tr><td colspan="5">Sin grupos con resultados.</td></tr>'}</tbody></table></div></div>
   <div class="aic-table-wrap" style="margin-top:10px"><table><thead><tr><th>ESTUDIANTE</th><th>GRUPO</th><th>GRADO</th><th>ACIERTOS</th><th>NOTA /100</th><th>FECHA</th></tr></thead><tbody>${d.rows.map(r=>`<tr><td>${e(r.profiles?.full_name||'')}</td><td>${e(r.profiles?.courses?.name||'Sin grupo')}</td><td>${e(r.profiles?.grade||r.profiles?.courses?.grade||'—')}</td><td>${r.correct}/${r.total}</td><td><b>${r.score}</b></td><td>${fmtF(r.created_at)}</td></tr>`).join('')||'<tr><td colspan="6">Nadie la ha presentado.</td></tr>'}</tbody></table></div>
   <div class="mt-3">${puedeAnalizar?`<button class="aic-link" onclick="PER.analizar('${d.id}')">${anal?'Ocultar análisis por tema':'📊 Analizar por tema, competencia y componente'}</button>`:''}${puedeAnalizar?analHtml:''}</div>`;
@@ -231,6 +232,27 @@ const api={
     const r=await sb.from('periodo_intentos').select('user_id,correct,total,score,created_at,profiles(full_name,grade,courses!profiles_course_id_fkey(name,grade))').eq('prueba_id',id).order('created_at',{ascending:false});
     if(r.error){Z.det=null;rerender();return err(r.error)}
     Z.det={id,rows:r.data||[]};rerender();
+  },
+  async enviarMejora(id,index){
+    if(!M||M.role!=='prof'||!Z.det||Z.det.id!==id||!Z.det.analisis)return;
+    const row=Z.det.analisis.tema[index];if(!row||row.label==='Sin tema clasificado')return toast('⚠️','Tema sin clasificar','No se puede asociar automáticamente a una fila del Plan de Área.');
+    const t=await sb.from('periodo_pruebas').select('titulo,asignatura,grado,periodo').eq('id',id).maybeSingle();if(t.error)return err(t.error);if(!t.data)return toast('⚠️','Prueba no disponible','No se encontró la evaluación.');
+    const p=await sb.from('planes_area').select('id,anio,malla').eq('docente_id',M.id).eq('asignatura',t.data.asignatura).eq('grado',t.data.grado).order('anio',{ascending:false}).limit(1).maybeSingle();
+    if(p.error)return err(p.error);if(!p.data)return toast('⚠️','Plan de Área no encontrado','Crea o importa el plan de esta asignatura y grado antes de registrar la acción.');
+    const m=p.data.malla||{},periodos=Array.isArray(m.periodos)?m.periodos:[],per=periodos.find(x=>Number(x.n)===Number(t.data.periodo))||periodos[Number(t.data.periodo)-1];
+    if(!per||!Array.isArray(per.filas))return toast('⚠️','Periodo no encontrado','El Plan de Área no tiene filas en el periodo de esta evaluación.');
+    const fila=per.filas.find(x=>norm(x.tema)===norm(row.label));
+    if(!fila)return toast('⚠️','Tema no coincide','No encontré una fila con ese tema exacto en el Plan de Área. No se modificó la malla.');
+    const accion=prompt('Escribe la acción de mejoramiento que vas a aplicar para «'+row.label+'». Se guardará en el Plan de Área del periodo '+t.data.periodo+'.');
+    if(!accion||!accion.trim())return;
+    if(!confirm('¿Guardar esta acción en el Plan de Área?'))return;
+    const fecha=new Date().toLocaleDateString('es-CO');
+    const resumen='Resultado de «'+t.data.titulo+'»: '+row.correctas+'/'+row.respuestas+' respuestas correctas ('+(row.porcentaje==null?'sin porcentaje':row.porcentaje+'%')+'), '+row.preguntas+' pregunta(s).';
+    const nota=fecha+' · '+resumen+'\nAcción docente: '+accion.trim();
+    fila.mejoramiento=[String(fila.mejoramiento||'').trim(),nota].filter(Boolean).join('\n\n');
+    const upd=await sb.from('planes_area').update({malla:m,updated_at:new Date().toISOString()}).eq('id',p.data.id);
+    if(upd.error)return err(upd.error);
+    toast('✅','Acción registrada','Se guardó en el tema correspondiente del Plan de Área.'); 
   },
   async analizar(id){
     if(!M||!(M.role==='prof'||M.is_admin)||!Z.det||Z.det.id!==id||Z.det.cargandoAnalisis)return;
