@@ -2,6 +2,7 @@
    ve la vista previa (cuadernillo tipo ICFES), publica como examen virtual o imprime. El estudiante la presenta aquí. */
 window.PER=(function(){
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s??'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim();
 const IM=()=>typeof IMG!=='undefined'?IMG:'';
 const isEst=()=>!(M&&(M.role==='prof'||M.role==='rector'||M.role==='coordinador'));
 let Z={tipo:'periodo',rec:{asig:'',periodo:1,umbral:60,busy:false},lista:[],subs:[],res:null,f:null,banco:[],sel:new Set(),q:'',R:null,timer:null,det:null};
@@ -80,7 +81,7 @@ function viewDoc(){
   const ws=q.split(/\s+/).filter(w=>w.length>=4);
   const banco=Z.banco.filter(x=>{if(!q)return true;const t=(x.body+' '+(x.stimulus_title||'')+' '+(x.topic||'')).toLowerCase();return t.includes(q)||(ws.length>0&&ws.some(w=>t.includes(w)))});
   const temas=(()=>{if(!Z.plan||!f.asig)return[];const out=[];Z.plan.filter(p=>p.asignatura===f.asig&&+p.grado===+f.grado).forEach(p=>{((p.malla&&p.malla.periodos)||[]).filter(x=>String(x.n)===String(f.periodo)).forEach(x=>(x.filas||[]).forEach(r=>{if(r.tema&&!out.includes(r.tema))out.push(r.tema)}))});return out})();
-  const temaInfo=temas.map(t=>({tema:t,exact:Z.banco.filter(q=>(q.topic||'').trim().toLocaleLowerCase()===t.trim().toLocaleLowerCase()).length,texto:Z.banco.filter(q=>(q.body||'').toLocaleLowerCase().includes(t.toLocaleLowerCase())).length}));
+  const temaInfo=temas.map(t=>({tema:t,exact:Z.banco.filter(q=>norm(q.topic)===norm(t)).length,texto:Z.banco.filter(q=>norm(q.body).includes(norm(t))).length}));
   const grupos=[];let last=null;
   banco.forEach(x=>{const k=x.grupo_key&&x.stimulus_content?x.grupo_key:null;if(k&&last&&last.k===k)last.items.push(x);else{last={k,items:[x]};grupos.push(last)}});
   const lista=Z.lista.filter(p=>(p.tipo||'periodo')===(Z.tipo==='recuperacion'?'periodo':Z.tipo)).map(p=>`<div class="aic-card" style="padding:14px;margin-bottom:10px"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
