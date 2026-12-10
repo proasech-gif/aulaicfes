@@ -505,11 +505,12 @@ function vPlan(){
 /* ===== Día a día ===== */
 function resumenHTML(){
   const dia=itemsDia(S.fecha),dic=dia.filter(x=>x.estado==='dictada').length,pen=dia.filter(x=>x.estado==='pendiente').length;
-  const cv=S.items.filter(x=>x.cumplimiento!=null).map(x=>x.cumplimiento);
+  const dictadas=S.items.filter(x=>x.estado==='dictada');
+  const cv=dictadas.filter(x=>x.cumplimiento!=null).map(x=>x.cumplimiento);
   const pc=cv.length?Math.round(cv.reduce((a,b)=>a+b,0)/cv.length)+'%':'—';
-  const sd=S.items.filter(x=>x.estado==='dictada').length;
+  const sd=dictadas.length;
   const k=(ic,c,v,l)=>`<div class="aic-kpi"><div class="aic-kpi-icon ${c}">${ic}</div><div><div style="font-size:22px;font-weight:800">${v}</div><div style="font-size:12px;color:#64748b">${l}</div></div></div>`;
-  return k('📚','blue',dia.length,'Clases del día')+k('✅','green',dic,'Dictadas hoy')+k('⏳','orange',pen,'Pendientes del día')+k('📈','violet',pc,'Cumplimiento de la semana ('+sd+' de '+S.items.length+' clases dictadas)');
+  return k('📚','blue',dia.length,'Clases del día')+k('✅','green',dic,'Dictadas hoy')+k('⏳','orange',pen,'Pendientes del día')+k('📈','violet',pc,'Cumplimiento promedio de clases dictadas ('+cv.length+' de '+sd+' con registro)');
 }
 function updRes(){const e=byId('dcp-res');if(e)e.innerHTML=resumenHTML()}
 function updSeguimiento(){const e=byId('dcp-seguimiento');if(e)e.outerHTML=seguimientoSemanaHTML()}
