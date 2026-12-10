@@ -182,7 +182,7 @@ async function abrePanel(){
   const u=uid();const L=(u?await colaTodos(u):[]).filter(x=>x.estado!=='map');
   panel=document.createElement('div');panel.id='offl-pan';
   const nom=o=>o.kind==='rpc'?o.name:(o.calls[0]?o.calls[0][0]:'')+' en '+o.name;
-  panel.innerHTML=`<b>${estado.online?'Con conexión':'Sin conexión'}</b><div style="margin-top:6px;color:#475569">${L.length?`Hay <b>${L.length}</b> cambio(s) guardados en este dispositivo:<ul style="margin:6px 0 0 16px;padding:0">${L.slice(0,8).map(o=>`<li>${nom(o).replace(/[<>&]/g,'')} — ${o.estado==='pend'?'pendiente':o.estado==='error'?'error: '+(o.msg||'').replace(/[<>&]/g,''):o.estado==='revisar'?'requiere verificación: '+(o.msg||'').replace(/[<>&]/g,''):'conflicto: '+(o.msg||'').replace(/[<>&]/g,'')}${o.estado==='revisar'?` <button onclick="OFFL.reintentar('${o.id}')">Verifiqué y reenviar</button>`:''}</li>`).join('')}</ul>`:'Todo está sincronizado. Si pierdes la conexión puedes seguir trabajando: tu trabajo se guarda en este dispositivo y se envía solo al volver internet.'}</div><div><button class="pri" onclick="OFFL.sync(true);document.getElementById('offl-pan').remove()">🔄 Sincronizar ahora</button><button onclick="document.getElementById('offl-pan').remove()">Cerrar</button></div>`;
+  panel.innerHTML=`<b>${estado.online?'Con conexión':'Sin conexión'}</b><div style="margin-top:6px;color:#475569">${L.length?`Hay <b>${L.length}</b> cambio(s) guardados en este dispositivo:<ul style="margin:6px 0 0 16px;padding:0">${L.slice(0,8).map(o=>`<li>${nom(o).replace(/[<>&]/g,'')} — ${o.estado==='pend'?'pendiente':o.estado==='error'?'error: '+(o.msg||'').replace(/[<>&]/g,''):o.estado==='revisar'?'requiere verificación: '+(o.msg||'').replace(/[<>&]/g,''):'conflicto: '+(o.msg||'').replace(/[<>&]/g,'')}${o.estado==='revisar'?` <button onclick="OFFL.reintentar('${o.id}')">Verifiqué y reenviar</button>`:''}</li>`).join('')}</ul>`:'Todo está sincronizado. Puedes seguir con el contenido educativo y de planeación descargado. Por privacidad, perfiles, asistencias, calificaciones, resultados y documentos requieren conexión.'}</div><div><button class="pri" onclick="OFFL.sync(true);document.getElementById('offl-pan').remove()">🔄 Sincronizar ahora</button><button onclick="document.getElementById('offl-pan').remove()">Cerrar</button></div>`;
   document.body.appendChild(panel);
 }
 /* ---------- preparar para trabajar sin internet ---------- */
@@ -192,7 +192,7 @@ async function preparar(){
   const ids=[...new Set([...document.querySelectorAll('[onclick^="go("]')].map(b=>((b.getAttribute('onclick')||'').match(/go\('([^']+)'/)||[])[1]).filter(Boolean))].filter(x=>!/^(perfil)$/.test(x));
   const start=typeof tab!=='undefined'?tab:ids[0];
   const ov=document.createElement('div');ov.id='offl-prep';ov.style.cssText='position:fixed;inset:0;z-index:99998;background:rgba(9,20,45,.7);display:flex;align-items:center;justify-content:center;font-family:"Segoe UI",Arial,sans-serif';
-  ov.innerHTML='<div style="background:#fff;border-radius:18px;padding:24px;max-width:380px;width:92%;text-align:center"><div style="font-size:34px">📥</div><b style="font-size:17px;color:#123C35">Preparando para trabajar sin internet</b><div id="offl-prep-t" style="margin:10px 0;color:#475569;font-size:13px">Descargando tus pantallas y datos…</div><div style="height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden"><div id="offl-prep-b" style="height:100%;width:0;background:#168675;transition:width .3s"></div></div><div style="font-size:12px;color:#64748b;margin-top:10px">No cierres esta ventana.</div></div>';
+  ov.innerHTML='<div style="background:#fff;border-radius:18px;padding:24px;max-width:380px;width:92%;text-align:center"><div style="font-size:34px">📥</div><b style="font-size:17px;color:#123C35">Preparando para trabajar sin internet</b><div id="offl-prep-t" style="margin:10px 0;color:#475569;font-size:13px">Descargando tus pantallas y datos…</div><div style="height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden"><div id="offl-prep-b" style="height:100%;width:0;background:#168675;transition:width .3s"></div></div><div style="font-size:12px;color:#64748b;margin-top:10px">No cierres esta ventana.</div><div style="font-size:11px;color:#64748b;margin-top:8px">Por privacidad, perfiles, asistencias, calificaciones, resultados y documentos requieren conexión a internet.</div></div>';
   document.body.appendChild(ov);
   const set=(i,n,t)=>{const b=document.getElementById('offl-prep-b'),x=document.getElementById('offl-prep-t');if(b)b.style.width=Math.round(i/n*100)+'%';if(x)x.textContent=t};
   // banco de preguntas (para crear exámenes sin internet)
@@ -208,7 +208,7 @@ async function preparar(){
   try{localStorage.setItem('aula360_prep_'+u,String(Date.now()))}catch(e){}
   set(n,n,'Listo ✅');await new Promise(r=>setTimeout(r,700));ov.remove();
   try{await go(start)}catch(e){}
-  aviso('Listo: ya puedes trabajar sin internet con lo que descargaste.');
+  aviso('Listo: tienes contenido educativo y de planeación descargado. Perfiles, asistencias, calificaciones, resultados y documentos requieren conexión.');
 }
 const hecho=()=>{try{const t=+localStorage.getItem('aula360_prep_'+uid());return t&&Date.now()-t<12*3600e3}catch(e){return false}};
 async function alterna(){
