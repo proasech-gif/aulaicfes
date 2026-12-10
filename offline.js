@@ -70,7 +70,10 @@ function constructor_(kind,name,args0,real){
     let r;
     const F=forzado()&&!!u;
     const sinRedAntes=F||!navigator.onLine;
-    if(F&&!esMut&&!esRpcCola&&key&&cacheable){try{const c=await gGet(key);if(c&&c.s){const o=JSON.parse(c.s);return{data:o.data,count:o.count,error:null,status:200,statusText:'OK (copia local)',offline:true}}}catch(e){}}
+    if((F||!navigator.onLine)&&!esMut&&!esRpcCola){
+      if(key&&cacheable){try{const c=await gGet(key);if(c&&c.s){const o=JSON.parse(c.s);return{data:o.data,count:o.count,error:null,status:200,statusText:'OK (copia local)',offline:true}}}catch(e){}}
+      return{data:null,error:{message:cacheable?'No hay una copia local de esta consulta. Conéctate y prepara el modo sin internet.':'Esta consulta requiere conexión y no se guarda localmente por privacidad.'},status:0,statusText:'Sin conexión',offline:true};
+    }
     if((F||!navigator.onLine)&&(esMut||esRpcCola))r={data:null,error:{message:'Failed to fetch (modo sin internet)'}};
     else try{r=await run()}catch(e){r={data:null,error:{message:String(e&&e.message||e)}}}
     if(esMut||esRpcCola){
