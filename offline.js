@@ -1,6 +1,6 @@
 /* AULA360 — Modo sin internet (ONLINE / OFFLINE).
    - Lecturas: cada consulta que sale bien se guarda en el dispositivo (IndexedDB, separada por usuario); sin internet se responde con la última copia.
-   - Escrituras: si no hay internet se guardan en una cola local y se envían solas al volver la conexión (en orden, sin repetir).
+   - Escrituras: las operaciones que se pueden diferir se guardan en una cola local. Si una petición pudo llegar al servidor pero se perdió la respuesta, queda en revisión manual para evitar reenvíos duplicados.
    - No guarda contraseñas ni tokens propios; al cerrar sesión se borra la copia de lectura. Los cambios pendientes se conservan.
    - Si algo falla aquí, la plataforma sigue funcionando como siempre (todo va envuelto en try/catch). */
 (function(){
@@ -47,17 +47,20 @@ function constructor_(kind,name,args0,real){
     let key=null;try{key=u+'|'+kind+'|'+name+'|'+JSON.stringify(args0)+'|'+JSON.stringify(calls)}catch(e){}
     let r;
     const F=forzado()&&!!u;
+    const sinRedAntes=F||!navigator.onLine;
     if(F&&!esMut&&!esRpcCola&&key){try{const c=await gGet(key);if(c&&c.s){const o=JSON.parse(c.s);return{data:o.data,count:o.count,error:null,status:200,statusText:'OK (copia local)',offline:true}}}catch(e){}}
-    if(F&&(esMut||esRpcCola))r={data:null,error:{message:'Failed to fetch (modo sin internet)'}};
+    if((F||!navigator.onLine)&&(esMut||esRpcCola))r={data:null,error:{message:'Failed to fetch (modo sin internet)'}};
     else try{r=await run()}catch(e){r={data:null,error:{message:String(e&&e.message||e)}}}
     if(esMut||esRpcCola){
       if(esRed(r)||(!navigator.onLine&&r.error)||F){
         if(!u)return r;
-        const op={id:uuid(),uid:u,ts:Date.now(),kind,name,calls,args:kind==='rpc'?args0:[],estado:'pend',intentos:0};
+        const ambiguo=!sinRedAntes&&esRed(r);
+        const op={id:uuid(),uid:u,ts:Date.now(),kind,name,calls,args:kind==='rpc'?args0:[],estado:ambiguo?'revisar':'pend',intentos:0,msg:ambiguo?'La petición se envió y se perdió la respuesta. Verifica el servidor antes de reenviar para evitar duplicados.':null};
         let localId=null;
         if(esMut&&first==='insert'&&calls.some(c=>c[0]==='select')){localId='local-'+uuid();op.localId=localId}
         try{await colaPut(op)}catch(e){return r}
         refresca();
+        if(ambiguo)aviso('La conexión falló después de enviar el cambio. Verifica si quedó guardado antes de reenviar.');
         const payload=esMut?(calls.find(c=>c[0]===first)||[0,[null]])[1][0]:null;
         let dat=esMut?(Array.isArray(payload)?payload.map(x=>({...x})):payload?{...payload}:null):{ok:true,queued:true,sin_conexion:true};
         if(localId&&dat&&!Array.isArray(dat)&&dat.id==null)dat.id=localId;
