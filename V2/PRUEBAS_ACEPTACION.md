@@ -127,3 +127,9 @@ Las claves de caché también quedan segmentadas por usuario, rol, institución,
 | Caso | Actor | Acción | Resultado esperado |
 |---|---|---|---|
 | OFF-PRIV-005 | Usuario en modo sin conexión | Consultar una tabla excluida de la caché o una consulta sin copia local | No intenta red ni muestra datos antiguos no autorizados; informa que requiere conexión |
+
+
+| Caso | Actor | Acción | Resultado esperado |
+|---|---|---|---|
+| OFF-WRITE-001 | Usuario sin conexión | Repetir dos veces la misma escritura pendiente | Se conserva una sola operación en cola y se reutiliza su identificador local |
+| OFF-WRITE-002 | Usuario con respuesta ambigua | Repetir el mismo envío sin verificar el servidor | Se bloquea la segunda operación y se exige revisar la cola |
