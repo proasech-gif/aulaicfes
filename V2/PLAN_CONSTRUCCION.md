@@ -140,3 +140,8 @@ Validación realizada: sintaxis JavaScript. Pendiente: verificación visual y fu
 ## Consulta institucional de grupos — 9 de diciembre de 2026
 
 Se añadió búsqueda textual local a los resultados ya autorizados de consulta de grupos y exportación CSV de la vista seleccionada (lista, asistencia o notas). Los filtros operan únicamente sobre los datos devueltos por la RPC existente `grupo_consulta`; no amplían el acceso de RLS ni consultan datos adicionales. La búsqueda se reinicia al cambiar de grupo o vista.
+
+
+## Importación de listados de estudiantes — 9 de diciembre de 2026
+
+El módulo de listados ahora detecta documentos repetidos dentro del mismo archivo, conserva solo la primera fila para evitar duplicación en el lote y muestra los documentos repetidos para revisión. Mantiene la validación de nombre/documento y ahora informa el número de registros omitidos por el servidor al guardar. No cambia la RPC ni el esquema de base de datos.
