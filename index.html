@@ -892,7 +892,7 @@ async function loadPreg(){
   if(!av[QF.g])QF.g=gs[gs.length-1];
   const subs=Object.keys(av[QF.g]).sort();
   if(!QF.s||!av[QF.g][QF.s])QF.s=subs[0];
-  let q=sb.from('questions').select('id,body,options,image_path,stimulus_title,stimulus_content,difficulty,status,active,ext_id,question_keys(correct,explanation)',{count:'exact'}).eq('grade',QF.g).eq('subject',QF.s);
+  let q=sb.from('questions').select('id,body,options,image_path,stimulus_title,stimulus_content,difficulty,status,active,ext_id,topic,subtopic,competency,component,evidence,question_keys(correct,explanation)',{count:'exact'}).eq('grade',QF.g).eq('subject',QF.s);
   if(QF.f==='on')q=q.eq('active',true);if(QF.f==='off')q=q.eq('active',false);if(QF.f==='draft')q=q.eq('status','draft');if(QF.f==='rev')q=q.eq('status','published');
   const r=await q.order('ext_id',{nullsFirst:false}).order('id').range(QF.p*10,QF.p*10+9);
   if(r.error)throw r.error;D.pq=r.data;D.pn=r.count||0;
