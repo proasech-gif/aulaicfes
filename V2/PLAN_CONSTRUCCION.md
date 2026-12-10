@@ -124,3 +124,6 @@ La vista del banco ahora muestra tema, subtema, competencia, componente y eviden
 
 
 La administración puede editar manualmente tema, subtema, competencia, componente y evidencia de cada pregunta, sin modificar el enunciado, las opciones ni la clave. Los docentes solo consultan estos metadatos. La clasificación asistida en lote y su historial de auditoría quedan pendientes.
+
+
+La revisión del banco incluye ahora filtros administrativos por metadatos faltantes y edición manual por pregunta de tema, subtema, competencia, componente y evidencia. La actualización modifica únicamente esos campos y requiere confirmación; RLS reserva la escritura al administrador. Pendiente: importación masiva validada, sugerencias asistidas con referentes oficiales y auditoría histórica de cambios.
