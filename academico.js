@@ -18,7 +18,7 @@ const RUB_BASE=[
  {nombre:'Exposición oral',criterios:[{nombre:'Dominio del tema',max:2,desc:'Explica con seguridad y exactitud'},{nombre:'Organización',max:1,desc:'Inicio, desarrollo y cierre claros'},{nombre:'Expresión oral',max:1,desc:'Volumen, ritmo y vocabulario'},{nombre:'Material de apoyo',max:1,desc:'Apoyos visuales claros y pertinentes'}]},
  {nombre:'Informe de laboratorio',criterios:[{nombre:'Hipótesis y objetivo',max:1,desc:'Claros y coherentes con la práctica'},{nombre:'Procedimiento y datos',max:1.5,desc:'Registro completo y ordenado'},{nombre:'Análisis y conclusiones',max:1.5,desc:'Interpreta los datos y concluye con evidencia'},{nombre:'Presentación',max:1,desc:'Formato, ortografía y limpieza'}]},
  {nombre:'Ensayo o redacción',criterios:[{nombre:'Tesis y argumentos',max:2,desc:'Postura clara con argumentos sólidos'},{nombre:'Coherencia y cohesión',max:1.5,desc:'Ideas conectadas y párrafos bien construidos'},{nombre:'Ortografía y gramática',max:1,desc:'Uso correcto de la lengua'},{nombre:'Uso de fuentes',max:.5,desc:'Cita o menciona sus fuentes'}]}];
-let Z={chat:{msgs:[],q:'',busy:false},tab:'alertas',notas:[],asis:[],sin:[],rubs:[],planes:[],coms:[],ok:false,fa:'',fg:'',fp:'',busy:{},bol:{asig:'',per:1,txt:{}},plan:null,est:{planes:[],pend:[],coms:[],retro:[],saber:null,notas:[],ok:false}};
+let Z={ad:{texto:'',aj:[],nota:'',grado:'',asig:'',est:'',res:null,busy:false},chat:{msgs:[],q:'',busy:false},tab:'alertas',notas:[],asis:[],sin:[],rubs:[],planes:[],coms:[],ok:false,fa:'',fg:'',fp:'',busy:{},bol:{asig:'',per:1,txt:{}},plan:null,est:{planes:[],pend:[],coms:[],retro:[],saber:null,notas:[],ok:false}};
 
 async function load(t){
   if(t==='miplan'){await loadEst();return}
@@ -27,7 +27,7 @@ async function load(t){
     sb.from('planes_mejora').select('*').order('created_at',{ascending:false}).limit(300),
     sb.from('boletin_comentarios').select('*').order('updated_at',{ascending:false}).limit(1000)]);
   Z.notas=q[0].data||[];Z.asis=q[1].data||[];Z.sin=q[2].data||[];Z.rubs=q[3].data||[];Z.planes=q[4].data||[];Z.coms=q[5].data||[];Z.ok=true;
-  if(!isDir()&&!['alertas','plan','boletin','rubricas','comparativo','chat'].includes(Z.tab))Z.tab='alertas';
+  if(!isDir()&&!['alertas','plan','boletin','rubricas','comparativo','chat','adapt'].includes(Z.tab))Z.tab='alertas';
 }
 
 /* ---------- análisis ---------- */
@@ -64,16 +64,57 @@ function tabsList(){
   const l=[['alertas','🚨 Alertas de riesgo']];
   if(!isDir())l.push(['plan','🛟 Plan de mejora'],['boletin','🧾 Comentarios de boletín'],['rubricas','📐 Rúbricas']);
   l.push(['comparativo','📊 Comparativo']);
-  if(!isDir())l.push(['chat','💬 Pregúntale a la IA']);
+  if(!isDir())l.push(['adapt','♿ Versión adaptada'],['chat','💬 Pregúntale a la IA']);
   if(isDir())l.push(['planes','🛟 Planes de mejora'],['boletin','🧾 Boletín']);
   return l;
 }
 function view(){
   const tabs=tabsList().map(x=>`<button onclick="ACAD.tab('${x[0]}')" class="ac-tab${Z.tab===x[0]?' on':''}">${x[1]}</button>`).join('');
-  const sub=!Z.ok?'<p>⏳ Cargando…</p>':({alertas:vAlertas,plan:vPlan,boletin:vBoletin,rubricas:vRubricas,comparativo:vComparativo,planes:vPlanesDir,chat:vChat}[Z.tab]||vAlertas)();
+  const sub=!Z.ok?'<p>⏳ Cargando…</p>':({alertas:vAlertas,plan:vPlan,boletin:vBoletin,rubricas:vRubricas,comparativo:vComparativo,planes:vPlanesDir,chat:vChat,adapt:vAdapt}[Z.tab]||vAlertas)();
   return`<div class="aic-card ac" style="padding:20px"><h2 class="ac-h">🎯 Seguimiento académico</h2><p class="ac-p">Detecta a tiempo quién necesita apoyo, crea planes de mejora y comentarios con IA (tú revisas y apruebas), y compara resultados.</p><div class="ac-tabs">${tabs}</div><div class="ac-body">${sub}</div></div>`;
 }
 
+
+/* ---------- versión adaptada por estudiante (inclusión / PIAR) ---------- */
+const AJ=[['lectura','Lectura más simple'],['pasos','Dividir en pasos'],['menos','Menos ejercicios'],['ejemplos','Con ejemplos resueltos'],['visual','Apoyos visuales'],['opciones','Opción múltiple / completar'],['pistas','Con pistas']];
+function vAdapt(){
+  const A=Z.ad,r=A.res;
+  const ests=[...new Map(resumen().map(o=>[o.est,o.nombre])).entries()].sort((a,b)=>String(a[1]).localeCompare(String(b[1])));
+  return`<p style="font-size:13px;color:#64748b;margin-bottom:10px">Pega un taller, guía o examen y la IA crea una versión adaptada para un estudiante que necesita ajustes razonables (Decreto 1421 / PIAR). <b>El objetivo de aprendizaje no cambia: cambia la forma de acceder a él.</b> Tú revisas y editas antes de imprimir.</p>
+  <label style="font-size:13px;font-weight:700">Material original</label>
+  <textarea oninput="ACAD.adSet('texto',this.value)" rows="8" placeholder="Pega aquí el texto del taller, guía o examen…" ${inp}>${e(A.texto)}</textarea>
+  <div style="font-size:13px;font-weight:700;margin:10px 0 4px">¿Qué ajustes necesita?</div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px">${AJ.map(([k,l])=>`<label style="border:1px solid ${A.aj.includes(k)?'#7c3aed':'#d3dbe7'};background:${A.aj.includes(k)?'#f3e8ff':'#fff'};border-radius:999px;padding:5px 11px;font-size:12.5px;cursor:pointer"><input type="checkbox" ${A.aj.includes(k)?'checked':''} onchange="ACAD.adAj('${k}')" style="margin-right:5px">${l}</label>`).join('')}</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:10px">
+   <div><label style="font-size:12px;font-weight:700">Estudiante (solo para el encabezado)</label><select onchange="ACAD.adSet('est',this.value)" ${inp}><option value="">— Sin nombre —</option>${ests.map(([id,n])=>`<option value="${e(n)}" ${A.est===n?'selected':''}>${e(n)}</option>`).join('')}</select></div>
+   <div><label style="font-size:12px;font-weight:700">Grado</label><input value="${e(A.grado)}" oninput="ACAD.adSet('grado',this.value)" placeholder="Ej: 9" ${inp}></div>
+   <div><label style="font-size:12px;font-weight:700">Asignatura</label><input value="${e(A.asig)}" oninput="ACAD.adSet('asig',this.value)" placeholder="Ej: Matemáticas" ${inp}></div></div>
+  <label style="font-size:12px;font-weight:700;display:block;margin-top:10px">Otra necesidad (opcional, sin escribir nombres)</label>
+  <input value="${e(A.nota)}" oninput="ACAD.adSet('nota',this.value)" placeholder="Ej: le cuesta mantener la atención en textos largos" ${inp}>
+  <p style="font-size:11.5px;color:#64748b;margin:6px 0">🔒 La IA solo recibe el material y los ajustes. El nombre del estudiante no se envía.</p>
+  <button onclick="ACAD.adGen()" ${A.busy?'disabled':''} ${bt('#7c3aed')}>${A.busy?'⏳ Adaptando…':'✨ Crear versión adaptada'}</button>
+  ${r?`<div class="ac-sub" style="margin-top:18px"><b>${e(r.titulo||'Versión adaptada')}</b></div>
+   <textarea id="acad-ad-res" rows="14" ${inp}>${e(r.adaptado)}</textarea>
+   ${(r.cambios||[]).length?`<div style="font-size:13px;margin-top:8px"><b>Qué se cambió:</b><ul style="margin:4px 0 0 18px;list-style:disc">${r.cambios.map(x=>`<li>${e(x)}</li>`).join('')}</ul></div>`:''}
+   ${(r.apoyos_docente||[]).length?`<div style="font-size:13px;margin-top:8px"><b>Sugerencias para ti (no salen en la impresión):</b><ul style="margin:4px 0 0 18px;list-style:disc">${r.apoyos_docente.map(x=>`<li>${e(x)}</li>`).join('')}</ul></div>`:''}
+   <button onclick="ACAD.adImp()" ${bt('#16a34a','margin-top:10px')}>🖨️ Imprimir versión adaptada</button>`:''}`;
+}
+function adSet(k,v){Z.ad[k]=v}
+function adAj(k){const a=Z.ad.aj,i=a.indexOf(k);i<0?a.push(k):a.splice(i,1);R()}
+async function adGen(){
+  const A=Z.ad;if((A.texto||'').trim().length<20){toast('⚠️','Falta el material','Pega el texto que quieres adaptar');return}
+  if(!A.aj.length&&!(A.nota||'').trim()){toast('⚠️','Faltan ajustes','Elige al menos un ajuste');return}
+  A.busy=true;R();
+  let d=null;
+  if(window.MODO&&MODO.sin())d={titulo:'Versión adaptada (prueba)',adaptado:A.texto,cambios:['(Modo de prueba) sin cambios reales'],apoyos_docente:[]};
+  else d=await ia({modo:'x'},'adaptar-ia',{texto:A.texto,ajustes:A.aj,nota:A.nota,grado:A.grado,asignatura:A.asig});
+  A.busy=false;if(d)A.res=d;R();
+}
+function adImp(){
+  const A=Z.ad,t=(document.getElementById('acad-ad-res')||{}).value||(A.res&&A.res.adaptado)||'';
+  if(A.res)A.res.adaptado=t;
+  doPrint(`<div style="font-family:Arial;font-size:13pt;line-height:1.6"><h2>${e(A.res.titulo||'Versión adaptada')}</h2><p style="font-size:11pt">${A.est?'Estudiante: <b>'+e(A.est)+'</b> · ':''}${A.asig?e(A.asig)+' · ':''}${A.grado?'Grado '+e(A.grado)+' · ':''}${fF(new Date())}</p><div style="white-space:pre-wrap">${e(t)}</div></div>`,{tipo:'ADA',titulo:'Versión adaptada'+(A.est?' · '+A.est:''),sinCodigo:true});
+}
 
 /* ---------- chat: pregúntale a la IA sobre tus cursos ---------- */
 function chatCtx(){ // datos anónimos: E1, E2… (los nombres no salen de la plataforma)
@@ -149,9 +190,9 @@ function modelo(b){
     return{k:x.k,texto:t.slice(0,600)}})};
   return null;
 }
-async function ia(body){
-  if(window.MODO&&MODO.sin()){const m=modelo(body);if(m)return m}
-  const r=await sb.functions.invoke('calificar-ia',{body});let d=r.data;
+async function ia(body,fn,fb){
+  if(!fn&&window.MODO&&MODO.sin()){const m=modelo(body);if(m)return m}
+  const r=await sb.functions.invoke(fn||'calificar-ia',{body:fb||body});let d=r.data;
   if(r.error&&!d){try{d=await r.error.context.json()}catch(_){}}
   if(!d||d.error||d.sin_clave){toast('⚠️','No se pudo usar la IA',d&&d.sin_clave?'La IA aún no está activada en la plataforma.':(d&&d.error)||(r.error&&r.error.message)||'Intenta de nuevo');return null}
   return d;
@@ -439,7 +480,7 @@ async function guardarMeta(){
 function verPlanEst(id){const p=Z.est.planes.find(x=>x.id===id);if(p)modal(planHtml(p,M.full_name||'Estudiante'))}
 function impPlanEst(id){const p=Z.est.planes.find(x=>x.id===id);if(p)doPrint(planHtml(p,M.full_name||'Estudiante'),{tipo:'PLA',titulo:'Plan de mejoramiento · '+p.asignatura,sinCodigo:true})}
 
-return{chatSug,chatQ,chatEnviar,chatLimpiar,load,view,viewEst,guardarMeta,cerrar,planPara,genPlan,genTodos,enviarTodos,avisoFam,verPlan,impPlan,editPlan,guardarPlan,enviarPlan,borrarPlan,genBol,guardarBol,imprimirBol,boletinEst,bolSet,bolTxt,rubBase,rubGuardar,rubBorrar,imprimirAlertas,verPlanEst,impPlanEst,
+return{adSet,adAj,adGen,adImp,chatSug,chatQ,chatEnviar,chatLimpiar,load,view,viewEst,guardarMeta,cerrar,planPara,genPlan,genTodos,enviarTodos,avisoFam,verPlan,impPlan,editPlan,guardarPlan,enviarPlan,borrarPlan,genBol,guardarBol,imprimirBol,boletinEst,bolSet,bolTxt,rubBase,rubGuardar,rubBorrar,imprimirAlertas,verPlanEst,impPlanEst,
   f(k,v){Z[k]=v;R()},
   tab(t){Z.tab=t;R()}};
 })();
