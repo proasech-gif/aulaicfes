@@ -24,7 +24,8 @@ Construir KAIRUNA sobre el repositorio existente y la misma instancia Supabase `
 - [x] Mantener intacto `create_diag`; la nueva interfaz V2 llama a `create_diag_v2`.
 
 ## Entrega 3 — Saber 11 y evaluación impresa
-- [ ] Validar estructura contra especificaciones oficiales ICFES vigentes antes de cambiar plantillas.
+- [x] Contrastar las cinco pruebas calificadas y tiempos con la guía oficial ICFES 2026-2; comunicar que faltan los 48 ítems auxiliares.
+- [ ] Implementar los cuestionarios auxiliares en un módulo separado, sin alterar el motor de calificación.
 - [ ] Pruebas de cuadernillos y hojas de respuesta.
 - [ ] OMR: revisión humana obligatoria de marcas ambiguas.
 - [ ] Reportes por estudiante, grupo, área y competencia.
