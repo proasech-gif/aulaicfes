@@ -463,7 +463,7 @@ async function go(t){
     if(t==='perfil'){const {data:u}=await sb.auth.getUser();D.email=(u&&u.user&&u.user.email)||''}
     if(['dcol','ddoc','dest','dcoo','dhist','dadm'].includes(t)){await loadScript('colegio.js?v=16');await DIR.load(t)}
     if(['dhor','mhor'].includes(t)){await loadScript('horarios.js?v=5');await HZUI.load(t)}
-    if(t==='banco'){await loadScript('banco.js?v=1');await BANCO.load()}
+    if(t==='banco'){await loadScript('banco.js?v=2');await BANCO.load()}
     if(t==='sim'){
       await loadAvail();
       const s=await sb.from('simulacros').select('*').order('created_at',{ascending:false});if(s.error)throw s.error;D.sims=s.data;
