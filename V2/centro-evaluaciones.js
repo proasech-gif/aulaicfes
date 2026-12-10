@@ -10,6 +10,8 @@ const directivos=[
  {k:'saberimp',ic:'🎯',t:'Simulacros Saber 11 impresos',d:'Genera cuadernillos y hojas de respuesta para los cursos.',tag:'Rector y coordinador'},
  {k:'icfes',ic:'📥',t:'Resultados reales ICFES',d:'Carga reportes oficiales y consulta el análisis institucional.',tag:'Rector y coordinador'},
  {k:'anal',ic:'📊',t:'Análisis y mejoramiento',d:'Consulta fortalezas, alertas y oportunidades de mejora.',tag:'Rector y coordinador'},
+ {k:'planeador',ic:'📋',t:'Seguimiento de planeación',d:'Revisa los planeadores enviados por docentes y su avance curricular.',tag:'Rector y coordinador'},
+ {k:'secdeleg',ic:'🔐',t:'Delegaciones de Secretaría',d:'Concede y revoca permisos administrativos específicos.',tag:'Solo Rector'},
  {k:'preg',ic:'📚',t:'Banco de preguntas',d:'Consulta la disponibilidad de preguntas y su clasificación.',tag:'Banco existente'}
 ];
 const docentes=[
@@ -25,7 +27,7 @@ const docentes=[
 ];
 function card(x){return `<button type="button" onclick="go('${x.k}')" style="text-align:left;background:#fff;border:1px solid #dce7e2;border-radius:16px;padding:17px;min-height:154px;box-shadow:0 5px 18px rgba(18,60,53,.06);display:flex;flex-direction:column;gap:8px;transition:transform .18s,border-color .18s"><span style="font-size:26px">${x.ic}</span><b style="font-size:15px;color:#123C35">${esc(x.t)}</b><span style="font-size:12.5px;line-height:1.45;color:#52645f">${esc(x.d)}</span><span style="margin-top:auto;font-size:11px;font-weight:800;color:#168675">${esc(x.tag)} ↗</span></button>`}
 function view(){
- const items=isDir()?directivos:isProf()?docentes:[];
+ const items=isDir()?directivos.filter(x=>x.k!=='secdeleg'||M.role==='rector'):isProf()?docentes:[];
  if(!items.length)return '<div class="aic-card" style="padding:20px">Este centro está disponible para docentes y directivos.</div>';
  const role=isDir()?'Directivos':'Docentes';
  return `<div style="display:grid;gap:16px">
