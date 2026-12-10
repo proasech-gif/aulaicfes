@@ -177,3 +177,6 @@ Las exportaciones de consulta de grupos, listados de estudiantes, asistencia doc
 
 
 La pantalla de formatos ahora diferencia un catálogo vacío de un error real de consulta y muestra el mensaje recibido del servicio, sin aparentar que no existen documentos cuando la lectura falla.
+
+
+Se corrigieron las referencias de marca visibles en los avisos de mensajería para que los mensajes externos identifiquen a KAIRUNA y no a la marca heredada.
