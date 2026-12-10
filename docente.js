@@ -11,7 +11,7 @@ const DIAS_L=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const ESTADOS=[['pendiente','Planeada'],['dictada','Dictada'],['no_dictada','No dictada'],['reprogramada','Reprogramada']];
 const CAMPOS=[['tema','Tema','i'],['objetivo','Objetivo','t'],['inicio','Inicio (cómo arranca la clase)','t'],['desarrollo','Desarrollo','t'],['cierre','Cierre','t'],['recursos','Recursos','t'],['evaluacion','Evaluación','t'],['tarea','Tarea','t']];
-const MC=[['tema','Tema o contenido'],['estandar','Estándar / DBA'],['indicador','Indicador de logro'],['evaluacion','Evaluación'],['semanas','Semanas']];
+const MC=[['tema','Tema o contenido'],['estandar','Estándar / DBA'],['indicador','Indicador de logro'],['evaluacion','Evaluación'],['semanas','Semanas'],['mejoramiento','Acción de mejoramiento']];
 
 /* ===== Estado ===== */
 const S={tab:'plan',planes:[],fecha:'',wk:'',items:[],open:{},busy:false,
@@ -43,35 +43,36 @@ function css(){
   if(byId('dcp-css'))return;
   const s=document.createElement('style');s.id='dcp-css';
   s.textContent=`
-.dcp{max-width:1100px;margin:0 auto;color:#102a5c}
+.dcp{max-width:1100px;margin:0 auto;color:#123C35}
 .dcp *{box-sizing:border-box}
 .dcp h3{margin:0}
 .dcp-help{font-size:13px;color:#475569;line-height:1.5}
 .dcp-form{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:14px 18px 18px}
 .dcp-form .dcp-wide{grid-column:1/-1}
 .dcp-lbl{display:block;font-size:11px;font-weight:700;color:#475569;margin-bottom:3px;text-transform:uppercase;letter-spacing:.02em}
-.dcp input[type=text],.dcp input[type=number],.dcp input[type=date],.dcp select,.dcp textarea{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;background:#fff;color:#102a5c}
+.dcp input[type=text],.dcp input[type=number],.dcp input[type=date],.dcp select,.dcp textarea{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;background:#fff;color:#123C35}
 .dcp textarea{resize:vertical;min-height:62px;line-height:1.4}
-.dcp input:focus,.dcp select:focus,.dcp textarea:focus{outline:2px solid #2864e8;outline-offset:0;border-color:#2864e8}
-.dcp-btn{border:0;border-radius:10px;padding:8px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;background:#2864e8;color:#fff}
-.dcp-btn:hover{background:#1d52c4}
+.dcp input:focus,.dcp select:focus,.dcp textarea:focus{outline:2px solid #168675;outline-offset:0;border-color:#168675}
+.dcp-btn{border:0;border-radius:10px;padding:8px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;background:#168675;color:#fff}
+.dcp-btn:hover{background:#123C35}
 .dcp-btn:disabled{opacity:.55;cursor:wait}
-.dcp-btn.sec{background:#e2e8f0;color:#102a5c}.dcp-btn.sec:hover{background:#cbd5e1}
+.dcp-btn.sec{background:#e2e8f0;color:#123C35}.dcp-btn.sec:hover{background:#cbd5e1}
 .dcp-btn.red{background:#fee2e2;color:#b91c1c}.dcp-btn.red:hover{background:#fecaca}
 .dcp-btn.sm{padding:5px 10px;font-size:12px}
 .dcp-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .dcp-plan{border:1px solid #e2e8f0;border-radius:14px;margin:0 18px 14px;background:#fff;overflow:hidden}
 .dcp-plan-h{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;background:#f8fafd}
 .dcp-plan-h b{font-size:15px}
-.dcp-chip{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;background:#e6eefc;color:#2864e8}
+.dcp-chip{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;background:#e4f1ec;color:#168675}
 .dcp-malla{padding:12px 14px;border-top:1px solid #e2e8f0}
 .dcp-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.dcp-tab{border:1px solid #cbd5e1;background:#fff;border-radius:99px;padding:5px 14px;font-size:13px;font-weight:600;cursor:pointer;color:#102a5c}
-.dcp-tab.on{background:#2864e8;color:#fff;border-color:#2864e8}
+.dcp-tab{border:1px solid #cbd5e1;background:#fff;border-radius:99px;padding:5px 14px;font-size:13px;font-weight:600;cursor:pointer;color:#123C35}
+.dcp-tab.on{background:#168675;color:#fff;border-color:#168675}
 .dcp-fila{display:grid;grid-template-columns:1.2fr 1.4fr 1.4fr 1.2fr .5fr;gap:8px;padding:10px;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:8px;background:#fcfdff}
 .dcp-fila textarea{min-height:56px}
+.dcp-kpi{background:#f3f7f4;border:1px solid #dce9df;border-radius:11px;padding:10px 12px}.dcp-kpi b{display:block;color:#123c35;font-size:21px;font-weight:900}.dcp-kpi span{display:block;color:#647b70;font-size:11px;font-weight:700;margin-top:2px}
 .dcp-fila-b{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}
-.dcp-ref{border:1px dashed #2864e8;background:#f3f7ff;border-radius:12px;padding:10px;margin:8px 0}
+.dcp-ref{border:1px dashed #168675;background:#f3f6f2;border-radius:12px;padding:10px;margin:8px 0}
 .dcp-ref-i{display:flex;gap:8px;justify-content:space-between;align-items:flex-start;padding:7px 0;border-top:1px solid #dbe5f8;font-size:13px}
 .dcp-ref-l{max-height:260px;overflow:auto}
 .dcp-sticky{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
@@ -80,34 +81,34 @@ function css(){
 .dcp-nav input[type=date]{width:auto}
 .dcp-fecha{font-weight:700;font-size:16px;flex:1;min-width:200px}
 .dcp-week{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:0 18px 14px}
-.dcp-day{border:1px solid #cbd5e1;background:#fff;border-radius:12px;padding:8px 4px;text-align:center;cursor:pointer;font:inherit;color:#102a5c}
+.dcp-day{border:1px solid #cbd5e1;background:#fff;border-radius:12px;padding:8px 4px;text-align:center;cursor:pointer;font:inherit;color:#123C35}
 .dcp-day small{display:block;font-size:11px;color:#64748b}
 .dcp-day b{font-size:16px}
-.dcp-day.on{background:#2864e8;border-color:#2864e8;color:#fff}.dcp-day.on small{color:#dbe7ff}
+.dcp-day.on{background:#168675;border-color:#168675;color:#fff}.dcp-day.on small{color:#d1e7de}
 .dcp-day.hoy{box-shadow:0 0 0 2px #f59e0b inset}
 .dcp-acc{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px 14px}
 .dcp-cls{border:1px solid #e2e8f0;border-radius:14px;margin:0 18px 10px;background:#fff;overflow:hidden}
 .dcp-cls-h{display:flex;gap:10px;align-items:center;padding:12px 14px;cursor:pointer;background:#fff}
 .dcp-cls-h:hover{background:#f8fafd}
-.dcp-hora{font-size:12px;font-weight:700;color:#2864e8;min-width:84px}
+.dcp-hora{font-size:12px;font-weight:700;color:#168675;min-width:84px}
 .dcp-cls-t{flex:1;min-width:0}
 .dcp-cls-t b{display:block;font-size:15px}
 .dcp-cls-t span{display:block;font-size:13px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dcp-badge{font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap}
-.dcp-b-pendiente{background:#fef3c7;color:#92400e}.dcp-b-dictada{background:#dcfce7;color:#166534}
-.dcp-b-no_dictada{background:#fee2e2;color:#991b1b}.dcp-b-reprogramada{background:#e0e7ff;color:#3730a3}
+.dcp-b-pendiente{background:#fef3c7;color:#92400e}.dcp-b-dictada{background:#dcfce7;color:#123C35}
+.dcp-b-no_dictada{background:#fee2e2;color:#991b1b}.dcp-b-reprogramada{background:#d1e7de;color:#123C35}
 .dcp-cls-b{display:none;padding:4px 14px 14px;border-top:1px solid #e2e8f0}
 .dcp-cls.open .dcp-cls-b{display:block}
 .dcp-cls.open .dcp-arrow{transform:rotate(90deg)}
 .dcp-arrow{transition:transform .15s;color:#64748b}
 .dcp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .dcp-grid .dcp-wide{grid-column:1/-1}
-.dcp-st{font-size:12px;color:#166534;min-height:16px}
+.dcp-st{font-size:12px;color:#123C35;min-height:16px}
 .dcp-st.bad{color:#b91c1c}
 .dcp-aviso{margin:0 18px 14px;padding:12px 14px;border-radius:12px;background:#fff7ed;border:1px solid #fed7aa;color:#7c2d12;font-size:14px;line-height:1.5}
 .dcp-vacio{margin:6px 18px 18px;padding:22px;border:2px dashed #cbd5e1;border-radius:14px;text-align:center;color:#475569;font-size:14px;line-height:1.6}
-.dcp-vacio b{display:block;color:#102a5c;font-size:16px;margin-bottom:4px}
-.dcp-man{margin:0 18px 14px;padding:14px;border-radius:12px;background:#f3f7ff;border:1px solid #cfdcf7;display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;align-items:end}
+.dcp-vacio b{display:block;color:#123C35;font-size:16px;margin-bottom:4px}
+.dcp-man{margin:0 18px 14px;padding:14px;border-radius:12px;background:#f3f6f2;border:1px solid #dce7e2;display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;align-items:end}
 @media (max-width:760px){
   .dcp-form{grid-template-columns:1fr 1fr;padding:12px}
   .dcp-plan,.dcp-cls,.dcp-aviso,.dcp-vacio,.dcp-man{margin-left:10px;margin-right:10px}
@@ -135,7 +136,7 @@ function normMalla(m){
   const src=(m&&Array.isArray(m.periodos))?m.periodos:[];
   for(let n=1;n<=4;n++){
     const f=src.find(x=>x&&Number(x.n)===n)||src[n-1]||{};
-    const filas=(Array.isArray(f.filas)?f.filas:[]).map(r=>({tema:String(r&&r.tema||''),estandar:String(r&&(r.estandar||r.estandar_dba)||''),indicador:String(r&&r.indicador||''),evaluacion:String(r&&r.evaluacion||''),semanas:String(r&&r.semanas||'')}));
+    const filas=(Array.isArray(f.filas)?f.filas:[]).map(r=>({tema:String(r&&r.tema||''),estandar:String(r&&(r.estandar||r.estandar_dba)||''),indicador:String(r&&r.indicador||''),evaluacion:String(r&&r.evaluacion||''),semanas:String(r&&r.semanas||''),mejoramiento:String(r&&r.mejoramiento||''),mejoramiento_estado:String(r&&r.mejoramiento_estado||''),fecha_seguimiento:String(r&&r.fecha_seguimiento||''),mejoramiento_base:r&&r.mejoramiento_base&&typeof r.mejoramiento_base==='object'?{...r.mejoramiento_base}:null}));
     out.periodos.push({n,filas});
   }
   return out;
@@ -273,10 +274,10 @@ function mCampo(id,pi,i,c,el){
   f[c]=el.value;S.dirty[id]=true;
   const b=byId('dcp-dirty-'+id);if(b)b.style.display='';
 }
-function mAdd(id,pi){draftOf(id).periodos[pi].filas.push({tema:'',estandar:'',indicador:'',evaluacion:'',semanas:''});S.dirty[id]=true;render()}
+function mAdd(id,pi){draftOf(id).periodos[pi].filas.push({tema:'',estandar:'',indicador:'',evaluacion:'',semanas:'',mejoramiento:'',mejoramiento_estado:'',fecha_seguimiento:'',mejoramiento_base:null});S.dirty[id]=true;render()}
 function mDel(id,pi,i){
   const f=draftOf(id).periodos[pi].filas[i];
-  if(f&&(f.tema||f.estandar||f.indicador||f.evaluacion)&&!confirm('¿Quitar esta fila?'))return;
+  if(f&&(f.tema||f.estandar||f.indicador||f.evaluacion||f.mejoramiento||f.mejoramiento_estado||f.fecha_seguimiento||f.mejoramiento_base)&&!confirm('¿Quitar esta fila?'))return;
   draftOf(id).periodos[pi].filas.splice(i,1);S.dirty[id]=true;
   if(S.ref&&S.ref.planId===id)S.ref=null;
   render();
@@ -339,6 +340,86 @@ function rUsar(idx){
   toast('✅','Referente agregado','Recuerda guardar la malla.');render();
 }
 
+
+/* ===== Importación asistida del documento del Plan de Área ===== */
+let extraccionPendiente=null;
+function cargarScript(src,globalName){
+  if(window[globalName])return Promise.resolve();
+  return new Promise((resolve,reject)=>{
+    const old=document.querySelector('script[data-dcp-lib="'+globalName+'"]');
+    if(old){old.addEventListener('load',resolve,{once:true});old.addEventListener('error',reject,{once:true});return}
+    const x=document.createElement('script');x.src=src;x.async=true;x.dataset.dcpLib=globalName;
+    x.onload=()=>window[globalName]?resolve():reject(new Error('No se pudo cargar '+globalName));
+    x.onerror=()=>reject(new Error('No se pudo descargar el lector de documentos'));document.head.appendChild(x);
+  });
+}
+async function textoDocumento(p){
+  if(!p||!p.archivo_path)throw new Error('Primero sube el documento del Plan de Área.');
+  const r=await sb.storage.from('planes-area').createSignedUrl(p.archivo_path,120);
+  if(r.error)throw r.error;
+  const f=await fetch(r.data.signedUrl);if(!f.ok)throw new Error('No se pudo descargar el documento almacenado.');
+  const blob=await f.blob(),ext=String(p.archivo_nombre||'').split('.').pop().toLowerCase();
+  if(ext==='pdf'){
+    await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','pdfjsLib');
+    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf=await pdfjsLib.getDocument({data:await blob.arrayBuffer()}).promise;let out='';
+    for(let n=1;n<=pdf.numPages;n++){const page=await pdf.getPage(n),c=await page.getTextContent();out+=c.items.map(x=>x.str).join(' ')+'\n'}
+    if(!out.trim())throw new Error('El PDF parece escaneado o no contiene texto seleccionable. Requiere OCR antes de extraer su contenido.');
+    return out;
+  }
+  if(ext==='docx'){
+    await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js','mammoth');
+    const x=await mammoth.extractRawText({arrayBuffer:await blob.arrayBuffer()});return x.value||'';
+  }
+  if(ext==='xlsx'||ext==='xls'){
+    await cargarScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js','XLSX');
+    const wb=XLSX.read(await blob.arrayBuffer(),{type:'array'});return wb.SheetNames.map(n=>'HOJA: '+n+'\n'+XLSX.utils.sheet_to_csv(wb.Sheets[n])).join('\n');
+  }
+  if(ext==='doc')throw new Error('El formato .doc antiguo no se puede leer directamente en el navegador. Convierte el archivo a .docx o PDF con texto y vuelve a subirlo.');
+  throw new Error('Formato no compatible.');
+}
+function proponerFilas(texto){
+  const lineas=String(texto||'').replace(/\r/g,'\n').split(/[\n•;]+/).map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>x.length>12&&x.length<500);
+  const out=[],seen=new Set();
+  const reTema=/tema|contenido|unidad|eje tem[aá]tico|aprendizaje|saber|pensamiento/i;
+  const reDba=/\bDBA\b|derecho b[aá]sico/i,reEst=/est[aá]ndar|competencia|evidencia|indicador|desempe[nñ]o/i;
+  for(const line of lineas){
+    const k=norm(line);if(seen.has(k))continue;seen.add(k);
+    let tipo=reDba.test(line)?'estandar':reEst.test(line)?'indicador':reTema.test(line)?'tema':'';
+    if(!tipo&&out.length<40&&line.length<180)tipo='tema';
+    if(tipo)out.push({tipo,texto:line.slice(0,450),ok:true});
+    if(out.length>=100)break;
+  }
+  return out;
+}
+async function analizar(id){
+  const p=planById(id);if(!p)return;
+  await run(async()=>{
+    toast('⏳','Leyendo Plan de Área','Se extraerá texto del archivo. Aún no se guardará nada.');
+    const txt=await textoDocumento(p),items=proponerFilas(txt);
+    if(!items.length)throw new Error('No se encontraron líneas que puedan proponerse. Revisa que el archivo tenga texto legible.');
+    extraccionPendiente={id,items};
+    const rows=items.map((x,i)=>'<label style="display:flex;gap:8px;padding:8px;border-bottom:1px solid #e2e8f0;align-items:flex-start"><input type="checkbox" class="dcp-ex-check" data-i="'+i+'" checked><span><b>'+({tema:'Tema / contenido',estandar:'DBA / estándar',indicador:'Competencia / evidencia'}[x.tipo])+'</b><br><textarea class="dcp-ex-text" data-i="'+i+'" style="width:100%;min-height:48px;margin-top:4px">'+esc(x.texto)+'</textarea></span></label>').join('');
+    modalDoc('<h2 style="font-size:18px;font-weight:700;margin-bottom:8px">Revisar extracción del Plan de Área</h2><p>Se encontraron '+items.length+' posibles elementos. La clasificación es automática y puede equivocarse. Revisa, corrige o desmarca lo que no corresponda. Nada se guarda hasta que pulses «Agregar a borrador» y luego «Guardar malla».</p><div style="max-height:55vh;overflow:auto;border:1px solid #cbd5e1;border-radius:10px">'+rows+'</div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="dcp-btn sec" onclick="document.getElementById(\'dcp-m\').remove()">Cancelar</button><button class="dcp-btn" onclick="DOCP.aplicarExtract()">Agregar a borrador</button></div>');
+  });
+}
+function aplicarExtract(){
+  const x=extraccionPendiente;if(!x)return;
+  const p=planById(x.id);if(!p)return;
+  const checks=[...document.querySelectorAll('.dcp-ex-check:checked')],m=draftOf(x.id);
+  let pi=S.mp[x.id]||0,added=0;
+  checks.forEach(c=>{
+    const i=Number(c.dataset.i),item=x.items[i],el=document.querySelector('.dcp-ex-text[data-i="'+i+'"]');
+    const value=(el?el.value:item.texto).trim();if(!value)return;
+    let f={tema:'',estandar:'',indicador:'',evaluacion:'',semanas:''};
+    if(item.tipo==='tema')f.tema=value;else if(item.tipo==='estandar')f.estandar=value;else f.indicador=value;
+    m.periodos[pi].filas.push(f);added++;
+  });
+  S.dirty[x.id]=true;extraccionPendiente=null;
+  const modal=byId('dcp-m');if(modal)modal.remove();
+  S.mopen[x.id]=true;toast('✅','Elementos agregados',added+' propuestas en el borrador del periodo '+(pi+1)+'. Revisa y guarda la malla.');render();
+}
+
 /* ===== Vistas: Plan de área ===== */
 function gradosOpc(){
   const s=new Set([6,7,8,9,10,11]);(D.courses||[]).forEach(c=>{const g=parseInt(c.grade,10);if(g>=0&&g<=11)s.add(g)});
@@ -360,7 +441,9 @@ function vPlanForm(){
   </div></div>`;
 }
 function vMallaFila(id,pi,i,f){
-  return `<div class="dcp-fila">${MC.map(([k,l])=>`<div><label class="dcp-lbl">${l}</label>${k==='semanas'?`<input type="text" value="${esc(f[k])}" placeholder="1-4" onchange="DOCP.mCampo('${id}',${pi},${i},'${k}',this)">`:`<textarea onchange="DOCP.mCampo('${id}',${pi},${i},'${k}',this)">${esc(f[k])}</textarea>`}</div>`).join('')}
+  return `<div class="dcp-fila">${MC.map(([k,l])=>`<div><label class="dcp-lbl">${l}</label>${k==='semanas'?`<input type="text" value="${esc(f[k])}" placeholder="1-4" onchange="DOCP.mCampo('${id}',${pi},${i},'${k}',this)">`:`<textarea placeholder="${k==='mejoramiento'?'Acción de refuerzo y seguimiento acordada por el docente':''}" onchange="DOCP.mCampo('${id}',${pi},${i},'${k}',this)">${esc(f[k])}</textarea>`}</div>`).join('')}
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:8px 0"><label class="dcp-lbl">Estado de mejoramiento<select style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px" onchange="DOCP.mCampo('${id}',${pi},${i},'mejoramiento_estado',this)"><option value="" ${!f.mejoramiento_estado?'selected':''}>Sin definir</option><option value="pendiente" ${f.mejoramiento_estado==='pendiente'?'selected':''}>Pendiente</option><option value="en_curso" ${f.mejoramiento_estado==='en_curso'?'selected':''}>En curso</option><option value="completado" ${f.mejoramiento_estado==='completado'?'selected':''}>Completado</option></select></label><label class="dcp-lbl">Fecha de seguimiento<input type="date" style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px" value="${esc(f.fecha_seguimiento)}" onchange="DOCP.mCampo('${id}',${pi},${i},'fecha_seguimiento',this)"></label></div>
+    ${f.mejoramiento_base?'<div class="dcp-help" style="margin:4px 0">Línea base registrada: '+esc(f.mejoramiento_base.titulo||'Evaluación')+' · '+(f.mejoramiento_base.porcentaje==null?'—':f.mejoramiento_base.porcentaje+'%')+' · '+(f.mejoramiento_base.fecha?new Date(f.mejoramiento_base.fecha).toLocaleDateString('es-CO'):'')+'</div>':''}
     <div class="dcp-fila-b"><button class="dcp-btn sec sm" onclick="DOCP.rAbrir('${id}',${pi},${i})">Sugerir referentes</button><button class="dcp-btn red sm" onclick="DOCP.mDel('${id}',${pi},${i})">Quitar fila</button></div></div>`;
 }
 function vRef(id){
@@ -372,10 +455,30 @@ function vRef(id){
   <label class="dcp-help" style="display:block;margin:6px 0"><input type="checkbox" ${r.todos?'checked':''} onchange="DOCP.rTodos(this)"> Mostrar de todos los grados</label>
   <div class="dcp-ref-l">${l.length?l.map((x,k)=>`<div class="dcp-ref-i"><div><span class="dcp-chip">${x.tipo==='dba'?'DBA':'Estándar'}</span> ${x.grado_min!=null?`<span class="dcp-help">grados ${x.grado_min}–${x.grado_max??x.grado_min}</span>`:''}<div>${x.codigo?`<b>${esc(x.codigo)}</b> `:''}${esc(x.titulo)}</div></div><button class="dcp-btn sm" onclick="DOCP.rUsar(${k})">Usar</button></div>`).join(''):`<div class="dcp-help">${r.area?'No hay referentes para ese grado con esa búsqueda.':'Elige un área para ver los referentes.'}</div>`}</div></div>`;
 }
+function estadoMalla(per){
+  const filas=(per.filas||[]).filter(f=>String(f.tema||'').trim());
+  const campos=['tema','estandar','indicador','evaluacion','semanas'];
+  const completos=filas.filter(f=>campos.every(k=>String(f[k]||'').trim())).length;
+  const pendientes=filas.length-completos;
+  const pct=filas.length?Math.round(completos/filas.length*100):0;
+  return {filas:filas.length,completos,pendientes,pct};
+}
 function vMalla(p){
-  const id=p.id,m=draftOf(id),pi=S.mp[id]||0,per=m.periodos[pi];
-  return `<div class="dcp-malla"><p class="dcp-help" style="margin:0 0 10px">Llena, por periodo, lo que vas a enseñar. Esto después te ayuda a llenar tu planeación diaria con un clic.</p>
-  <div class="dcp-tabs">${m.periodos.map((x,k)=>`<button class="dcp-tab${k===pi?' on':''}" onclick="DOCP.mPer('${id}',${k})">Periodo ${x.n}${x.filas.length?' ('+x.filas.length+')':''}</button>`).join('')}</div>
+  const id=p.id,m=draftOf(id),pi=S.mp[id]||0,per=m.periodos[pi],st=estadoMalla(per);
+  const resumen=m.periodos.map(x=>({n:x.n,...estadoMalla(x)}));
+  const total=resumen.reduce((a,x)=>a+x.filas,0),ok=resumen.reduce((a,x)=>a+x.completos,0);
+  const filasTodas=m.periodos.flatMap(x=>x.filas||[]),acciones=filasTodas.filter(f=>String(f.mejoramiento||'').trim()),pendMej=acciones.filter(f=>!f.mejoramiento_estado||f.mejoramiento_estado==='pendiente').length,enCursoMej=acciones.filter(f=>f.mejoramiento_estado==='en_curso').length,completasMej=acciones.filter(f=>f.mejoramiento_estado==='completado').length,vencidasMej=acciones.filter(f=>f.fecha_seguimiento&&f.fecha_seguimiento<=ymd(new Date())&&f.mejoramiento_estado!=='completado').length;
+  return `<div class="dcp-malla"><p class="dcp-help" style="margin:0 0 10px">Organiza los temas por periodo. Completa estándares/DBA, indicadores, evaluación y semanas para que el planeador diario pueda reutilizar la información.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:10px 0">
+   <div class="dcp-kpi"><b>${total}</b><span>Temas registrados</span></div>
+   <div class="dcp-kpi"><b>${ok}</b><span>Filas completas</span></div>
+   <div class="dcp-kpi"><b>${total-ok}</b><span>Por completar</span></div>
+   <div class="dcp-kpi"><b>${total?Math.round(ok/total*100):0}%</b><span>Completitud</span></div>
+  </div>
+  <p class="dcp-help" style="margin:0 0 10px">Temas con acciones de mejoramiento: ${acciones.length} · ${pendMej} pendientes · ${enCursoMej} en curso · ${completasMej} completados · ${vencidasMej} seguimiento(s) por revisar.</p>
+  <div class="dcp-tabs">${m.periodos.map((x,k)=>{const q=resumen[k];return `<button class="dcp-tab${k===pi?' on':''}" onclick="DOCP.mPer('${id}',${k})">Periodo ${x.n}<small style="display:block;font-size:10px">${q.completos}/${q.filas} completas</small></button>`}).join('')}</div>
+  <div style="background:#e8eee9;height:7px;border-radius:99px;overflow:hidden;margin:8px 0 12px"><i style="display:block;height:100%;width:${st.pct}%;background:#168675;border-radius:99px"></i></div>
+  <p class="dcp-help" style="margin:0 0 8px">${st.filas?st.completos+' de '+st.filas+' temas tienen los cinco campos completos en este periodo. '+(st.pendientes?st.pendientes+' requieren revisión.':'Periodo completo.'):'Aún no hay temas registrados en este periodo.'}</p>
   ${per.filas.length?per.filas.map((f,i)=>vMallaFila(id,pi,i,f)).join(''):`<div class="dcp-vacio" style="margin:0 0 8px;padding:14px">Este periodo aún no tiene temas. Pulsa «Agregar fila».</div>`}
   ${vRef(id)}
   <div class="dcp-sticky"><button class="dcp-btn sec" onclick="DOCP.mAdd('${id}',${pi})">+ Agregar fila</button><button class="dcp-btn" onclick="DOCP.mGuardar('${id}')">Guardar malla</button><span class="dcp-dirty" id="dcp-dirty-${id}" style="${S.dirty[id]?'':'display:none'}">Hay cambios sin guardar</span></div></div>`;
@@ -387,6 +490,7 @@ function vPlanCard(p){
   <div class="dcp-row">${p.archivo_path?`<button class="dcp-btn sec sm" onclick="DOCP.bajar('${p.id}')">Descargar</button>`:''}
   <label class="dcp-btn sec sm" style="margin:0">Cambiar archivo<input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx" style="display:none" onchange="DOCP.cambiar('${p.id}',this)"></label>
   <button class="dcp-btn sm" onclick="DOCP.vistaPlan('${p.id}')">👁 Vista previa</button>
+  <button class="dcp-btn sm" onclick="DOCP.analizar('${p.id}')">✨ Extraer temas y DBA</button>
   <button class="dcp-btn sm" onclick="DOCP.mAbrir('${p.id}')">${S.mopen[p.id]?'Ocultar malla':'Malla de periodos'}</button>
   <button class="dcp-btn red sm" onclick="DOCP.borrar('${p.id}')">Eliminar</button></div></div>
   ${S.mopen[p.id]?vMalla(p):''}</div>`;
@@ -449,6 +553,44 @@ function vAviso(){
   if(!Object.keys(h.asigs).length)return`<div class="dcp-aviso">En el horario publicado no tienes materias asignadas. Puedes agregar clases a mano.</div>`;
   return'';
 }
+function seguimientoSemanaHTML(){
+  const wk=lunes(S.fecha||hoy()),fin=add(wk,5);
+  const rows=S.items.filter(x=>x.fecha>=wk&&x.fecha<=fin);
+  const counts={dictada:0,no_dictada:0,pendiente:0,reprogramada:0};
+  rows.forEach(x=>{if(Object.prototype.hasOwnProperty.call(counts,x.estado))counts[x.estado]++});
+  const dictadas=rows.filter(x=>x.estado==='dictada');
+  let verificables=0,coinciden=0,sinPlan=0,sinTema=0;
+  const grupos=new Map();
+  const coincide=(a,b)=>{const x=norm(a),y=norm(b);return !!x&&!!y&&(x===y||(x.length>=12&&y.length>=12&&(x.includes(y)||y.includes(x))))};
+  dictadas.forEach(it=>{
+    const p=planParaItem(it);
+    if(!p){sinPlan++;return}
+    const key=norm(it.asignatura)+'|'+norm(it.curso);
+    if(!grupos.has(key))grupos.set(key,{asignatura:it.asignatura,curso:it.curso,total:0,conTema:0,coinciden:0,sinTema:0});
+    const g=grupos.get(key);g.total++;
+    if(!String(it.tema||'').trim()){sinTema++;g.sinTema++;return}
+    const temas=p.malla.periodos.flatMap(per=>(per.filas||[]).map(f=>String(f.tema||'').trim()).filter(Boolean));
+    if(!temas.length){sinPlan++;return}
+    verificables++;g.conTema++;
+    if(temas.some(t=>coincide(t,it.tema))){coinciden++;g.coinciden++}
+  });
+  const k=(n,l)=>`<div class="dcp-kpi"><b>${n}</b><span>${l}</span></div>`;
+  const detalle=[...grupos.values()].sort((a,b)=>String(a.asignatura).localeCompare(String(b.asignatura),'es')).map(g=>{
+    const pct=g.conTema?Math.round(g.coinciden/g.conTema*100):0;
+    return `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 0;border-top:1px solid #dce9df"><div><b>${esc(g.asignatura||'Sin asignatura')}</b> <span class="dcp-help">${esc(g.curso||'')}</span><div class="dcp-help">${g.total} dictadas · ${g.sinTema} sin tema registrado</div></div><div style="text-align:right"><b>${g.coinciden}/${g.conTema}</b><div class="dcp-help">${g.conTema?pct+'% de coincidencia':'Sin datos comparables'}</div></div></div>`;
+  }).join('');
+  return `<section class="aic-card" style="margin:0 0 16px;padding:16px 18px">
+    <div class="aic-card-head"><div><h3>Seguimiento de mi semana</h3><p>Resumen de tus registros guardados. Las clases pendientes no se cuentan como dictadas.</p></div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;margin-top:10px">
+      ${k(rows.length,'Clases registradas')}${k(counts.dictada,'Dictadas')}${k(counts.no_dictada,'No dictadas')}${k(counts.pendiente,'Pendientes')}${k(counts.reprogramada,'Reprogramadas')}
+    </div>
+    <div style="margin-top:12px;padding:11px 13px;background:#f3f7f4;border-radius:10px">
+      <b style="font-size:13px;color:#123c35">Relación con el Plan de Área por asignatura y grupo</b>
+      <p class="dcp-help" style="margin:4px 0 0">${verificables?coinciden+' de '+verificables+' clases dictadas con tema coinciden textualmente con un tema del plan.':'Aún no hay clases dictadas con tema y Plan de Área asociado para comparar.'} ${sinPlan?' '+sinPlan+' registros no tuvieron un plan o temas disponibles.':''} ${sinTema?' '+sinTema+' clases dictadas no tienen tema registrado.':''} La coincidencia es aproximada; no mide aprendizaje ni reemplaza la revisión docente.</p>
+      ${detalle?'<div style="margin-top:8px">'+detalle+'</div>':'<p class="dcp-help">El desglose aparecerá cuando existan clases dictadas asociadas a planes de área.</p>'}
+    </div>
+  </section>`;
+}
 function vDiario(){
   if(!S.fecha)S.fecha=hoy();
   const wk=lunes(S.fecha),dia=itemsDia(S.fecha),h=S.hz;
@@ -464,12 +606,13 @@ function vDiario(){
   <button class="dcp-btn sec" onclick="DOCP.fd(DOCP.mover(1))" title="Día siguiente">›</button></div>
   <div class="dcp-week">${sem}</div>
   <div class="aic-kpis" id="dcp-res" style="padding:0 18px 14px">${resumenHTML()}</div>
+  ${seguimientoSemanaHTML()}
   <div class="dcp-acc"><button class="dcp-btn" ${puede?'':'title="No hay clases en el horario para este día"'} onclick="DOCP.generar(false)">Generar las clases del día</button>
   <button class="dcp-btn sec" onclick="DOCP.generar(true)">Generar toda la semana</button>
   <button class="dcp-btn sec" onclick="DOCP.manualToggle()">+ Agregar clase manual</button>
   <button class="dcp-btn sec" onclick="DOCP.copiar()">Copiar de la semana pasada</button>
   <button class="dcp-btn sec" onclick="DOCP.vistaSemana()">👁 Vista previa</button> <button class="dcp-btn sec" onclick="DOCP.imprimir()">Imprimir la semana</button></div>
-  ${S.nota?`<div class="dcp-aviso" style="background:#f0fdf4;border-color:#bbf7d0;color:#166534">${esc(S.nota)}</div>`:''}
+  ${S.nota?`<div class="dcp-aviso" style="background:#f0fdf4;border-color:#bbf7d0;color:#123C35">${esc(S.nota)}</div>`:''}
   ${S.manual?vManual():''}${vAviso()}</div>
   <div class="aic-card" style="padding:14px 0 4px">${dia.length?dia.map(vClase).join(''):`<div class="dcp-vacio"><b>No hay clases planeadas para este día</b>${puede?'Pulsa «Generar las clases del día» y se crean solas desde tu horario.':'Puedes agregar una a mano con «+ Agregar clase manual».'}</div>`}</div></div>`;
 }
@@ -583,7 +726,7 @@ async function syncCob(it){
 }
 function modalDoc(h){const o=document.getElementById('dcp-m');if(o)o.remove();const d=document.createElement('div');d.id='dcp-m';d.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px';
   d.innerHTML='<div style="background:#fff;border-radius:14px;max-width:1000px;width:100%;max-height:94vh;overflow:auto;padding:16px"><div style="text-align:right;margin-bottom:6px"><button onclick="document.getElementById(\'dcp-m\').remove()" style="background:#475569;color:#fff;padding:10px 14px;border-radius:10px;font-weight:800">Cerrar</button></div><div style="font-family:Arial,Helvetica,sans-serif;font-size:12pt;text-align:justify;color:#000">'+h+'</div></div>';document.body.appendChild(d)}
-const TD='style="border:1px solid #000;padding:5px 7px;vertical-align:top;text-align:justify"',TH='style="border:1px solid #000;padding:5px 7px;background:#dbeafe;text-align:left"';
+const TD='style="border:1px solid #000;padding:5px 7px;vertical-align:top;text-align:justify"',TH='style="border:1px solid #000;padding:5px 7px;background:#d1e7de;text-align:left"';
 function planHtml(p){
   const ps=['Primer','Segundo','Tercer','Cuarto'];
   const filas=p.malla.periodos.map((x,i)=>x.filas.map(f=>`<tr><td ${TD}>${ps[i]}</td><td ${TD}>${esc(f.tema)}</td><td ${TD}>${esc(f.estandar)}</td><td ${TD}>${esc(f.indicador)}</td><td ${TD}>${esc(f.evaluacion)}</td><td ${TD}>${esc(f.semanas)}</td></tr>`).join('')).join('');
@@ -595,8 +738,8 @@ function vistaPlan(id){const p=planById(id);if(!p)return;modalDoc(planHtml(p))}
 function vistaSemana(){
   const wk=lunes(S.fecha);let h=`<div style="font-weight:700;font-size:12pt;margin-bottom:6px">Planeación semanal de clases</div><p>Docente: <b>${esc(M.full_name||'')}</b> · Semana del ${esc(bonita(wk))} al ${esc(bonita(add(wk,5)))}</p>`;
   for(let n=0;n<6;n++){const f=add(wk,n),l=itemsDia(f);if(!l.length)continue;
-    h+=`<div style="font-weight:700;background:#e8eefc;padding:4px 8px;margin:12px 0 6px">${esc(bonita(f))}</div>`+l.map(x=>`<table style="width:100%;border-collapse:collapse;margin-bottom:8px;font-size:12pt">`+[['Hora',x.hora],['Curso',x.curso],['Asignatura',x.asignatura],['Tema',x.tema],['Objetivo',x.objetivo],['Inicio',x.inicio],['Desarrollo',x.desarrollo],['Cierre',x.cierre],['Recursos',x.recursos],['Evaluación',x.evaluacion],['Tarea',x.tarea],['Estado',x.estado]].map(r=>`<tr><td ${TH} width="22%">${r[0]}</td><td ${TD}>${esc(r[1]||'')}</td></tr>`).join('')+`</table>`).join('')}
-  if(h.indexOf('background:#e8eefc')<0)h+='<p>No hay clases planeadas en esta semana.</p>';
+    h+=`<div style="font-weight:700;background:#e4f1ec;padding:4px 8px;margin:12px 0 6px">${esc(bonita(f))}</div>`+l.map(x=>`<table style="width:100%;border-collapse:collapse;margin-bottom:8px;font-size:12pt">`+[['Hora',x.hora],['Curso',x.curso],['Asignatura',x.asignatura],['Tema',x.tema],['Objetivo',x.objetivo],['Inicio',x.inicio],['Desarrollo',x.desarrollo],['Cierre',x.cierre],['Recursos',x.recursos],['Evaluación',x.evaluacion],['Tarea',x.tarea],['Estado',x.estado]].map(r=>`<tr><td ${TH} width="22%">${r[0]}</td><td ${TD}>${esc(r[1]||'')}</td></tr>`).join('')+`</table>`).join('')}
+  if(h.indexOf('background:#e4f1ec')<0)h+='<p>No hay clases planeadas en esta semana.</p>';
   modalDoc(h)}
 function imprimir(){
   const w=window.open('','_blank');
@@ -609,7 +752,7 @@ function imprimir(){
   }
   if(!h)h='<p>No hay clases planeadas en esta semana.</p>';
   w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Planeación semanal</title><style>
-@page{size:landscape;margin:12mm}body{font:12pt Arial,sans-serif;color:#111;text-align:justify}h1{font-size:18px;margin:0 0 2px}h2{font-size:14px;margin:16px 0 6px;background:#e8eefc;padding:4px 8px}
+@page{size:landscape;margin:12mm}body{font:12pt Arial,sans-serif;color:#111;text-align:justify}h1{font-size:18px;margin:0 0 2px}h2{font-size:14px;margin:16px 0 6px;background:#e4f1ec;padding:4px 8px}
 .s{color:#444;margin-bottom:8px}table{width:100%;border-collapse:collapse;table-layout:fixed;page-break-inside:auto}th,td{border:1px solid #666;padding:4px;vertical-align:top;word-wrap:break-word;white-space:pre-wrap}th{background:#f1f5f9;font-size:12pt}tr{page-break-inside:avoid}
 .f{margin-top:40px;display:flex;gap:60px}.f div{border-top:1px solid #000;padding-top:4px;width:260px}</style></head><body>
 <h1>Planeación semanal de clases</h1><div class="s">Docente: <b>${esc(M.full_name||'')}</b> · Semana del ${esc(bonita(wk))} al ${esc(bonita(add(wk,5)))}</div>${h}
@@ -636,7 +779,7 @@ window.DOCP={
     try{return t==='diario'?vDiario():vPlan()}
     catch(e){console.error(e);return'<div class="dcp"><div class="dcp-aviso">Algo salió mal al mostrar esta pantalla. Recarga la página e inténtalo de nuevo.</div></div>'}
   },
-  subir,cambiar,bajar,borrar,mAbrir,mPer,mCampo,mAdd,mDel,mGuardar,rAbrir,rArea,rBuscar,rTodos,rUsar,
+  subir,cambiar,bajar,borrar,analizar,aplicarExtract,mAbrir,mPer,mCampo,mAdd,mDel,mGuardar,rAbrir,rArea,rBuscar,rTodos,rUsar,
   fd:irFecha,mover,hoy,generar,manualToggle,addManual,tg,sv,auto,quitar,copiar,imprimir,vistaPlan,vistaSemana
 };
 })();

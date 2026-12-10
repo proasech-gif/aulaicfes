@@ -1,0 +1,39 @@
+name: KAIRUNA validation
+
+on:
+  push:
+    branches:
+      - aula-icfes-profesional-v2
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  javascript-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate JavaScript modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(
+            offline.js dashboard.js docente.js planeador.js periodo.js
+            saber.js saberimp.js banco.js bancoia.js observador.js academico.js
+            docped.js sw.js icfes.js analisis.js analisis_motor.js
+            V2/centro-evaluaciones.js V2/secretaria-delegaciones.js
+          )
+          for file in "${files[@]}"; do
+            node --check "$file"
+          done
+      - name: Validate inline scripts in index
+        run: |
+          node -e "const fs=require('fs');const html=fs.readFileSync('index.html','utf8');const scripts=[...html.matchAll(/<script(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(x=>x[1]).filter(x=>x.trim());scripts.forEach((s,i)=>new Function(s));console.log('Valid inline scripts:',scripts.length)"

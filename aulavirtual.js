@@ -4,13 +4,13 @@ window.AV=(function(){
 let sub='vivo',busy=false;
 const SUBS=[['vivo','🎥 Clase en vivo'],['pizarron','🖍 Pizarrón'],['asist','✋ Asistencia virtual'],['examenes','📝 Exámenes virtuales'],['trabajos','📎 Trabajos'],['talleres','✅ Calificar talleres']];
 const MODS={asist:['claseasis.js?v=5','ACL','load'],examenes:['periodo.js?v=5','PER','load'],trabajos:['virtual.js?v=4','VIRT','load'],talleres:['talleres.js?v=1','TAL','load']};
-function tabs(){return`<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px">${SUBS.map(([k,l])=>`<button onclick="AV.go('${k}')" style="padding:10px 14px;border-radius:10px;font-weight:700;font-size:13px;${sub===k?'background:#246be0;color:#fff':'background:#fff;border:1px solid #cbd5e1'}">${l}</button>`).join('')}</div>`}
+function tabs(){return`<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px">${SUBS.map(([k,l])=>`<button onclick="AV.go('${k}')" style="padding:10px 14px;border-radius:10px;font-weight:700;font-size:13px;${sub===k?'background:#168675;color:#fff':'background:#fff;border:1px solid #cbd5e1'}">${l}</button>`).join('')}</div>`}
 function body(){
   switch(sub){
     case 'vivo':return window.vClase0?vClase0():'';
-    case 'pizarron':return`<div class="aic-card" style="padding:20px;text-align:center"><div style="font-size:44px">🖍</div><h2 style="font-weight:800;font-size:20px">Pizarrón para dar tu clase</h2><p style="font-size:13px;color:#64748b;margin:6px 0 14px">Se abre a pantalla completa. Escribe o dibuja con el dedo, el mouse o un lápiz táctil. Para que tus estudiantes lo vean, comparte tu pantalla en la clase en vivo (Meet, Zoom o Jitsi).</p><button onclick="AV.pizarron()" style="background:#16a34a;color:#fff;padding:14px 22px;border-radius:12px;font-weight:800;font-size:16px">Abrir pizarrón</button></div>`;
+    case 'pizarron':return`<div class="aic-card" style="padding:20px;text-align:center"><div style="font-size:44px">🖍</div><h2 style="font-weight:800;font-size:20px">Pizarrón para dar tu clase</h2><p style="font-size:13px;color:#64748b;margin:6px 0 14px">Se abre a pantalla completa. Escribe o dibuja con el dedo, el mouse o un lápiz táctil. Para que tus estudiantes lo vean, comparte tu pantalla en la clase en vivo (Meet, Zoom o Jitsi).</p><button onclick="AV.pizarron()" style="background:#168675;color:#fff;padding:14px 22px;border-radius:12px;font-weight:800;font-size:16px">Abrir pizarrón</button></div>`;
     case 'asist':return window.ACL?ACL.view():'';
-    case 'examenes':return window.PER?`<div style="margin-bottom:10px;font-size:13px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px">Aquí creas el examen virtual y programas <b>cuándo empieza</b> y <b>cuándo termina</b>.</div>`+PER.view(true):'';
+    case 'examenes':return window.PER?`<div style="margin-bottom:10px;font-size:13px;background:#edf7f3;border:1px solid #9acbbc;border-radius:10px;padding:10px">Aquí creas el examen virtual y programas <b>cuándo empieza</b> y <b>cuándo termina</b>.</div>`+PER.view(true):'';
     case 'trabajos':return window.VIRT?VIRT.view():'';
     case 'talleres':return window.TAL?TAL.view():'';
   }
@@ -27,8 +27,8 @@ const api={
     if(document.getElementById('av-board'))return;
     const o=document.createElement('div');o.id='av-board';
     o.style.cssText='position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;touch-action:none';
-    o.innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px;background:#0c214b;color:#fff"><b>🖍 Pizarrón</b>
-     ${['#111111','#dc2626','#2563eb','#16a34a','#f59e0b'].map(c=>`<button data-c="${c}" style="width:30px;height:30px;border-radius:50%;background:${c};border:2px solid #fff"></button>`).join('')}
+    o.innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px;background:#123C35;color:#fff"><b>🖍 Pizarrón</b>
+     ${['#111111','#dc2626','#168675','#168675','#f59e0b'].map(c=>`<button data-c="${c}" style="width:30px;height:30px;border-radius:50%;background:${c};border:2px solid #fff"></button>`).join('')}
      <button data-c="#ffffff" style="padding:6px 10px;border-radius:8px;background:#fff;color:#111;font-weight:700">Borrador</button>
      <label style="font-size:12px">Grosor <input id="av-w" type="range" min="2" max="30" value="4"></label>
      <button id="av-clr" style="padding:6px 10px;border-radius:8px;background:#ffffff33;color:#fff;font-weight:700">Limpiar</button>

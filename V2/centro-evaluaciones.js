@@ -1,0 +1,49 @@
+/* Centro unificado de evaluación KAIRUNA EDUCACIÓN. Reutiliza módulos existentes. */
+(function(){
+'use strict';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isDir=()=>!!window.M&&(M.role==='rector'||M.role==='coordinador'||M.is_admin);
+const isProf=()=>!!window.M&&M.role==='prof';
+const goTo=k=>{if(typeof window.go==='function')window.go(k)};
+const directivos=[
+ {k:'diag',ic:'🩺',t:'Diagnóstico institucional',d:'Crea diagnósticos por grupo y revisa los resultados por área.',tag:'Rector y coordinador'},
+ {k:'saberimp',ic:'🎯',t:'Simulacros Saber 11 impresos',d:'Genera cuadernillos y hojas de respuesta para los cursos.',tag:'Rector y coordinador'},
+ {k:'icfes',ic:'📥',t:'Resultados reales ICFES',d:'Carga reportes oficiales y consulta el análisis institucional.',tag:'Rector y coordinador'},
+ {k:'anal',ic:'📊',t:'Análisis y mejoramiento',d:'Consulta fortalezas, alertas y oportunidades de mejora.',tag:'Rector y coordinador'},
+ {k:'planeador',ic:'📋',t:'Seguimiento de planeación',d:'Revisa los planeadores enviados por docentes y su avance curricular.',tag:'Rector y coordinador'},
+ {k:'secdeleg',ic:'🔐',t:'Delegaciones de Secretaría',d:'Concede y revoca permisos administrativos específicos.',tag:'Solo Rector'},
+ {k:'preg',ic:'📚',t:'Banco de preguntas',d:'Consulta la disponibilidad de preguntas y su clasificación.',tag:'Banco existente'}
+];
+const docentes=[
+ {k:'plan',ic:'📘',t:'Plan de Área y mejoramiento',d:'Organiza temas, registra acciones de refuerzo y compara resultados de evaluaciones posteriores.',tag:'Seguimiento curricular'},
+ {k:'examc',ic:'📝',t:'Examen de clase',d:'Selecciona temas y preguntas del banco para evaluar.',tag:'Virtual o imprimible'},
+ {k:'periodo',ic:'🧾',t:'Examen de periodo',d:'Programa, publica y consulta intentos y resultados.',tag:'Evaluación institucional'},
+ {k:'recup',ic:'🔁',t:'Recuperaciones',d:'Prepara evaluaciones para estudiantes que requieren refuerzo.',tag:'Seguimiento'},
+ {k:'simp',ic:'🎯',t:'Simulacros y tareas',d:'Crea pruebas virtuales y asigna cursos.',tag:'Virtual'},
+ {k:'saber',ic:'🏅',t:'Saber 11 completo',d:'Practica las dos sesiones y revisa el desempeño por área.',tag:'Cinco áreas'},
+ {k:'imp',ic:'🖨️',t:'Imprimir pruebas',d:'Prepara versiones, cuadernillos y hojas de respuesta.',tag:'Papel'},
+ {k:'cal',ic:'📷',t:'Calificar hojas por foto',d:'Lee las marcas y permite revisar respuestas dudosas antes de guardar.',tag:'OMR con revisión'},
+ {k:'preg',ic:'📚',t:'Banco de preguntas',d:'Busca preguntas publicadas según asignatura y grado.',tag:'Banco existente'}
+];
+function card(x){return `<button type="button" onclick="go('${x.k}')" style="text-align:left;background:#fff;border:1px solid #dce7e2;border-radius:16px;padding:17px;min-height:154px;box-shadow:0 5px 18px rgba(18,60,53,.06);display:flex;flex-direction:column;gap:8px;transition:transform .18s,border-color .18s"><span style="font-size:26px">${x.ic}</span><b style="font-size:15px;color:#123C35">${esc(x.t)}</b><span style="font-size:12.5px;line-height:1.45;color:#52645f">${esc(x.d)}</span><span style="margin-top:auto;font-size:11px;font-weight:800;color:#168675">${esc(x.tag)} ↗</span></button>`}
+function view(){
+ const items=isDir()?directivos.filter(x=>x.k!=='secdeleg'||M.role==='rector'):isProf()?docentes:[];
+ if(!items.length)return '<div class="aic-card" style="padding:20px">Este centro está disponible para docentes y directivos.</div>';
+ const role=isDir()?'Directivos':'Docentes';
+ return `<div style="display:grid;gap:16px">
+  <section style="background:linear-gradient(125deg,#123C35,#168675);color:#fff;border-radius:20px;padding:24px;box-shadow:0 12px 28px rgba(18,60,53,.16)">
+   <div style="display:flex;align-items:center;gap:9px;font-size:11px;font-weight:900;letter-spacing:.14em;opacity:.9"><span style="width:8px;height:8px;border-radius:50%;background:#C47A45;display:inline-block"></span> KAIRUNA EDUCACIÓN</div>
+   <h2 style="font-size:26px;font-weight:900;margin:8px 0 5px;letter-spacing:-.03em">Centro de Evaluaciones</h2>
+   <p style="font-size:13px;max-width:740px;line-height:1.65;opacity:.94;margin:0">Diseña, aplica y analiza experiencias de evaluación. Accesos organizados según el perfil de ${role.toLocaleLowerCase('es')} · ${esc(M.full_name||'')}</p>
+  </section>
+  <section style="background:#f3f6f2;border:1px solid #dce7e2;border-radius:14px;padding:14px;color:#34534b;font-size:12px;line-height:1.6">
+   <b style="color:#123C35">Integración con la plataforma:</b> los accesos reutilizan los módulos de evaluación disponibles en esta instalación. Los resultados y permisos dependen de cada módulo y del perfil autenticado.
+  </section>
+  <section><div style="display:flex;align-items:end;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:11px"><div><h3 style="font-weight:900;font-size:18px;color:#123C35;margin:0">${role}: herramientas disponibles</h3><p style="font-size:12px;color:#64756f;margin:3px 0 0">Selecciona una herramienta para abrir su módulo.</p></div><span style="font-size:11px;font-weight:800;color:#168675;background:#e5f2ed;padding:6px 10px;border-radius:999px">${items.length} herramientas</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px">${items.map(card).join('')}</div></section>
+  <section style="background:#fff;border:1px solid #e3eae6;border-left:4px solid #C47A45;border-radius:12px;padding:13px;color:#52645f;font-size:12px;line-height:1.6">
+   <b style="color:#123C35">Nota sobre diagnósticos:</b> la disponibilidad de preguntas depende del banco clasificado y de las reglas del generador. El sistema debe confirmar la cobertura antes de crear un diagnóstico; no se deben asumir preguntas que no estén disponibles.
+  </section>
+ </div>`;
+}
+window.CEVAL={load:async()=>true,view};
+})();

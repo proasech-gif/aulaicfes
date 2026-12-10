@@ -1,0 +1,92 @@
+# Seguimiento curricular — Kairuna Educación
+
+## Objetivo
+Dar a rectoría, coordinación y docentes una vista trazable del avance del Plan de Área frente a las clases realmente registradas, sin crear una segunda fuente de verdad.
+
+## Inventario confirmado en el código y en Supabase
+
+### Tablas y columnas existentes
+- `planes_area`: `id`, `docente_id`, `colegio_id`, `asignatura`, `grado`, `anio`, `malla` (JSONB), `archivo_path`, `archivo_nombre`, `archivo_tipo`, `archivo_size`, `created_at`, `updated_at`. La malla contiene `periodos` y filas con `tema`, `estandar`, `indicador`, `evaluacion`, `semanas`.
+- `planeador_diario`: `id`, `docente_id`, `colegio_id`, `fecha`, `asignatura`, `grado`, `grupo`, `datos` (JSONB), `estado`, `enviado_a`, `enviado_at`, `revisado_por`, `revisado_at`, `created_at`, `updated_at`.
+- `courses`: `id`, `teacher_id`, `name`, `grade`, `created_at`.
+- `planeador_config`: `colegio_id`, `modo`, `archivo_path`, `archivo_nombre`, `updated_by`, `updated_at`.
+- `profiles`: incluye `id`, `role`, `colegio_id`, `is_admin`, `activo` y datos de perfil.
+- `colegios`: `id`, `municipio_id`, `codinst`, `nombre`, `naturaleza`, `es_prueba`, `activo`, `permanente`.
+
+### Seguridad verificada
+Las cinco tablas principales (`planes_area`, `planeador_diario`, `courses`, `planeador_config`, `profiles`) tienen RLS habilitado. Políticas observadas:
+- `planes_area_dueno`: el docente solo opera sus propios planes (`docente_id = auth.uid()` e `is_prof()`).
+- `planes_area_directivo_ve`: lectura directiva mediante `ve_docente(docente_id)`.
+- `pd_doc`: el docente solo opera sus propios planeadores.
+- `pd_dir`: directivos pueden leer registros no borrador del colegio propio y solo si fueron enviados al rol correspondiente.
+- `pd_dir_audit`: lectura adicional condicionada por `ve_docente(docente_id)`.
+- `courses_select`: el docente ve sus cursos; `courses_directivo_select` limita lectura directiva mediante `ve_docente(teacher_id)`.
+- `planeador_config`: lectura limitada a `mi_colegio()`; escritura reservada al rector del colegio.
+- `profiles`: las lecturas directivas se rigen por políticas específicas; no se debe consultar perfiles en bloque para construir filtros de autorización.
+
+No se deben duplicar ni sustituir estas reglas en el navegador. Los filtros de institución/docente son de presentación; RLS sigue siendo la autoridad.
+
+## RPC directiva existente
+La función `planeador_recibidos()` devuelve `id`, nombre del docente, fecha, asignatura, grado, grupo, estado, destinatarios, fecha de envío, datos JSON y fecha de revisión. Filtra por `mi_colegio()`, el rol autenticado (rector/coordinador) y destinatario correspondiente. Está declarada `SECURITY DEFINER` y tiene un límite fijo de 500 filas ordenadas por fecha de envío. Por tanto:
+- Es adecuada para la bandeja de planeadores enviados que ya consume el módulo actual.
+- No es una fuente completa para calcular el total histórico de clases dictadas/no dictadas ni la cobertura curricular.
+- No se debe ampliar ni reemplazar sin auditoría de seguridad y aprobación explícita.
+- Antes de un tablero directivo nuevo, probar el resultado con sesiones reales de rector y coordinador y validar los permisos efectivos.
+
+## Indicadores propuestos (solo con datos existentes)
+1. **Temas planeados:** filas con tema en la malla del periodo.
+2. **Clases registradas:** registros de `planeador_diario` dentro del periodo.
+3. **Clases dictadas:** registros con estado `dictada`.
+4. **Clases no dictadas:** registros con estado `no_dictada`.
+5. **Pendientes y reprogramadas:** mostradas por separado, nunca contadas como dictadas.
+6. **Cobertura documentada:** temas planeados que aparecen de forma verificable en el texto de `datos`. Debe etiquetarse como coincidencia textual aproximada, no como prueba de aprendizaje.
+7. **Aprendizaje evaluado:** se reporta aparte usando resultados de evaluaciones existentes; no se infiere a partir de que una clase figure como dictada.
+
+## Filtros
+- Año lectivo y periodo.
+- Grado, grupo, asignatura y docente.
+- Rango de fechas.
+- La institución se obtiene del contexto autorizado y de las políticas/RPC existentes; no se permite seleccionar otra institución manipulando la interfaz.
+
+## Roles y alcance
+- Docente: consulta y corrige sus propios planes y registros, según permisos existentes.
+- Coordinador: consulta planeadores enviados a coordinación y docentes bajo su alcance institucional, conforme a RLS/RPC.
+- Rector: consulta planeadores enviados a rectoría y docentes bajo su alcance institucional, conforme a RLS/RPC.
+- Secretaría: solo datos administrativos autorizados; no obtiene acceso a notas o planeación pedagógica por defecto.
+
+## Reglas de cálculo
+- Denominador de ejecución = registros con fecha dentro del periodo y estado válido.
+- Mostrar conteos por estado y tamaño de muestra. No presentar una tasa única hasta confirmar el significado operativo de cada estado y validar los registros reales.
+- No tratar una clase futura en estado pendiente como incumplimiento.
+- No sumar registros duplicados; usar `id` como identidad.
+- No comparar docentes con grupos, asignaturas o cargas horarias diferentes sin normalización explícita.
+- No asignar automáticamente un porcentaje de aprendizaje a partir del avance curricular.
+
+## Etapas de implementación segura
+1. Esquema y RLS verificados en el proyecto Supabase existente.
+2. Probar `planeador_recibidos` con roles reales; la definición se inspeccionó, pero aún no se ha probado con sesiones de rector y coordinador.
+3. Construir consultas de solo lectura usando columnas confirmadas y permisos actuales.
+4. Validar los conteos contra muestras anonimizadas con cada rol.
+5. Implementar tarjetas y tablas sin alterar formularios actuales.
+6. Agregar exportación PDF/Excel después de validar los resultados.
+7. Ejecutar pruebas de regresión para Informe ICFES, asistencia y planeación.
+
+## Criterios de aceptación
+- No se crean tablas, columnas, RPC, triggers, políticas ni buckets nuevos en esta fase.
+- Los datos del docente A no son visibles al docente B.
+- Coordinador y rector solo ven información permitida de su institución y alcance.
+- Pendientes, reprogramadas y no dictadas se presentan como estados distintos.
+- La cobertura temática se identifica como aproximada y puede revisarse.
+- Informe ICFES y sus cálculos producen exactamente los mismos resultados antes y después.
+- Si falla una consulta o falta un permiso, se muestra un error claro; nunca se muestran cifras inventadas.
+
+
+## Acciones de mejoramiento y línea base — 9 de diciembre de 2026
+
+Sin agregar columnas ni alterar el esquema de `planes_area`, cada fila de `malla.periodos[].filas[]` puede conservar estos campos JSONB opcionales:
+- `mejoramiento`: historial textual de acciones confirmadas por el docente, con el resultado de la evaluación que originó la acción.
+- `mejoramiento_estado`: `pendiente`, `en_curso` o `completado`.
+- `fecha_seguimiento`: fecha opcional de revisión.
+- `mejoramiento_base`: objeto con `prueba_id`, `titulo`, `fecha`, `porcentaje`, `correctas` y `respuestas`; se conserva al normalizar la malla.
+
+El análisis de una evaluación posterior compara el porcentaje de aciertos del tema con la última línea base registrada y muestra la variación en puntos porcentuales. Solo se guarda una nueva acción cuando el docente la redacta y confirma; la coincidencia de tema con la fila del Plan de Área es exacta tras normalizar mayúsculas, espacios y acentos. Si no existe coincidencia, no se modifica la malla. El porcentaje es un indicador interno de aciertos, no el puntaje oficial ICFES.

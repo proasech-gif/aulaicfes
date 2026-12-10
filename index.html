@@ -1,19 +1,21 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AULA360 · Aprende, practica, evalúa</title>
+<title>KAIRUNA EDUCACIÓN · Gestión educativa inteligente</title>
+<meta name="description" content="KAIRUNA Educación: plataforma integral para la gestión académica, curricular y evaluativa de instituciones educativas.">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#12345A">
+<meta name="theme-color" content="#123C35">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="AULA360">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="KAIRUNA">
 <link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png"><link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
 <link rel="stylesheet" href="styles.css?v=3">
 <link rel="stylesheet" href="aula360-ui.css?v=19">
+<link rel="stylesheet" href="kairuna-theme.css?v=2">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="offline.js?v=3"></script>
+<script src="offline.js?v=12"></script>
 
-<style>body{background:#f1f5f9;color:#0f172a;font-family:system-ui,sans-serif}.on{background:#4f46e5;color:#fff}.pop{animation:pop .4s ease}@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+<style>body{background:#F3F6F2;color:#123C35;font-family:system-ui,sans-serif}.on{background:#168675;color:#fff}.pop{animation:pop .4s ease}@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
 #printarea{display:none}
 .nologo{display:inline-block;border:1px dashed #94a3b8;color:#64748b;font:italic 9pt Arial,sans-serif;padding:6px 10px;margin-right:8px;border-radius:6px}
 @media print{.nologo{display:none!important}}
@@ -49,7 +51,7 @@
 #printarea table.kt td,#printarea table.kt th{border:1px solid #000;padding:2px 5px;text-align:left}
 </style>
 </head><body>
-<div id="app" class="max-w-6xl mx-auto p-3 sm:p-5"><div class="max-w-md mx-auto mt-10 bg-white rounded-2xl shadow p-6 space-y-3"><img src="aula360-logo-vertical.png" alt="AULA360 · Aprende, practica, evalúa" style="display:block;margin:0 auto;width:min(230px,70%);height:auto;object-fit:contain"><h1 class="sr-only" style="position:absolute;left:-9999px">AULA360</h1><p class="text-center text-sm text-slate-500">Clases virtuales y simulacros Pre-ICFES</p><div class="flex gap-2"><button onclick="setMode('login')" class="flex-1 py-2 rounded-lg text-sm on">Entrar</button><button onclick="setMode('register')" class="flex-1 py-2 rounded-lg text-sm bg-slate-200">Soy estudiante</button><button onclick="setMode('docente')" class="flex-1 py-2 rounded-lg text-sm bg-slate-200">Soy docente</button></div>
+<div id="app" class="max-w-6xl mx-auto p-3 sm:p-5"><div class="max-w-md mx-auto mt-10 bg-white rounded-2xl shadow p-6 space-y-3"><img src="V2/brand/kairuna-logo.svg" alt="KAIRUNA · Aprende, practica, evalúa" style="display:block;margin:0 auto;width:min(230px,70%);height:auto;object-fit:contain"><h1 class="sr-only" style="position:absolute;left:-9999px">KAIRUNA</h1><p class="text-center text-sm text-slate-500">Gestión educativa inteligente</p><div class="flex gap-2"><button onclick="setMode('login')" class="flex-1 py-2 rounded-lg text-sm on">Entrar</button><button onclick="setMode('register')" class="flex-1 py-2 rounded-lg text-sm bg-slate-200">Soy estudiante</button><button onclick="setMode('docente')" class="flex-1 py-2 rounded-lg text-sm bg-slate-200">Soy docente</button></div>
   
   <input id="em" type="email" class="w-full border rounded-lg p-2" placeholder="Correo"><input id="pw" type="password" class="w-full border rounded-lg p-2" placeholder="Contraseña (mín. 6)" onkeydown="if(event.key==='Enter')doAuth()">
   <button onclick="doAuth()" class="w-full py-2 bg-indigo-600 text-white rounded-lg">Entrar</button>
@@ -67,12 +69,17 @@ const LOGO='https://pmigzkhhqxzhspqmkbvf.supabase.co/storage/v1/object/public/sc
 const LGU=p=>p?(String(p).startsWith('local:')?location.origin+'/'+String(p).slice(6):LOGO+encodeURI(p)):''; /* logo del colegio; si nadie lo ha subido NO se muestra ninguno */
 const MEDALS={first:['🥇','Primer Paso','Completar tu primer simulacro'],perfect:['🧠','Mente Brillante','100% de respuestas correctas'],clock:['⏱️','Contra el Reloj','Terminar con más de la mitad del tiempo restante'],streak:['🔥','Constante','Completar 3 simulacros'],high:['⭐','Alto Puntaje','Obtener 80 o más']};
 const isDir=()=>!!M&&(M.role==='rector'||M.role==='coordinador');
+const isSec=()=>!!M&&!M.is_admin&&M.role==='secretaria';
+const secTabs=['secretaria','perfil','sop'];
+const secPuede=t=>!isSec()||secTabs.includes(t);
+function vSecretaria(){return `<div class="bg-white rounded-2xl p-5 shadow space-y-3"><div class="text-3xl">🗂️</div><h2 class="text-xl font-extrabold">Espacio de Secretaría</h2><p class="text-sm text-slate-600">Esta cuenta está identificada como Secretaría de ${E(M.school_name||M.school_other||'la institución')}.</p><div class="rounded-xl p-3 text-sm" style="background:#fff7ed;border:1px solid #fed7aa"><b>Acceso protegido.</b><p class="mt-1">Los permisos delegados por Rectoría aún no están configurados en esta versión. Por seguridad, esta cuenta no hereda permisos de rector, coordinador ni docente.</p></div><p class="text-sm text-slate-600">Mientras se implementa la delegación institucional, están disponibles únicamente el perfil y el soporte técnico.</p></div>`}
+function vPendSecretaria(){return `<div class="max-w-md mx-auto mt-10 bg-white rounded-2xl shadow p-6 space-y-3 text-center"><div class="text-4xl">🕒</div><h2 class="text-xl font-bold">Cuenta de Secretaría pendiente de aprobación</h2><p class="text-sm text-slate-600">El administrador debe aprobar esta cuenta antes de habilitar el espacio institucional.</p><div class="text-left text-sm border rounded-xl p-3"><b>Nombre:</b> ${E(M.full_name||'')}<br><b>Correo:</b> ${E(M.email||'')}<br><b>Institución:</b> ${E(M.school_name||M.school_other||'')}</div><button onclick="logout()" class="px-4 py-2 rounded-lg bg-slate-200">Salir</button></div>}`}
 const E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
 const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0;
 const v=id=>document.getElementById(id)?.value?.trim()||'';
 const RG0=()=>({nm:'',tel:'',em:'',pw:'',dep:'',mun:'',col:'',otro:false,otroTxt:'',q:'',gs:[],cur:{},area:'',asg:[]});
-let M=null,tab='sim',S=null,RES=null,D={},timer=null,charts=[],chan=null,liveChan=null,authMode='login',QF={g:11,s:'',f:'all',p:0},SF={k:'simulacro',t:'',g:11,s:'',n:10,m:2,a:1,due:'',desc:'',cs:[]},CF={g:6,name:''},RF={c:'',f:'excel',txt:'',rows:[],skip:0,fname:''},RG=RG0(),ED={id:'',nm:'',tel:'',area:'',asg:[],gs:[]},PJ={c:'',t:'',s:'',n:10,v:3,d:'',st:'',ver:'',refs:[]},LT={l1:'',l2:'',l3:'',logo:''};
+let M=null,tab='sim',S=null,RES=null,D={},timer=null,charts=[],chan=null,liveChan=null,authMode='login',QF={g:11,s:'',f:'all',cl:'all',p:0},QED={id:'',topic:'',subtopic:'',competency:'',component:'',evidence:''},SF={k:'simulacro',t:'',g:11,s:'',n:10,m:2,a:1,due:'',desc:'',cs:[]},CF={g:6,name:''},RF={c:'',f:'excel',txt:'',rows:[],skip:0,fname:''},RG=RG0(),ED={id:'',nm:'',tel:'',area:'',asg:[],gs:[]},PJ={c:'',t:'',s:'',n:10,v:3,d:'',st:'',ver:'',refs:[]},LT={l1:'',l2:'',l3:'',logo:''};
 
 function freeCobro(){try{const d=new Date(FREE_H+'T12:00:00');d.setDate(d.getDate()+1);return d.toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'})}catch(x){return ''}}
 let AUTHOK='',AUTHEM='',AUTHMSG='',AUTHBUSY=false,FREE=false,FREE_H='';
@@ -98,16 +105,16 @@ async function boot(){
   M=data;
   if(!M.is_admin&&!(window.VC&&VC.on())){
     let ac=null;try{ac=(await sb.rpc('acceso_pago')).data}catch(x){}
-    if(ac&&ac.ok===false){await sb.auth.signOut();M=null;AUTHOK='';AUTHMSG=ac.motivo==='desactivado'?'Tu cuenta está desactivada. Comunícate con el soporte de AULA360.':'Correo no pago: este correo no tiene una suscripción activa. Pulsa «Suscripción» para pagar.';authMode='login';render();return toast('⛔',ac.motivo==='desactivado'?'Cuenta desactivada':'Correo no pago',AUTHMSG)}
+    if(ac&&ac.ok===false){await sb.auth.signOut();M=null;AUTHOK='';AUTHMSG=ac.motivo==='desactivado'?'Tu cuenta está desactivada. Comunícate con el soporte de KAIRUNA.':'Correo no pago: este correo no tiene una suscripción activa. Pulsa «Suscripción» para pagar.';authMode='login';render();return toast('⛔',ac.motivo==='desactivado'?'Cuenta desactivada':'Correo no pago',AUTHMSG)}
   }
-  if((M.role==='prof'||isDir())&&M.teacher_status!=='aprobado')return render();
+  if((M.role==='prof'||isDir()||isSec())&&M.teacher_status!=='aprobado')return render();
   if(!M.is_admin&&M.role!=='est'){try{await loadScript('suscripcion.js?v=4');if((await SUB.alIngresar())===false)return}catch(x){}}
   if(!isDir())startLive();
   if(session.user.user_metadata&&session.user.user_metadata.pw_initial===true&&M.role==='est')setTimeout(()=>{try{passModal();toast('🔑','Cambia tu contraseña','Tu contraseña inicial es tu documento. Elige una nueva para proteger tu cuenta.')}catch(x){}},700);
   if(M.is_admin){const c=await sb.from('profiles').select('id',{count:'exact',head:true}).eq('role','prof').eq('teacher_status','pendiente');D.pend=c.count||0;const c2=await sb.from('profiles').select('id',{count:'exact',head:true}).in('role',['rector','coordinador']).eq('teacher_status','pendiente');D.pendDir=c2.count||0}
   try{await loadMembrete()}catch(x){}
   try{if(M.role!=='est'){const n=await sb.rpc('mensajes_pendientes');if(n.data>0)toast('✉️','Tienes '+n.data+(n.data===1?' mensaje nuevo':' mensajes nuevos'),'Ábrelos en Mensajes.')}}catch(x){}
-  await go(isDir()?'dcol':M.is_admin&&!(window.VC&&VC.on())?'aud':M.role==='prof'?'prof':'sim');
+  await go(isDir()?'dcol':isSec()?'secretaria':M.is_admin&&!(window.VC&&VC.on())?'aud':M.role==='prof'?'prof':'sim');
   if(M.cambio_obligatorio&&window.SUB)SUB.forzarCambio();
 }
 sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'&&!window.__recDone){window.__recDone=true;setTimeout(()=>{history.replaceState(null,'',location.pathname);recoveryModal()},300)}if(ev==='SIGNED_OUT'){M=null;leaveChat();if(liveChan){sb.removeChannel(liveChan);liveChan=null}render()}});
@@ -200,7 +207,7 @@ async function verCorreo(){
   let d=null;try{const r=await sb.rpc('correo_habilitado',{p_email:em});d=r.data}catch(x){}
   AUTHBUSY=false;
   if(d&&d.ok){AUTHOK=em;AUTHMSG=''}
-  else{AUTHOK='';AUTHMSG=d&&d.motivo==='desactivado'?'Esta cuenta está desactivada. Comunícate con el soporte de AULA360.':'Correo no pago: este correo no tiene una suscripción activa. Pulsa «Suscripción» para pagar.'}
+  else{AUTHOK='';AUTHMSG=d&&d.motivo==='desactivado'?'Esta cuenta está desactivada. Comunícate con el soporte de KAIRUNA.':'Correo no pago: este correo no tiene una suscripción activa. Pulsa «Suscripción» para pagar.'}
   render();setTimeout(()=>{const i=document.getElementById(AUTHOK?'pw':'em');if(i)i.focus()},50)}
 function onEm(val){AUTHEM=val;if(AUTHOK&&val.trim().toLowerCase()!==AUTHOK){AUTHOK='';AUTHMSG='';authMode='login';render();setTimeout(()=>{const i=document.getElementById('em');if(i){i.focus();i.setSelectionRange(val.length,val.length)}},30)}}
 function cambiarCorreo(){AUTHOK='';AUTHMSG='';authMode='login';render()}
@@ -208,7 +215,7 @@ async function olvide2(){
   const em=(AUTHEM||v('em')).trim().toLowerCase();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return toast('⚠️','Escribe tu correo','Escríbelo en el cuadro de «Correo» y vuelve a pulsar «Recuperar contraseña».');
   let d=null;try{d=(await sb.rpc('correo_habilitado',{p_email:em})).data}catch(x){}
-  if(!d||!d.ok){AUTHOK='';AUTHMSG=d&&d.motivo==='desactivado'?'Esta cuenta está desactivada. Comunícate con el soporte de AULA360.':'Correo no pago: este correo no tiene una suscripción activa. Pulsa «Suscripción» para pagar.';render();return toast('⛔',d&&d.motivo==='desactivado'?'Cuenta desactivada':'Correo no pago','')}
+  if(!d||!d.ok){AUTHOK='';AUTHMSG=d&&d.motivo==='desactivado'?'Esta cuenta está desactivada. Comunícate con el soporte de KAIRUNA.':'Correo no pago: este correo no tiene una suscripción activa. Pulsa «Suscripción» para pagar.';render();return toast('⛔',d&&d.motivo==='desactivado'?'Cuenta desactivada':'Correo no pago','')}
   return olvide()}
 async function resend(){
   const email=v('em');if(!email)return toast('⚠️','Falta el correo','Escribe tu correo arriba y vuelve a pulsar.');
@@ -372,9 +379,21 @@ function calSet(i,q,val){CAL.items[i].ov[q]=val||undefined;render()}
 function calAssign(i,id){CAL.items[i].exam=CAL.exams.find(e=>e.id===id)||null;render()}
 function calReset(){CAL.items=[];CAL.busy=false;render()}
 async function calSave(){
+  if(CAL.busy)return toast('⏳','Lectura en curso','Espera a que terminen de procesarse todas las hojas.');
+  const buenas=CAL.items.filter(it=>it.status==='ok');
+  if(!buenas.length)return toast('⚠️','Nada que guardar','Ninguna hoja se ha leído correctamente.');
+  const sinAsignar=buenas.filter(it=>!it.exam).length;
+  if(sinAsignar)return toast('⚠️','Falta identificar estudiantes',sinAsignar+' hoja(s) necesitan que elijas el estudiante y la versión.');
+  const seen=new Set(),duplicados=[];
+  for(const it of buenas){if(seen.has(it.exam.id))duplicados.push(it.exam.roster?.full_name||it.exam.id);seen.add(it.exam.id)}
+  if(duplicados.length)return toast('⚠️','Fotos duplicadas','Hay más de una foto asignada al mismo estudiante y versión. Conserva una sola antes de guardar.');
+  const pendientes=buenas.reduce((n,it)=>n+calEval(it).rev,0);
+  if(pendientes)return toast('⚠️','Revisión humana obligatoria','Resuelve las '+pendientes+' marca(s) dudosa(s): selecciona la opción correcta o anula cada pregunta antes de guardar.');
   const m=new Map();
-  for(const it of CAL.items){if(it.status!=='ok'||!it.exam)continue;const e=calEval(it);m.set(it.exam.id,{exam_id:it.exam.id,job_id:CAL.jobId,answers:e.ans,correct:e.ok,wrong:e.bad,annulled:e.anu,total:e.n,nota:e.nota})}
+  for(const it of buenas){const e=calEval(it);m.set(it.exam.id,{exam_id:it.exam.id,job_id:CAL.jobId,answers:e.ans,correct:e.ok,wrong:e.bad,annulled:e.anu,total:e.n,nota:e.nota})}
   if(!m.size)return toast('⚠️','Nada que guardar','Ninguna hoja está identificada todavía.');
+  const reemplazos=[...m.keys()].filter(id=>CAL.done.has(id));
+  if(reemplazos.length&&!confirm('Hay '+reemplazos.length+' resultado(s) ya guardado(s). ¿Confirmas reemplazarlos con esta nueva lectura?'))return;
   const r=await sb.from('print_results').upsert([...m.values()],{onConflict:'exam_id'});
   if(r.error)return err(r.error);
   m.forEach((_,id)=>CAL.done.add(id));toast('💾','Resultados guardados',m.size+' hoja(s).');render()}
@@ -408,27 +427,28 @@ function vCal(){
     ${e.anu?`<div class="text-xs text-slate-600">Anuladas: ${rs}${e.rev?` — <b style="color:#b45309">${e.rev} esperan tu revisión</b> (cuentan como anuladas hasta que decidas)`:''}</div>`:''}
     ${e.list.length?`<details ${e.rev?'open':''}><summary class="text-sm cursor-pointer">Ver preguntas anuladas o dudosas (${e.list.length})</summary><div class="space-y-2 mt-2">${items}</div></details>`:''}</div>`}).join('');
   const queCal=`<div class="rounded-xl p-3" style="background:#f5f3ff;border:1px solid #ddd6fe"><label class="text-sm font-semibold">¿Qué vas a calificar?</label><select class="w-full border rounded-lg p-2 mt-1" onchange="if(this.value)go(this.value)"><option value="">📷 Exámenes impresos (por foto de las hojas)</option><option value="taller">✏️ Talleres</option><option value="examc">📝 Examen de clase</option><option value="periodo">🧾 Examen de periodo</option><option value="diag">🩺 Diagnóstico</option><option value="simp">🎯 Simulacro</option><option value="recup">🔁 Recuperaciones</option></select><p class="text-xs text-slate-600 mt-1">Los exámenes que se presentan en la plataforma se califican solos: elige el tipo y mira los resultados.</p></div>`;
-  return`<div class="space-y-4">${queCal}<div><h2 class="text-xl font-bold">📷 Calificar hojas de respuestas por foto</h2><p class="text-sm text-slate-600">Elige el examen y sube las fotos. La app lee el documento y la versión que van marcados en cada hoja, toma la clave guardada en la plataforma y calcula la nota. Son anuladas las preguntas sin marcar, con dos marcas, con X o chulo, o con el óvalo sin rellenar por completo.</p></div>${top}<div class="space-y-3">${cards}</div></div>`}
+  return`<div class="space-y-4">${queCal}<div><h2 class="text-xl font-bold">📷 Calificar hojas de respuestas por foto</h2><p class="text-sm text-slate-600">Elige el examen y sube las fotos. La app lee el documento y la versión que van marcados en cada hoja, toma la clave guardada en la plataforma y calcula la nota. Las preguntas sin marcar, con doble marca, X o chulo se anulan. Las marcas incompletas o dudosas quedan pendientes de revisión manual: antes de guardar debes elegir la opción o anularlas.</p></div>${top}<div class="space-y-3">${cards}</div></div>`}
 
 function vExIA(){
   const C=[['diag','🩺','Diagnóstico','Mide qué saben tus estudiantes antes de empezar: preguntas de los grados anteriores, por grupo.'],['examc','📝','Examen de clase','Elige el tema o los temas y arma el examen con preguntas del banco.'],['periodo','🧾','Examen de periodo','Elige preguntas del banco, mira la vista previa y publícalo en línea o imprímelo.'],['simp','🎯','Examen simulacro','Simulacro tipo ICFES con el tiempo y las áreas que elijas.'],['recup','🔁','Recuperación','Un examen personalizado para cada estudiante que perdió.'],['talleria','✨','Taller con IA','Escribe el tema y la IA arma el taller con sus respuestas.']];
   return`<div class="aic-card" style="padding:18px"><h2 style="font-weight:800;font-size:19px">🧠 Crear examen con IA</h2><p style="font-size:13px;color:#64748b;margin:4px 0 12px">Elige qué tipo de examen quieres crear. Las preguntas salen del banco, que la IA renueva todos los días, y puedes imprimirlas o publicarlas en línea.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px">${C.map(c=>`<button onclick="go('${c[0]}')" style="text-align:left;border:1.5px solid #cbd5e1;border-radius:14px;padding:14px;background:#fff"><div style="font-size:26px">${c[1]}</div><b style="font-size:15px">${c[2]}</b><div style="font-size:12.5px;color:#64748b;margin-top:4px">${c[3]}</div></button>`).join('')}</div></div>`}
 async function go(t){
-  if(t==='ceval')t='exia';
+  if(!secPuede(t)){toast('🔒','Acceso no delegado','Solicita al rector la habilitación de este módulo.');return}
+  if(t==='ceval'){await loadScript('V2/centro-evaluaciones.js?v=4');await CEVAL.load();}
   leaveChat();tab=t;
   try{
-    if(t==='saber'){await loadScript('saber.js?v=1');await SABER.load()}
-    if(t==='clase'&&M.role==='prof'){await loadScript('aulavirtual.js?v=2')}
+    if(t==='saber'){await loadScript('saber.js?v=4');await SABER.load()}
+    if(t==='clase'&&M.role==='prof'){await loadScript('aulavirtual.js?v=3')}
     if(t==='miasis'){await loadScript('estmis.js?v=1');await EMI.load()}
-    if(t==='acad'||t==='miplan'){await loadScript('academico.js?v=5');await ACAD.load(t)}
+    if(t==='acad'||t==='miplan'){await loadScript('academico.js?v=7');await ACAD.load(t)}
     if(t==='labs'){await loadScript('labs.js?v=28');await LAB.load()}
     if(t==='docped'){await loadScript('docped.js?v=4');await DPD.load()}
     if(t==='revdoc'){await loadScript('revision.js?v=6');await REV.load()}
-    if(t==='obsv'||t==='fseg'){await loadScript('observador.js?v=3');await OBS.load(t)}
+    if(t==='obsv'||t==='fseg'){await loadScript('observador.js?v=5');await OBS.load(t)}
     if(t==='aclase'||t==='asistencias'){await loadScript('claseasis.js?v=9');await ACL.load()}
-    if(t==='planeador'||t==='diario'){await loadScript('planeador.js?v=8');await PLN.load(t)}
+    if(t==='planeador'||t==='diario'){await loadScript('planeador.js?v=11');await PLN.load(t)}
     if(t==='subirp'){await loadScript('subirpreg.js?v=3');await SUBP.load()}
-    if(t==='asis'){await loadScript('asistencia.js?v=6');await ASIS.load()}
+    if(t==='asis'){await loadScript('asistencia.js?v=7');await ASIS.load()}
     if(t==='taller'){await loadScript('talleres.js?v=1');await TAL.load()}
     if(t==='guias'||t==='guiasadm'){await loadScript('guias.js?v=1');await GUI.load(t)}
     if(t==='infs'){await loadScript('periodos.js?v=1');await PRD.load()}
@@ -437,7 +457,8 @@ async function go(t){
     if(t==='aud'){await loadScript('auditor.js?v=13');await AUD.load()}
     if(t==='msus'||t==='pcu'){await loadScript('suscripcion.js?v=4');if(t==='msus')await SUB.recargar()}
     if(t==='sop'){await loadScript('soporte.js?v=1');await SUP.load()}
-    if(t==='bancoia'){await loadScript('bancoia.js?v=3');await BIA.load()}
+    if(t==='secdeleg'){await loadScript('V2/secretaria-delegaciones.js?v=8');await SECDEL.load()}
+    if(t==='bancoia'){await loadScript('bancoia.js?v=5');await BIA.load()}
     if(t==='talleria'){await loadScript('taller_ia.js?v=1');await TIA.load()}
     if(t==='claseia'){await loadScript('clase_ia.js?v=2');await CIA.load()}
     if(t==='formatos'){await FMI.load()}
@@ -451,11 +472,11 @@ async function go(t){
     if(t==='permisos'){await loadScript('permisos.js?v=7');await PERM.load()}
     if(['periodo','examc','recup','virtual','plan','saberimp','diag','semanal'].includes(t)){
       const MOD={periodo:['periodo.js','PER'],examc:['periodo.js','PER'],recup:['periodo.js','PER'],virtual:['virtual.js','VIRT'],plan:['docente.js','DOCP'],diario:['docente.js','DOCP'],saberimp:['saberimp.js','SIMP'],diag:['saberimp.js','SIMP'],semanal:['saberimp.js','SIMP']}[t];
-      await loadScript(MOD[0]+'?v=19');await window[MOD[1]].load(t)}
+      await loadScript(MOD[0]+'?v=49');await window[MOD[1]].load(t)}
     if(t==='perfil'){const {data:u}=await sb.auth.getUser();D.email=(u&&u.user&&u.user.email)||''}
     if(['dcol','ddoc','dest','dcoo','dhist','dadm'].includes(t)){await loadScript('colegio.js?v=16');await DIR.load(t)}
     if(['dhor','mhor'].includes(t)){await loadScript('horarios.js?v=5');await HZUI.load(t)}
-    if(t==='banco'){await loadScript('banco.js?v=1');await BANCO.load()}
+    if(t==='banco'){await loadScript('banco.js?v=2');await BANCO.load()}
     if(t==='sim'){
       await loadAvail();
       const s=await sb.from('simulacros').select('*').order('created_at',{ascending:false});if(s.error)throw s.error;D.sims=s.data;
@@ -847,7 +868,7 @@ async function docCodigo(tipo,titulo){
 }
 function docBanda(cod){
   const f=new Date().toLocaleDateString('es-CO',{day:'2-digit',month:'2-digit',year:'numeric'});
-  return`<div class="a360-cod" style="font:600 9px/1.3 Arial,sans-serif;color:#334155;border:1px solid #94a3b8;border-radius:3px;padding:3px 7px;margin:0 0 6px auto;width:fit-content;text-align:right;page-break-inside:avoid">AULA360 · Código: <b>${E(cod)}</b> · Versión 01 · Emitido: ${f}</div>`
+  return`<div class="a360-cod" style="font:600 9px/1.3 Arial,sans-serif;color:#334155;border:1px solid #94a3b8;border-radius:3px;padding:3px 7px;margin:0 0 6px auto;width:fit-content;text-align:right;page-break-inside:avoid">KAIRUNA · Código: <b>${E(cod)}</b> · Versión 01 · Emitido: ${f}</div>`
 }
 async function doPrint(html,opts){
   if(!(opts&&opts.sinCodigo)){try{const cod=await docCodigo(opts&&opts.tipo,opts&&opts.titulo);html=docBanda(cod)+html}catch(x){}}
@@ -884,12 +905,57 @@ async function loadPreg(){
   if(!av[QF.g])QF.g=gs[gs.length-1];
   const subs=Object.keys(av[QF.g]).sort();
   if(!QF.s||!av[QF.g][QF.s])QF.s=subs[0];
-  let q=sb.from('questions').select('id,body,options,image_path,stimulus_title,stimulus_content,difficulty,status,active,ext_id,question_keys(correct,explanation)',{count:'exact'}).eq('grade',QF.g).eq('subject',QF.s);
-  if(QF.f==='on')q=q.eq('active',true);if(QF.f==='off')q=q.eq('active',false);if(QF.f==='draft')q=q.eq('status','draft');if(QF.f==='rev')q=q.eq('status','published');
+  let q=sb.from('questions').select('id,body,options,image_path,stimulus_title,stimulus_content,difficulty,status,active,ext_id,topic,subtopic,competency,component,evidence,question_keys(correct,explanation)',{count:'exact'}).eq('grade',QF.g).eq('subject',QF.s);
+  if(M&&M.is_admin){
+    if(QF.f==='on')q=q.eq('active',true);if(QF.f==='off')q=q.eq('active',false);if(QF.f==='draft')q=q.eq('status','draft');if(QF.f==='rev')q=q.eq('status','published');
+    if(QF.cl==='sin_tema')q=q.or('topic.is.null,topic.eq.');
+    if(QF.cl==='sin_subtema')q=q.or('subtopic.is.null,subtopic.eq.');
+    if(QF.cl==='sin_competencia')q=q.or('competency.is.null,competency.eq.');
+    if(QF.cl==='sin_componente')q=q.or('component.is.null,component.eq.');
+    if(QF.cl==='sin_evidencia')q=q.or('evidence.is.null,evidence.eq.');
+  }else{QF.f='all';QF.cl='all';}
   const r=await q.order('ext_id',{nullsFirst:false}).order('id').range(QF.p*10,QF.p*10+9);
   if(r.error)throw r.error;D.pq=r.data;D.pn=r.count||0;
-  const t=await sb.from('questions').select('active,status').eq('grade',QF.g).eq('subject',QF.s).limit(1000);
-  const x=t.data||[];D.pstat={on:x.filter(i=>i.active).length,rev:x.filter(i=>i.status==='published').length,tot:x.length};
+  const [cntOn,cntRev,cntAll]=await Promise.all([
+    sb.from('questions').select('id',{count:'exact',head:true}).eq('grade',QF.g).eq('subject',QF.s).eq('active',true),
+    sb.from('questions').select('id',{count:'exact',head:true}).eq('grade',QF.g).eq('subject',QF.s).eq('status','published'),
+    sb.from('questions').select('id',{count:'exact',head:true}).eq('grade',QF.g).eq('subject',QF.s)
+  ]);
+  D.pstat=cntOn.error||cntRev.error||cntAll.error?{on:null,rev:null,tot:null}:{on:cntOn.count||0,rev:cntRev.count||0,tot:cntAll.count||0};
+  if(M&&M.is_admin){
+    D.pclassCache=D.pclassCache||{};const ck=QF.g+'|'+QF.s;
+    if(!D.pclassCache[ck]){
+      const [ct,cs,cc,cp,ce]=await Promise.all([
+        sb.from('questions').select('id',{count:'exact',head:true}).eq('grade',QF.g).eq('subject',QF.s).or('topic.is.null,topic.eq.'),
+        sb.from('questions').select('id',{count:'exact',head:true}).eq('grade',QF.g).eq('subject',QF.s).or('subtopic.is.null,subtopic.eq.'),
+        sb.from('questions').select('id',{count:'exact',head:true}).eq('grade',QF.g).eq('subject',QF.s).or('competency.is.null,competency.eq.'),
+        sb.from('questions').select('id',{count:'exact',head:true}).eq('grade',QF.g).eq('subject',QF.s).or('component.is.null,component.eq.'),
+        sb.from('questions').select('id',{count:'exact',head:true}).eq('grade',QF.g).eq('subject',QF.s).or('evidence.is.null,evidence.eq.')
+      ]);
+      if(!ct.error&&!cs.error&&!cc.error&&!cp.error&&!ce.error)D.pclassCache[ck]={tema:ct.count||0,subtema:cs.count||0,competencia:cc.count||0,componente:cp.count||0,evidencia:ce.count||0};
+    }
+    D.pclass=D.pclassCache[ck]||null;
+  }
+}
+function editQClass(id){
+  if(!M||!M.is_admin)return;
+  const q=(D.pq||[]).find(x=>x.id===id);if(!q)return;
+  QED={id,topic:q.topic||'',subtopic:q.subtopic||'',competency:q.competency||'',component:q.component||'',evidence:q.evidence||''};render();
+}
+function cancelQClass(){QED={id:'',topic:'',subtopic:'',competency:'',component:'',evidence:''};render()}
+async function saveQClass(id){
+  if(!M||!M.is_admin||QED.id!==id)return toast('⚠️','No permitido','Solo el administrador puede clasificar el banco.');
+  if(!navigator.onLine||(window.OFFL&&window.OFFL.forzado()))return toast('⚠️','Se requiere conexión','Edita la clasificación con internet para evitar sobrescribir cambios recientes del banco.');
+  const campos=['topic','subtopic','competency','component','evidence'],val=k=>{const el=document.getElementById('qcl_'+k);return el&&el.value.trim()?el.value.trim():null};
+  const actual=await sb.from('questions').select('topic,subtopic,competency,component,evidence').eq('id',id).single();if(actual.error)return err(actual.error);
+  for(const k of campos)if(String(actual.data[k]||'')!==String(QED[k]||'')){QED.id='';await loadPreg();render();return toast('⚠️','La pregunta cambió','Otro proceso actualizó su clasificación. Se recargó la pregunta; revisa los datos antes de guardar.');}
+  const patch={};for(const k of campos){const v=val(k);if(v!== (actual.data[k]||null))patch[k]=v;}
+  if(!Object.keys(patch).length){QED.id='';render();return toast('ℹ️','Sin cambios','No modificaste los metadatos.');}
+  if(!confirm('¿Guardar estos metadatos de clasificación? El enunciado, las opciones y la clave de respuesta no cambiarán.'))return;
+  const result=await sb.from('questions').update(patch).eq('id',id);if(result.error)return err(result.error);
+  QED.id='';if(D.pclassCache)delete D.pclassCache[QF.g+'|'+QF.s];
+  if(result.queued){const q=(D.pq||[]).find(x=>x.id===id);if(q)Object.assign(q,patch);D.pclass=null;render();toast('⚠️','Cambio pendiente de verificar','La conexión falló durante el guardado. Revisa la cola local antes de reenviar.');return;}
+  try{await loadPreg()}catch(e){return err(e)}render();toast('✅','Clasificación guardada','Se actualizaron los metadatos; el contenido y la clave de respuesta no se modificaron.');
 }
 async function setQ(id,patch){const{error}=await sb.from('questions').update(patch).eq('id',id);if(error)return err(error);try{await loadPreg()}catch(e){err(e)}render()}
 async function bulk(patch,txt){
@@ -931,10 +997,10 @@ function exportCSV(){
 }
 
 /* ---------- Vistas ---------- */
-function authWrap(h){return`<div class="aic-login"><div class="aic-login-art"><img class="aic-login-logo" src="aula360-logo-vertical.png" alt="AULA360"><h1>AULA<span>360</span></h1><b>Aprende · Practica · Evalúa</b><p>Tu aliado en el análisis y mejoramiento de los resultados Saber 11</p><div class="aic-feats"><div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/></svg>Simulacros</div><div><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Resultados</div><div><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Gestión</div></div><div class="aic-login-dots"><i></i><i></i><i></i></div></div><div class="aic-login-form">${h}</div></div>`}
+function authWrap(h){return`<div class="aic-login"><div class="aic-login-art"><img class="aic-login-logo" src="V2/brand/kairuna-logo.svg" alt="KAIRUNA"><h1>AULA<span>360</span></h1><b>Aprende · Practica · Evalúa</b><p>Tu aliado en el análisis y mejoramiento de los resultados Saber 11</p><div class="aic-feats"><div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/></svg>Simulacros</div><div><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Resultados</div><div><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Gestión</div></div><div class="aic-login-dots"><i></i><i></i><i></i></div></div><div class="aic-login-form">${h}</div></div>`}
 function vAuth(){
   const m=authMode,T=[['login','Entrar'],['register','Soy estudiante'],['docente','Soy docente'],['directivo','Rector o coordinador'],['sub_menu','💳 Suscripción']];
-  const head=`<img src="aula360-logo-vertical.png" alt="AULA360 · Aprende, practica, evalúa" style="display:block;margin:0 auto;width:min(230px,70%);height:auto;object-fit:contain"><h1 class="sr-only" style="position:absolute;left:-9999px">AULA360</h1><p class="text-center text-sm text-slate-500">Clases virtuales y simulacros Pre-ICFES</p><div class="flex flex-wrap gap-2">${T.filter(x=>!(FREE&&x[0]==='sub_menu')).map(([k,l])=>{const off=k!=='login'&&!k.startsWith('sub_')&&!AUTHOK&&!FREE;return`<button onclick="setMode('${k}')" ${off?'aria-disabled="true" title="Se activa cuando escribas un correo con suscripción pagada"':''} class="flex-1 py-2 rounded-lg text-sm ${m===k?'on':'bg-slate-200'}" style="min-width:7rem;${off?'opacity:.4;cursor:not-allowed':''}">${l}</button>`}).join('')}</div>`;
+  const head=`<img src="V2/brand/kairuna-logo.svg" alt="KAIRUNA · Aprende, practica, evalúa" style="display:block;margin:0 auto;width:min(230px,70%);height:auto;object-fit:contain"><h1 class="sr-only" style="position:absolute;left:-9999px">KAIRUNA</h1><p class="text-center text-sm text-slate-500">Clases virtuales y simulacros Pre-ICFES</p><div class="flex flex-wrap gap-2">${T.filter(x=>!(FREE&&x[0]==='sub_menu')).map(([k,l])=>{const off=k!=='login'&&!k.startsWith('sub_')&&!AUTHOK&&!FREE;return`<button onclick="setMode('${k}')" ${off?'aria-disabled="true" title="Se activa cuando escribas un correo con suscripción pagada"':''} class="flex-1 py-2 rounded-lg text-sm ${m===k?'on':'bg-slate-200'}" style="min-width:7rem;${off?'opacity:.4;cursor:not-allowed':''}">${l}</button>`}).join('')}</div>`;
   if(m.startsWith('sub_')&&window.SUB)return SUB.vista(head);
   if(m==='directivo'&&window.DIR)return DIR.vReg(head);
   if(m==='docente'){
@@ -971,9 +1037,9 @@ function vAuth(){
   <input id="em" type="hidden" value="${E(AUTHOK)}">${reg?'':'<input id="pw" type="password" class="w-full border rounded-lg p-2" placeholder="Contraseña (si eres estudiante, tu número de documento)" onkeydown="if(event.key===\'Enter\')doAuth()">'}
   <button onclick="doAuth()" class="w-full py-2 bg-indigo-600 text-white rounded-lg">${reg?'Crear cuenta de estudiante':'Entrar'}</button>
   ${reg?'':'<p class="text-xs text-slate-500 text-center">Estudiantes: tu contraseña inicial es tu número de documento.</p><button onclick="olvide()" class="w-full py-2 rounded-lg font-semibold" style="border:2px solid #4f46e5;color:#4338ca;background:#eef2ff">🔑 Recuperar contraseña</button><button onclick="resend()" class="w-full text-xs text-slate-500 underline">Reenviar correo de confirmación</button>'}`}</div>`}
-function vPend(){const st=M.teacher_status,rej=st==='rechazado';return`<div class="max-w-md mx-auto mt-10 bg-white rounded-2xl shadow p-6 space-y-3 text-center"><div class="text-4xl">${rej?'⛔':'🕒'}</div><h2 class="text-xl font-bold">${rej?'Tu solicitud de docente no fue aprobada':'Tu cuenta de docente está pendiente de aprobación'}</h2><p class="text-sm text-slate-600">${rej?'Comunícate con el administrador de AULA360 si crees que es un error.':'El administrador revisará tus datos. Cuando te apruebe, vuelve a iniciar sesión y verás el panel de docente.'}</p><div class="text-left text-sm border rounded-xl p-3 space-y-1"><div><b>Nombre:</b> ${E(M.full_name)}</div><div><b>Correo:</b> ${E(M.email||'')}</div><div><b>Teléfono:</b> ${E(M.phone||'')}</div><div><b>Área:</b> ${E(M.area||'')}</div><div><b>Asignaturas:</b> ${E((M.asignaturas||[]).join(', '))}</div><div><b>Grados:</b> ${E((M.grados||[]).join('°, '))}${(M.grados||[]).length?'°':''}</div></div><button onclick="logout()" class="px-4 py-2 rounded-lg bg-slate-200">Salir</button></div>`}
-const dirTabs=()=>M.role==='rector'?[['dcol','🏫 '+(M.school_name||'Mi colegio')],['ddoc','👩‍🏫 Docentes'],['dhor','🗓 Crear horarios'],['asis','🕒 Asistencia docentes'],['asistencias','✋ Asistencias a clase'],['revdoc','🔎 Auditoría docente'],['acad','🎯 Seguimiento académico'],['anal','📊 Análisis de mi institución'],['dhist','🧾 Historial']]:[['dcol','🏫 '+(M.school_name||'Mi colegio')],['ddoc','👩‍🏫 Docentes'],['dhor','🗓 Crear horarios'],['asis','🕒 Asistencia docentes'],['asistencias','✋ Asistencias a clase'],['revdoc','🔎 Auditoría docente'],['acad','🎯 Seguimiento académico'],['saberimp','🎯 Saber 11'],['anal','📊 Análisis de mi institución'],['diag','🩺 Diagnósticos']];
-function vPendDir(){const st=M.teacher_status,rej=st==='rechazado',r=M.role==='rector'?'rector':'coordinador',quien=M.role==='rector'?'El administrador':'El rector de tu colegio o el administrador';return`<div class="max-w-md mx-auto mt-10 bg-white rounded-2xl shadow p-6 space-y-3 text-center"><div class="text-4xl">${rej?'⛔':'🕒'}</div><h2 class="text-xl font-bold">${rej?'Tu solicitud de '+r+' no fue aprobada':'Tu cuenta de '+r+' está pendiente de aprobación'}</h2><p class="text-sm text-slate-600">${rej?'Comunícate con el administrador de AULA360 si crees que es un error.':quien+' revisará tus datos. Cuando te apruebe, vuelve a iniciar sesión.'}</p><div class="text-left text-sm border rounded-xl p-3 space-y-1"><div><b>Nombre:</b> ${E(M.full_name)}</div><div><b>Correo:</b> ${E(M.email||'')}</div><div><b>Teléfono:</b> ${E(M.phone||'')}</div></div><button onclick="logout()" class="px-4 py-2 rounded-lg bg-slate-200">Salir</button></div>`}
+function vPend(){const st=M.teacher_status,rej=st==='rechazado';return`<div class="max-w-md mx-auto mt-10 bg-white rounded-2xl shadow p-6 space-y-3 text-center"><div class="text-4xl">${rej?'⛔':'🕒'}</div><h2 class="text-xl font-bold">${rej?'Tu solicitud de docente no fue aprobada':'Tu cuenta de docente está pendiente de aprobación'}</h2><p class="text-sm text-slate-600">${rej?'Comunícate con el administrador de KAIRUNA si crees que es un error.':'El administrador revisará tus datos. Cuando te apruebe, vuelve a iniciar sesión y verás el panel de docente.'}</p><div class="text-left text-sm border rounded-xl p-3 space-y-1"><div><b>Nombre:</b> ${E(M.full_name)}</div><div><b>Correo:</b> ${E(M.email||'')}</div><div><b>Teléfono:</b> ${E(M.phone||'')}</div><div><b>Área:</b> ${E(M.area||'')}</div><div><b>Asignaturas:</b> ${E((M.asignaturas||[]).join(', '))}</div><div><b>Grados:</b> ${E((M.grados||[]).join('°, '))}${(M.grados||[]).length?'°':''}</div></div><button onclick="logout()" class="px-4 py-2 rounded-lg bg-slate-200">Salir</button></div>`}
+const dirTabs=()=>M.role==='rector'?[['dcol','🏫 '+(M.school_name||'Mi colegio')],['ddoc','👩‍🏫 Docentes'],['secdeleg','🔐 Delegaciones de Secretaría'],['dhor','🗓 Crear horarios'],['asis','🕒 Asistencia docentes'],['asistencias','✋ Asistencias a clase'],['revdoc','🔎 Auditoría docente'],['acad','🎯 Seguimiento académico'],['anal','📊 Análisis de mi institución'],['dhist','🧾 Historial']]:[['dcol','🏫 '+(M.school_name||'Mi colegio')],['ddoc','👩‍🏫 Docentes'],['dhor','🗓 Crear horarios'],['asis','🕒 Asistencia docentes'],['asistencias','✋ Asistencias a clase'],['revdoc','🔎 Auditoría docente'],['acad','🎯 Seguimiento académico'],['saberimp','🎯 Saber 11'],['anal','📊 Análisis de mi institución'],['diag','🩺 Diagnósticos']];
+function vPendDir(){const st=M.teacher_status,rej=st==='rechazado',r=M.role==='rector'?'rector':'coordinador',quien=M.role==='rector'?'El administrador':'El rector de tu colegio o el administrador';return`<div class="max-w-md mx-auto mt-10 bg-white rounded-2xl shadow p-6 space-y-3 text-center"><div class="text-4xl">${rej?'⛔':'🕒'}</div><h2 class="text-xl font-bold">${rej?'Tu solicitud de '+r+' no fue aprobada':'Tu cuenta de '+r+' está pendiente de aprobación'}</h2><p class="text-sm text-slate-600">${rej?'Comunícate con el administrador de KAIRUNA si crees que es un error.':quien+' revisará tus datos. Cuando te apruebe, vuelve a iniciar sesión.'}</p><div class="text-left text-sm border rounded-xl p-3 space-y-1"><div><b>Nombre:</b> ${E(M.full_name)}</div><div><b>Correo:</b> ${E(M.email||'')}</div><div><b>Teléfono:</b> ${E(M.phone||'')}</div></div><button onclick="logout()" class="px-4 py-2 rounded-lg bg-slate-200">Salir</button></div>`}
 function vDoc(){
   const ds=D.docs||[],badge=s=>s==='aprobado'?'✅ Aprobado':s==='rechazado'?'⛔ Rechazado':'🕒 Pendiente';
   const sch=d=>d.colegios?`${E(d.colegios.nombre)} · ${E(d.colegios.municipios?.nombre||'')} (${E(d.colegios.municipios?.departamentos?.nombre||'')})`:(d.school_other?E(d.school_other)+' (colegio escrito por el docente)':'—');
@@ -1014,7 +1080,8 @@ function vQBody(q,big){return q.image_path?qImg(q):vStim(q)+`<p class="${big?'te
 const optT=(q,i)=>q.image_path?'ABCD'[i]:E(q.options[i]);
 function vSim(){
   if(RES){const r=RES;return`<div class="bg-white rounded-2xl p-6 shadow text-center space-y-4"><div class="text-5xl">${r.score>=80?'🎉':r.score>=50?'👏':'💪'}</div><h2 class="text-2xl font-bold">Resultado: ${r.score}/100</h2><p class="text-slate-600">${r.correct} de ${r.total} correctas${r.auto?' · Tiempo agotado, se calificó lo respondido.':''}</p>
-  <div class="text-left space-y-2">${r.qs.map(q=>{const c=r.key[q.id],ok=r.ans[q.id]===c,ex=r.exp?.[q.id];return`<div class="p-3 rounded-lg ${ok?'bg-emerald-50':'bg-rose-50'} text-sm space-y-2">${vQBody(q,false)}<div>Correcta: ${optT(q,c)} · Tu respuesta: ${r.ans[q.id]==null?'—':optT(q,r.ans[q.id])}</div>${ex?`<div class="text-slate-600">💡 ${E(ex)}</div>`:''}</div>`}).join('')}</div>
+  <div class="text-left space-y-2">${r.qs.map(q=>{const c=r.key[q.id],ok=r.ans[q.id]===c,ex=r.exp?.[q.id];return`<div class="p-3 rounded-lg ${ok?'bg-emerald-50':'bg-rose-50'} text-sm space-y-2">${vQBody(q,false)}
+  <div>Correcta: ${optT(q,c)} · Tu respuesta: ${r.ans[q.id]==null?'—':optT(q,r.ans[q.id])}</div>${ex?`<div class="text-slate-600">💡 ${E(ex)}</div>`:''}</div>`}).join('')}</div>
   <button onclick="RES=null;go('sim')" class="px-5 py-2 bg-indigo-600 text-white rounded-lg">Volver a mis simulacros</button></div>`}
   if(S){const q=S.qs[S.i],im=!!q.image_path;return`<div class="bg-white rounded-2xl p-5 shadow space-y-4"><div class="flex justify-between items-center"><div><div class="text-xs text-slate-500">${E(S.title)} · ${E(S.subject)}</div><div class="font-semibold">Pregunta ${S.i+1} de ${S.qs.length}</div></div><div class="text-right"><div class="text-xs text-slate-500">Tiempo restante</div><div id="clk" class="font-mono text-2xl font-bold text-indigo-700">${fmt(S.left)}</div></div></div>
   <div class="h-2 bg-slate-200 rounded"><div class="h-2 bg-indigo-500 rounded" style="width:${S.left/S.total*100}%"></div></div>${vQBody(q,true)}
@@ -1076,15 +1143,18 @@ function vPreg0(){
   const adm=!!M.is_admin,av=D.pav||{},gs=Object.keys(av).map(Number).sort((a,b)=>a-b);
   if(!gs.length)return`<div class="bg-white rounded-2xl p-6 shadow text-center text-slate-600">No hay preguntas visibles de tu asignatura todavía.</div>`;
   const subs=Object.keys(av[QF.g]||{}).sort(),st=D.pstat||{on:0,rev:0,tot:0},pages=Math.max(1,Math.ceil((D.pn||0)/10));
-  const F=[['all','Todas'],['on','Visibles'],['off','Ocultas'],['draft','En borrador'],['rev','Revisadas']];
+  const F=[['all','Todas'],['on','Visibles'],['off','Ocultas'],['draft','En borrador'],['rev','Revisadas']],CL=[['all','Todas las clasificaciones'],['sin_tema','Sin tema'],['sin_subtema','Sin subtema'],['sin_competencia','Sin competencia'],['sin_componente','Sin componente'],['sin_evidencia','Sin evidencia']];
   return`<div class="space-y-4"><div class="bg-white rounded-2xl p-4 shadow space-y-3"><h2 class="text-xl font-bold">📚 ${adm?'Revisión del banco de preguntas':'Banco de preguntas de tu asignatura'}</h2>${adm?'':`<p class="text-sm text-slate-600">Ves las preguntas activas de tu asignatura (${E((M.asignaturas||[]).join(', '))}). Solo el administrador puede revisarlas, activarlas u ocultarlas.</p>`}
-  <div class="grid sm:grid-cols-3 gap-3"><label class="text-sm">Grado<select class="w-full border rounded-lg p-2 mt-1" onchange="QF.g=+this.value;QF.s='';QF.p=0;go('preg')">${gs.map(g=>`<option ${g==QF.g?'selected':''}>${g}</option>`).join('')}</select></label>
+  <div class="grid sm:grid-cols-4 gap-3"><label class="text-sm">Grado<select class="w-full border rounded-lg p-2 mt-1" onchange="QF.g=+this.value;QF.s='';QF.p=0;go('preg')">${gs.map(g=>`<option ${g==QF.g?'selected':''}>${g}</option>`).join('')}</select></label>
   <label class="text-sm">Materia<select class="w-full border rounded-lg p-2 mt-1" onchange="QF.s=this.value;QF.p=0;go('preg')">${subs.map(s=>`<option ${s==QF.s?'selected':''}>${E(s)}</option>`).join('')}</select></label>
-  ${adm?`<label class="text-sm">Mostrar<select class="w-full border rounded-lg p-2 mt-1" onchange="QF.f=this.value;QF.p=0;go('preg')">${F.map(([k,l])=>`<option value="${k}" ${k==QF.f?'selected':''}>${l}</option>`).join('')}</select></label>`:''}</div>
-  <p class="text-sm text-slate-600">${E(QF.s)} · ${QF.g}°: <b>${st.tot}</b> preguntas${adm?` · <b>${st.on}</b> visibles para estudiantes · <b>${st.rev}</b> revisadas`:''}</p>
+  ${adm?`<label class="text-sm">Mostrar<select class="w-full border rounded-lg p-2 mt-1" onchange="QF.f=this.value;QF.p=0;go('preg')">${F.map(([k,l])=>`<option value="${k}" ${k==QF.f?'selected':''}>${l}</option>`).join('')}</select></label><label class="text-sm">Clasificación<select class="w-full border rounded-lg p-2 mt-1" onchange="QF.cl=this.value;QF.p=0;go('preg')">${CL.map(([k,l])=>`<option value="${k}" ${k==QF.cl?'selected':''}>${l}</option>`).join('')}</select></label>`:''}</div>
+  <p class="text-sm text-slate-600">${E(QF.s)} · ${QF.g}°: <b>${st.tot==null?'—':st.tot}</b> preguntas${adm?` · <b>${st.on==null?'—':st.on}</b> visibles para estudiantes · <b>${st.rev==null?'—':st.rev}</b> revisadas`:''}</p>
+  ${adm&&D.pclass?`<p class="text-xs text-amber-700">Clasificación pendiente en este grado y asignatura: ${D.pclass.tema} sin tema · ${D.pclass.subtema} sin subtema · ${D.pclass.competencia} sin competencia · ${D.pclass.componente} sin componente · ${D.pclass.evidencia} sin evidencia.</p>`:''}
   ${adm?`<div class="flex flex-wrap gap-2"><button onclick="bulk({active:true},'Mostrar')" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm">Mostrar todas</button><button onclick="bulk({active:false},'Ocultar')" class="px-4 py-2 rounded-lg bg-slate-200 text-sm">Ocultar todas</button><button onclick="bulk({status:'published'},'Marcar como revisadas')" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm">Marcar todas revisadas</button></div>`:''}</div>
   ${(D.pq||[]).map(q=>{const kk=Array.isArray(q.question_keys)?q.question_keys[0]:q.question_keys,c=kk?kk.correct:-1;return`<div class="border rounded-xl p-4 space-y-2 text-sm ${q.active?'bg-white':'bg-slate-100'}"><div class="flex flex-wrap justify-between gap-2 text-xs text-slate-500"><span>${E(q.ext_id||'ejemplo')} · ${E(q.difficulty||'')}</span>${adm?`<span>${q.active?'👁 Visible':'🚫 Oculta'} · ${q.status==='published'?'✅ Revisada':'📝 Borrador'}</span>`:''}</div>
   ${vQBody(q,false)}
+  <div style="display:flex;flex-wrap:wrap;gap:6px;background:#f3f6f2;border:1px solid #dce7e2;border-radius:9px;padding:8px;font-size:11px;color:#34534b"><span><b>Tema:</b> ${E(q.topic||'Sin clasificar')}</span><span>· <b>Subtema:</b> ${E(q.subtopic||'Sin clasificar')}</span><span>· <b>Competencia:</b> ${E(q.competency||'Sin clasificar')}</span><span>· <b>Componente:</b> ${E(q.component||'Sin clasificar')}</span><span>· <b>Evidencia:</b> ${E(q.evidence||'Sin clasificar')}</span></div>
+  ${adm?(QED.id===q.id?'<div class="rounded-xl p-3 space-y-2" style="background:#f3f6f2;border:1px solid #dce7e2"><b style="color:#123C35">Editar clasificación</b><div class="grid sm:grid-cols-2 gap-2"><label class="text-xs">Tema<input id="qcl_topic" class="w-full border rounded-lg p-2 mt-1" value="'+E(QED.topic)+'"></label><label class="text-xs">Subtema<input id="qcl_subtopic" class="w-full border rounded-lg p-2 mt-1" value="'+E(QED.subtopic)+'"></label><label class="text-xs">Competencia<input id="qcl_competency" class="w-full border rounded-lg p-2 mt-1" value="'+E(QED.competency)+'"></label><label class="text-xs">Componente<input id="qcl_component" class="w-full border rounded-lg p-2 mt-1" value="'+E(QED.component)+'"></label><label class="text-xs sm:col-span-2">Evidencia<textarea id="qcl_evidence" class="w-full border rounded-lg p-2 mt-1" rows="2">'+E(QED.evidence)+'</textarea></label></div><p class="text-xs text-slate-500">Usa referentes oficiales y el Plan de Área. No inventes etiquetas. Solo se modifican estos cinco campos.</p><div class="flex gap-2"><button data-id="'+q.id+'" onclick="saveQClass(this.dataset.id)" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs">Guardar clasificación</button><button onclick="cancelQClass()" class="px-3 py-1.5 rounded-lg bg-slate-200 text-xs">Cancelar</button></div></div>':'<button data-id="'+q.id+'" onclick="editQClass(this.dataset.id)" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 text-xs">Editar clasificación</button>'):''}
   <div class="grid sm:grid-cols-2 gap-2">${q.options.map((o,i)=>`<div class="p-2 rounded-lg border border-slate-200 ${i===c?'bg-emerald-50':''}"><b>${'ABCD'[i]}.</b>${q.image_path?'':' '+E(o)}${i===c?' ✅':''}</div>`).join('')}</div>
   ${kk&&kk.explanation?`<div class="text-slate-600">💡 ${E(kk.explanation)}</div>`:''}
   ${adm?`<div class="flex flex-wrap gap-2"><button onclick="setQ('${q.id}',{active:${!q.active}})" class="px-3 py-1.5 rounded-lg ${q.active?'bg-slate-200':'bg-emerald-600 text-white'} text-xs">${q.active?'Ocultar a estudiantes':'Mostrar a estudiantes'}</button><button onclick="setQ('${q.id}',{status:'${q.status==='published'?'draft':'published'}'})" class="px-3 py-1.5 rounded-lg ${q.status==='published'?'bg-slate-200':'bg-indigo-600 text-white'} text-xs">${q.status==='published'?'Volver a borrador':'Marcar como revisada'}</button></div>`:''}</div>`}).join('')||'<div class="bg-white rounded-2xl p-6 shadow text-center text-slate-600">No hay preguntas con ese filtro.</div>'}
@@ -1110,12 +1180,13 @@ function render(){
   if(!M){root.innerHTML=authWrap(vAuth());return}
   if(M.role==='prof'&&M.teacher_status!=='aprobado'){root.innerHTML=vPend();return}
   if(isDir()&&M.teacher_status!=='aprobado'){root.innerHTML=vPendDir();return}
+  if(isSec()&&M.teacher_status!=='aprobado'){root.innerHTML=vPendSecretaria();return}
   const prof=M.role==='prof';
-  const tabs=isDir()?dirTabs():prof?[['prof','📊 Panel'],...(M.is_admin?[['doc','👩‍🏫 Docentes'+(D.pend?' ('+D.pend+')':'')],['dadm','🏫 Rectores y coordinadores'+(D.pendDir?' ('+D.pendDir+')':'')],['banco','📦 Banco (paquetes)']]:[]),['cur','👥 Cursos y estudiantes'],['simp','🚀 Simulacros y tareas'],['imp','🖨️ Imprimir'],['cal','📷 Calificar'],['preg','📚 Preguntas'],['subirp','📥 Subir preguntas'],['clase','🎥 Clase'],['taller','📝 Talleres'],['aclase','✋ Asistencia a clase'],['asis','🕒 Mi asistencia'],['mhor','🗓 Mi horario']]:[['sim','📝 Mis simulacros y tareas'],['saber','🎯 Simulacros Saber 11'],...(window.VMODE&&VMODE.on()?[['periodo','🧾 Exámenes virtuales'],['virtual','📎 Talleres y entregas'],['clase','🎥 Clase virtual']]:[]),['miasis','📋 Mis asistencias y notas'],['miplan','🎯 Mi plan de estudio'],['labs','🔬 Laboratorios'],['guias','📎 Guías de trabajo'],['est','📊 Mis estadísticas'],['med','🏆 Logros'],['lb','🏅 Ranking']];
-  const body=({sim:vSim,simp:vSimP,cur:vCur,imp:vImp,cal:vCal,doc:vDoc,est:vEst,med:vMed,prof:vProf,anal:()=>window.ANA?ANA.view():'',revdoc:()=>window.REV?REV.view():'',docped:()=>window.DPD?DPD.view():'',miasis:()=>window.EMI?EMI.view():'',acad:()=>window.ACAD?ACAD.view():'',miplan:()=>window.ACAD?ACAD.viewEst():'',labs:()=>window.LAB?LAB.view():'',perfil:()=>window.AulaDashboard?AulaDashboard.perfil(M,D.email):'',sop:()=>window.SUP?SUP.view():'',msus:()=>window.SUB?SUB.panel():'',pcu:()=>window.SUB?SUB.cuentasView():'',saber:()=>window.SABER?SABER.view():'',periodo:()=>window.PER?PER.view(false):'',examc:()=>window.PER?PER.view(false):'',recup:()=>window.PER?PER.view(false):'',saberimp:()=>window.SIMP?SIMP.view():'',asis:()=>window.ASIS?ASIS.view():'',aclase:()=>window.ACL?ACL.view():'',asistencias:()=>window.ACL?ACL.view():'',subirp:()=>window.SUBP?SUBP.view():'',planeador:()=>window.PLN?PLN.view():'',diario:()=>window.PLN?PLN.view():'',taller:()=>window.TAL?TAL.view():'',msgs:()=>window.MSG?MSG.view():'',listas:()=>window.LST?LST.view():'',cgrupos:()=>window.CGR?CGR.view():'',exia:vExIA,dipl:()=>window.CST?CST.view():'',obsv:()=>window.OBS?OBS.view():'',fseg:()=>window.OBS?OBS.view():'',mencion:()=>window.CST?CST.view():'',guias:()=>window.GUI?GUI.view('guias'):'',guiasadm:()=>window.GUI?GUI.view('guiasadm'):'',bancoia:()=>window.BIA?BIA.view():'',aud:()=>window.AUD?AUD.view():'',icfes:()=>window.ICF?ICF.view():'',infs:()=>window.PRD?PRD.view():'',claseia:()=>window.CIA?CIA.view():'',formatos:()=>window.FMI?FMI.view():'',recia:()=>window.RIA?RIA.view():'',libro:()=>window.BIB?BIB.view('libro'):'',familias:()=>window.BIB?BIB.view('familias'):'',cobdoc:()=>window.BIB?BIB.view('cobdoc'):'',cobrec:()=>window.BIB?BIB.view('cobrec'):'',biblio:()=>window.BIB?BIB.view('biblio'):'',talleria:()=>window.TIA?TIA.view():'',reun:()=>window.REU?REU.view():'',permisos:()=>window.PERM?PERM.view():'',diag:()=>window.SIMP?SIMP.view():'',semanal:()=>window.SIMP?SIMP.view():'',virtual:()=>window.VIRT?VIRT.view():'',plan:()=>window.DOCP?DOCP.view('plan'):'',diario:()=>window.PLN?PLN.view():'',preg:vPreg,clase:vClase,lb:vLb}[tab]||(()=>tab==='banco'?(window.BANCO?BANCO.view():''):['dhor','mhor'].includes(tab)?(window.HZUI?HZUI.view(tab):''):window.DIR?DIR.view(tab):''))();
-  if((prof||isDir())&&window.AulaDashboard){
+  const tabs=isSec()?[['secretaria','🗂️ Secretaría'],['perfil','👤 Mi perfil'],['sop','🛠️ Soporte']]:isDir()?dirTabs():prof?[['prof','📊 Panel'],...(M.is_admin?[['doc','👩‍🏫 Docentes'+(D.pend?' ('+D.pend+')':'')],['dadm','🏫 Rectores y coordinadores'+(D.pendDir?' ('+D.pendDir+')':'')],['banco','📦 Banco (paquetes)']]:[]),['cur','👥 Cursos y estudiantes'],['simp','🚀 Simulacros y tareas'],['imp','🖨️ Imprimir'],['cal','📷 Calificar'],['preg','📚 Preguntas'],['subirp','📥 Subir preguntas'],['clase','🎥 Clase'],['taller','📝 Talleres'],['aclase','✋ Asistencia a clase'],['asis','🕒 Mi asistencia'],['mhor','🗓 Mi horario']]:[['sim','📝 Mis simulacros y tareas'],['saber','🎯 Simulacros Saber 11'],...(window.VMODE&&VMODE.on()?[['periodo','🧾 Exámenes virtuales'],['virtual','📎 Talleres y entregas'],['clase','🎥 Clase virtual']]:[]),['miasis','📋 Mis asistencias y notas'],['miplan','🎯 Mi plan de estudio'],['labs','🔬 Laboratorios'],['guias','📎 Guías de trabajo'],['est','📊 Mis estadísticas'],['med','🏆 Logros'],['lb','🏅 Ranking']];
+  const body=({sim:vSim,simp:vSimP,cur:vCur,imp:vImp,cal:vCal,doc:vDoc,est:vEst,med:vMed,prof:vProf,secretaria:vSecretaria,secdeleg:()=>window.SECDEL?SECDEL.view():'',anal:()=>window.ANA?ANA.view():'',revdoc:()=>window.REV?REV.view():'',docped:()=>window.DPD?DPD.view():'',miasis:()=>window.EMI?EMI.view():'',acad:()=>window.ACAD?ACAD.view():'',miplan:()=>window.ACAD?ACAD.viewEst():'',labs:()=>window.LAB?LAB.view():'',perfil:()=>window.AulaDashboard?AulaDashboard.perfil(M,D.email):'',sop:()=>window.SUP?SUP.view():'',msus:()=>window.SUB?SUB.panel():'',pcu:()=>window.SUB?SUB.cuentasView():'',saber:()=>window.SABER?SABER.view():'',ceval:()=>window.CEVAL?CEVAL.view():'',periodo:()=>window.PER?PER.view(false):'',examc:()=>window.PER?PER.view(false):'',recup:()=>window.PER?PER.view(false):'',saberimp:()=>window.SIMP?SIMP.view():'',asis:()=>window.ASIS?ASIS.view():'',aclase:()=>window.ACL?ACL.view():'',asistencias:()=>window.ACL?ACL.view():'',subirp:()=>window.SUBP?SUBP.view():'',planeador:()=>window.PLN?PLN.view():'',diario:()=>window.PLN?PLN.view():'',taller:()=>window.TAL?TAL.view():'',msgs:()=>window.MSG?MSG.view():'',listas:()=>window.LST?LST.view():'',cgrupos:()=>window.CGR?CGR.view():'',exia:vExIA,dipl:()=>window.CST?CST.view():'',obsv:()=>window.OBS?OBS.view():'',fseg:()=>window.OBS?OBS.view():'',mencion:()=>window.CST?CST.view():'',guias:()=>window.GUI?GUI.view('guias'):'',guiasadm:()=>window.GUI?GUI.view('guiasadm'):'',bancoia:()=>window.BIA?BIA.view():'',aud:()=>window.AUD?AUD.view():'',icfes:()=>window.ICF?ICF.view():'',infs:()=>window.PRD?PRD.view():'',claseia:()=>window.CIA?CIA.view():'',formatos:()=>window.FMI?FMI.view():'',recia:()=>window.RIA?RIA.view():'',libro:()=>window.BIB?BIB.view('libro'):'',familias:()=>window.BIB?BIB.view('familias'):'',cobdoc:()=>window.BIB?BIB.view('cobdoc'):'',cobrec:()=>window.BIB?BIB.view('cobrec'):'',biblio:()=>window.BIB?BIB.view('biblio'):'',talleria:()=>window.TIA?TIA.view():'',reun:()=>window.REU?REU.view():'',permisos:()=>window.PERM?PERM.view():'',diag:()=>window.SIMP?SIMP.view():'',semanal:()=>window.SIMP?SIMP.view():'',virtual:()=>window.VIRT?VIRT.view():'',plan:()=>window.DOCP?DOCP.view('plan'):'',diario:()=>window.PLN?PLN.view():'',preg:vPreg,clase:vClase,lb:vLb}[tab]||(()=>tab==='banco'?(window.BANCO?BANCO.view():''):['dhor','mhor'].includes(tab)?(window.HZUI?HZUI.view(tab):''):window.DIR?DIR.view(tab):''))();
+  if((prof||isDir()||isSec())&&window.AulaDashboard){
     root.innerHTML=AulaDashboard.shell(D,M,tab,body,vLive(),{doc:D.pend,dir:D.pendDir});
-  }else root.innerHTML=(window.VC&&VC.on()?VC.banner():'')+`<header class="flex flex-wrap gap-3 justify-between items-center mb-4"><div><h1 class="text-2xl font-extrabold"><img src="aula360-logo-horizontal.png" alt="AULA360" style="height:46px;width:auto;object-fit:contain"></h1><p class="text-xs text-slate-500">${E(M.full_name)} · ${isDir()?(M.role==='rector'?'Rector':'Coordinador'):prof?(M.is_admin?'Administrador':'Docente'+((M.asignaturas||[]).length?' · '+E(M.asignaturas.join(', ')):'')):'Estudiante'+(M.grade?' · '+M.grade+'°':'')}</p></div><div class="flex gap-2"><button onclick="passModal()" class="text-sm px-3 py-1.5 bg-white rounded-lg shadow">🔑 Contraseña</button><button onclick="logout()" class="text-sm px-3 py-1.5 bg-white rounded-lg shadow">Salir</button></div></header>
+  }else root.innerHTML=(window.VC&&VC.on()?VC.banner():'')+`<header class="flex flex-wrap gap-3 justify-between items-center mb-4"><div><h1 class="text-2xl font-extrabold"><img src="V2/brand/kairuna-logo.svg" alt="KAIRUNA" style="height:46px;width:auto;object-fit:contain"></h1><p class="text-xs text-slate-500">${E(M.full_name)} · ${isDir()?(M.role==='rector'?'Rector':'Coordinador'):prof?(M.is_admin?'Administrador':'Docente'+((M.asignaturas||[]).length?' · '+E(M.asignaturas.join(', ')):'')):'Estudiante'+(M.grade?' · '+M.grade+'°':'')}</p></div><div class="flex gap-2"><button onclick="passModal()" class="text-sm px-3 py-1.5 bg-white rounded-lg shadow">🔑 Contraseña</button><button onclick="logout()" class="text-sm px-3 py-1.5 bg-white rounded-lg shadow">Salir</button></div></header>
   <div id="livebar">${vLive()}</div>
   <nav class="aic-tabs mb-4">${tabs.map(([k,l])=>`<button onclick="go('${k}')" class="px-4 py-2 rounded-lg text-sm whitespace-nowrap shadow-sm ${tab===k?'on':'bg-white'}">${l}</button>`).join('')}${M.role==='est'?`<button onclick="toggleVirtual()" class="px-4 py-2 rounded-lg text-sm whitespace-nowrap shadow-sm" style="background:${window.VMODE&&VMODE.on()?'#16a34a':'#e2e8f0'};color:${window.VMODE&&VMODE.on()?'#fff':'#334155'};font-weight:800">${window.VMODE&&VMODE.on()?'💻 Modo virtual: ACTIVADO':'🖨️ Modo virtual: apagado'}</button>`:''}</nav>${body}`;
   if(tab==='prof'&&window.AulaDashboard)AulaDashboard.mount(D,M,charts);
@@ -1126,7 +1197,7 @@ function render(){
 }
 boot();
 </script>
-<script src="dashboard.js?v=42"></script>
+<script src="dashboard.js?v=46"></script>
 <script src="layout.js?v=3" defer></script>
 <script src="modo.js?v=7" defer></script>
 <script src="formatos.js?v=1" defer></script>
