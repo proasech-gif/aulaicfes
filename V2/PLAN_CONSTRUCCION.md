@@ -150,3 +150,6 @@ El módulo de listados ahora detecta documentos repetidos dentro del mismo archi
 ## Tablero evaluativo por grado y asignatura — 9 de diciembre de 2026
 
 Se amplió el tablero directivo con desglose de intentos de la fuente `attempts` por grado y asignatura. Se mantiene separado de los agregados de pruebas de periodo y Saber 11 para no mezclar poblaciones ni atribuirles campos que no existen. El desglose utiliza únicamente registros visibles por RLS, no muestra identificadores ni nombres de estudiantes y limita la presentación a las ocho categorías con más intentos.
+
+
+La importación también identifica las filas no interpretables (excepto encabezados comunes) y las presenta en el panel de problemas para que el responsable corrija el archivo antes de guardar; ya no descarta silenciosamente esas líneas.
