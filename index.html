@@ -909,8 +909,7 @@ async function loadPreg(){
     sb.from('questions').select('id',{count:'exact',head:true}).eq('grade',QF.g).eq('subject',QF.s).eq('status','published'),
     sb.from('questions').select('id',{count:'exact',head:true}).eq('grade',QF.g).eq('subject',QF.s)
   ]);
-  if(cntOn.error||cntRev.error||cntAll.error)throw cntOn.error||cntRev.error||cntAll.error;
-  D.pstat={on:cntOn.count||0,rev:cntRev.count||0,tot:cntAll.count||0};
+  D.pstat=cntOn.error||cntRev.error||cntAll.error?{on:null,rev:null,tot:null}:{on:cntOn.count||0,rev:cntRev.count||0,tot:cntAll.count||0};
   if(M&&M.is_admin){
     D.pclassCache=D.pclassCache||{};const ck=QF.g+'|'+QF.s;
     if(!D.pclassCache[ck]){
@@ -1137,7 +1136,7 @@ function vPreg0(){
   <div class="grid sm:grid-cols-4 gap-3"><label class="text-sm">Grado<select class="w-full border rounded-lg p-2 mt-1" onchange="QF.g=+this.value;QF.s='';QF.p=0;go('preg')">${gs.map(g=>`<option ${g==QF.g?'selected':''}>${g}</option>`).join('')}</select></label>
   <label class="text-sm">Materia<select class="w-full border rounded-lg p-2 mt-1" onchange="QF.s=this.value;QF.p=0;go('preg')">${subs.map(s=>`<option ${s==QF.s?'selected':''}>${E(s)}</option>`).join('')}</select></label>
   ${adm?`<label class="text-sm">Mostrar<select class="w-full border rounded-lg p-2 mt-1" onchange="QF.f=this.value;QF.p=0;go('preg')">${F.map(([k,l])=>`<option value="${k}" ${k==QF.f?'selected':''}>${l}</option>`).join('')}</select></label><label class="text-sm">Clasificación<select class="w-full border rounded-lg p-2 mt-1" onchange="QF.cl=this.value;QF.p=0;go('preg')">${CL.map(([k,l])=>`<option value="${k}" ${k==QF.cl?'selected':''}>${l}</option>`).join('')}</select></label>`:''}</div>
-  <p class="text-sm text-slate-600">${E(QF.s)} · ${QF.g}°: <b>${st.tot}</b> preguntas${adm?` · <b>${st.on}</b> visibles para estudiantes · <b>${st.rev}</b> revisadas`:''}</p>
+  <p class="text-sm text-slate-600">${E(QF.s)} · ${QF.g}°: <b>${st.tot==null?'—':st.tot}</b> preguntas${adm?` · <b>${st.on==null?'—':st.on}</b> visibles para estudiantes · <b>${st.rev==null?'—':st.rev}</b> revisadas`:''}</p>
   ${adm&&D.pclass?`<p class="text-xs text-amber-700">Clasificación pendiente en este grado y asignatura: ${D.pclass.tema} sin tema · ${D.pclass.subtema} sin subtema · ${D.pclass.competencia} sin competencia · ${D.pclass.componente} sin componente · ${D.pclass.evidencia} sin evidencia.</p>`:''}
   ${adm?`<div class="flex flex-wrap gap-2"><button onclick="bulk({active:true},'Mostrar')" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm">Mostrar todas</button><button onclick="bulk({active:false},'Ocultar')" class="px-4 py-2 rounded-lg bg-slate-200 text-sm">Ocultar todas</button><button onclick="bulk({status:'published'},'Marcar como revisadas')" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm">Marcar todas revisadas</button></div>`:''}</div>
   ${(D.pq||[]).map(q=>{const kk=Array.isArray(q.question_keys)?q.question_keys[0]:q.question_keys,c=kk?kk.correct:-1;return`<div class="border rounded-xl p-4 space-y-2 text-sm ${q.active?'bg-white':'bg-slate-100'}"><div class="flex flex-wrap justify-between gap-2 text-xs text-slate-500"><span>${E(q.ext_id||'ejemplo')} · ${E(q.difficulty||'')}</span>${adm?`<span>${q.active?'👁 Visible':'🚫 Oculta'} · ${q.status==='published'?'✅ Revisada':'📝 Borrador'}</span>`:''}</div>
