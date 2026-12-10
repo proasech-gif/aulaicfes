@@ -249,7 +249,7 @@ const api={
     const fecha=new Date().toLocaleDateString('es-CO');
     const resumen='Resultado de «'+t.data.titulo+'»: '+row.correctas+'/'+row.respuestas+' respuestas correctas ('+(row.porcentaje==null?'sin porcentaje':row.porcentaje+'%')+'), '+row.preguntas+' pregunta(s).';
     const nota=fecha+' · '+resumen+'\nAcción docente: '+accion.trim();
-    fila.mejoramiento=[String(fila.mejoramiento||'').trim(),nota].filter(Boolean).join('\n\n');
+    fila.mejoramiento=[String(fila.mejoramiento||'').trim(),nota].filter(Boolean).join('\n\n');fila.mejoramiento_estado='pendiente';
     const upd=await sb.from('planes_area').update({malla:m,updated_at:new Date().toISOString()}).eq('id',p.data.id);
     if(upd.error)return err(upd.error);
     toast('✅','Acción registrada','Se guardó en el tema correspondiente del Plan de Área.'); 
