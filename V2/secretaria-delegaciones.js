@@ -39,9 +39,9 @@
     if(!id)return msg('Selecciona una cuenta de Secretaría aprobada.');
     if(!desde||!hasta)return msg('Indica la fecha de inicio y vencimiento.');
     const a=new Date(desde+'T00:00:00'),b=new Date(hasta+'T23:59:59');
-    if(!(b>a)||((b-a)/86400000)>90)return msg('La vigencia debe ser posterior al inicio y no superar 90 días.');
-    const btn=document.getElementById('sd-crear');if(btn){btn.disabled=true;btn.textContent='Guardando…'}
+    if(!(b>a)||((b-a)/86400000)>=90)return msg('La vigencia debe ser posterior al inicio y no superar 90 días.');
     const permisos=[...document.querySelectorAll('input[name=sd-perm]:checked')].map(x=>x.value);if(!permisos.length)return msg('Selecciona al menos un permiso.');
+    const btn=document.getElementById('sd-crear');if(btn){btn.disabled=true;btn.textContent='Guardando…'}
     const r=await sb.rpc('secretaria_crear_delegacion',{p_secretaria_id:id,p_permisos:permisos,p_vigente_desde:a.toISOString(),p_vence_at:b.toISOString()});
     if(r.error){if(btn){btn.disabled=false;btn.textContent='Conceder permiso'}return msg(r.error.message||'No se pudo crear la delegación.')}
     toast('✅','Permiso concedido','La delegación quedó registrada en el servidor.');await load();render();
@@ -58,7 +58,7 @@
     if(ins.error){await sb.storage.from('formatos-inst').remove([path]);return msg(ins.error.message);}
     toast('✅','Documento recibido','Se guardó en el archivo institucional.');await load();render();
   }
-  async function descargarDocumento(path){const r=await sb.storage.from('formatos-inst').createSignedUrl(path,120);if(r.error)return msg(r.error.message);window.open(r.data.signedUrl,'_blank','noopener');}
+  async function descargarDocumento(path){const r=await sb.storage.from('formatos-inst').createSignedUrl(path,120);if(r.error)return msg(r.error.message);window.location.assign(r.data.signedUrl);}
   async function revocar(id){
     if(!confirm('¿Revocar inmediatamente esta delegación? La Secretaría perderá este permiso.'))return;
     const r=await sb.rpc('secretaria_revocar_delegacion',{p_delegacion_id:id});
