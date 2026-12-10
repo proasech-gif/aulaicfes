@@ -194,3 +194,14 @@ Se reforzó el flujo existente de `planeador.js` sin crear tablas ni cambiar RPC
 - Se actualizó el cargador a `planeador.js?v=12` y la versión de caché PWA a `kairuna-v1.98.1`.
 
 No se modificaron tablas, políticas, RPC, datos ni Informe ICFES. El cambio está guardado en la rama de desarrollo. Pendiente: prueba autenticada con docentes y directivos de prueba, comprobación de RLS al actualizar/enviar, prueba visual en móvil/escritorio y verificación del despliegue; no se declara validado en producción.
+
+
+## Confirmación de persistencia del diario pedagógico — 9 de diciembre de 2026
+
+Se reforzaron las operaciones de edición de `docente.js` sobre `planeaciones`:
+- Cambiar tema, objetivo, estado, cumplimiento u otros campos ahora exige que el servidor devuelva el ID actualizado antes de mostrar «Guardado».
+- Aplicar un tema desde el Plan de Área también verifica la confirmación del servidor.
+- Quitar una clase solo la retira de la interfaz si el servidor confirma la eliminación.
+- Copiar la planeación semanal verifica las actualizaciones de clases existentes.
+
+Se conserva el esquema y se respeta RLS; no se cambia la política de permisos. Se actualizó el cargador a `docente.js?v=13` y el caché PWA a `kairuna-v1.98.2`. Pendiente: prueba autenticada de los casos permitidos y denegados; el chequeo automatizado de sintaxis se ejecutará sobre el siguiente commit.
