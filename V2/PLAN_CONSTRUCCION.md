@@ -116,3 +116,8 @@ Validación realizada: sintaxis JavaScript del módulo. Pendiente: prueba visual
 ## Endurecimiento de privacidad offline — 9 de diciembre de 2026
 
 La caché de lectura ahora usa lista positiva de tablas educativas y de planeación, y solo conserva la RPC docente `periodo_banco` cuando el perfil está aprobado/activo o es administrador. Se excluyen perfiles, estudiantes, asistencia, notas, intentos, resultados, mensajes, documentos y delegaciones. Las claves de caché se segmentan por usuario, rol, institución, estado de cuenta y asignaturas/grados autorizados. En la actualización se purgan entradas antiguas que no cumplan la lista permitida. La cola de escritura se conserva separada por usuario; las peticiones con respuesta ambigua requieren verificación manual.
+
+
+## Calidad de clasificación del banco — 9 de diciembre de 2026
+
+La vista del banco ahora muestra tema, subtema, competencia, componente y evidencia, y el administrador puede filtrar preguntas sin tema, sin competencia o sin componente. En la consulta de solo lectura de preguntas activas/publicadas se encontraron 10.178 registros: 8.054 sin tema, 1.480 sin competencia, 3.117 sin componente y 10.178 sin subtema ni evidencia. Estas cifras son una fotografía del banco al momento de la consulta; no se inventan clasificaciones ni se alteran preguntas. Queda pendiente una herramienta de clasificación asistida con revisión humana y registro de cambios.
