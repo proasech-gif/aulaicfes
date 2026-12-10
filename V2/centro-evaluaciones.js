@@ -28,7 +28,7 @@ const docentes=[
 function card(x){return `<button type="button" onclick="go('${x.k}')" style="text-align:left;background:#fff;border:1px solid #dce7e2;border-radius:16px;padding:17px;min-height:154px;box-shadow:0 5px 18px rgba(18,60,53,.06);display:flex;flex-direction:column;gap:8px;transition:transform .18s,border-color .18s"><span style="font-size:26px">${x.ic}</span><b style="font-size:15px;color:#123C35">${esc(x.t)}</b><span style="font-size:12.5px;line-height:1.45;color:#52645f">${esc(x.d)}</span><span style="margin-top:auto;font-size:11px;font-weight:800;color:#168675">${esc(x.tag)} ↗</span></button>`}
 const tablero={rows:[],errors:[],loaded:false};
 async function cargarTablero(){
- if(!isDir()||!window.sb){tablero.loaded=true;return}
+ if(!isDir()||typeof sb==='undefined'){tablero.loaded=true;return}
  const defs=[['attempts','created_at,correct_count,total','correct_count'],['periodo_intentos','created_at,correct,total','correct'],['saber_attempts','created_at,correct,total','correct']];
  const desde=new Date();desde.setMonth(desde.getMonth()-11);desde.setDate(1);desde.setHours(0,0,0,0);
  const rs=await Promise.all(defs.map(async d=>{try{const r=await sb.from(d[0]).select(d[1]).gte('created_at',desde.toISOString()).limit(5000);if(r.error)throw r.error;return {name:d[0],rows:r.data||[],field:d[2]}}catch(e){return {name:d[0],rows:[],error:true}}}));
