@@ -205,3 +205,8 @@ Se reforzaron las operaciones de edición de `docente.js` sobre `planeaciones`:
 - Copiar la planeación semanal verifica las actualizaciones de clases existentes.
 
 Se conserva el esquema y se respeta RLS; no se cambia la política de permisos. Se actualizó el cargador a `docente.js?v=13` y el caché PWA a `kairuna-v1.98.2`. Pendiente: prueba autenticada de los casos permitidos y denegados; el chequeo automatizado de sintaxis se ejecutará sobre el siguiente commit.
+
+
+## Seguimiento curricular en tiempo real — 9 de diciembre de 2026
+
+El diario pedagógico recalcula el bloque de seguimiento semanal al guardar cambios de tema, estado u observaciones, evitando que los KPIs queden desactualizados. Se exige tema antes de marcar una clase como dictada y justificación antes de marcarla como no dictada o reprogramada. Los estados continúan separados y la coincidencia con el Plan de Área no se interpreta como evidencia de aprendizaje. Cambios de interfaz únicamente; esquema, RLS y datos permanecen intactos.
