@@ -125,3 +125,18 @@ Se amplió la bandeja de planeadores que Rectoría y Coordinación ya reciben me
 - Se conserva la nota visible de que estos conteos representan solo la bandeja autorizada y no equivalen a cobertura curricular ni al histórico completo de clases.
 
 No se amplió el acceso a datos ni se cambió la RPC, RLS o el esquema. El cargador se actualizó a `planeador.js?v=14` y la caché PWA a `kairuna-v1.98.6`. Pendiente: prueba de sesión real de Rectoría y Coordinación y comprobación de descarga CSV en navegador.
+
+
+## Tablero curricular institucional por docente y grupo — 9 de diciembre de 2026
+
+Se integró en la bandeja de Rectoría/Coordinación un tablero de seguimiento de la planeación diaria existente:
+- Consulta de solo lectura de `planeaciones` para el año calendario actual, filtrada por `colegio_id` y sujeta a RLS.
+- Cruce de nombres desde `profiles` y mallas de `planes_area`, también con el alcance de lectura del directivo.
+- Conteo diferenciado de clases dictadas, pendientes, no dictadas y reprogramadas; agrupación por docente, asignatura y curso/grupo.
+- Comparación orientativa del tema registrado frente a los temas de la malla del mismo docente, asignatura, grado y año. No se presenta como certificación de cobertura ni como medición de aprendizaje.
+- Búsqueda y filtro por estado, con actualización manual del tablero.
+- Límite explícito de 5.000 registros de planeación y 3.000 planes de área para evitar consultas sin límite. Si una consulta falla, se muestra el error y no se fabrican indicadores.
+
+No se crearon tablas, vistas, RPC, columnas ni políticas. No se modificaron datos ni el módulo Informe ICFES. Se actualizó el cargador a `planeador.js?v=15` y la caché PWA a `kairuna-v1.98.7`.
+
+Pendiente: validar con sesiones reales de Rectoría y Coordinación, confirmar alcance de la relación curso/grupo en datos históricos, probar la tabla con volúmenes superiores al límite y ejecutar regresión visual. El chequeo de sintaxis automático está en curso; no se declara despliegue en producción.
