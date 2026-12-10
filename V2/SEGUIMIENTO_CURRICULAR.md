@@ -102,3 +102,10 @@ Pruebas pendientes: flujo autenticado con docente, rechazo de actualización sin
 ## Confirmación de escrituras del diario — 9 de diciembre de 2026
 
 El diario de campo ahora comprueba que el servidor devuelva el registro actualizado o eliminado antes de reflejar la operación como exitosa en la interfaz. La carga de tema desde el Plan de Área y la copia semanal también verifican las actualizaciones de filas existentes. Esto evita mensajes de «Guardado» o desapariciones visuales cuando RLS bloquea la operación o el registro ya no está disponible. No se modifica el esquema ni se amplían permisos.
+
+
+## Actualización dinámica del seguimiento — 9 de diciembre de 2026
+
+Se corrigió la actualización del resumen semanal del diario pedagógico: después de guardar cambios de estado, tema u observaciones, la sección de seguimiento curricular se vuelve a calcular en pantalla sin recargar el módulo. El indicador conserva la distinción entre clases dictadas, no dictadas, pendientes y reprogramadas; la comparación con el Plan de Área sigue siendo aproximada y no se presenta como medición de aprendizaje.
+
+Se agregaron validaciones de consistencia en la interfaz: una clase no puede marcarse como dictada si no tiene tema registrado; una clase no dictada o reprogramada requiere justificación en Observaciones. La validación no sustituye las políticas RLS ni altera permisos. Se actualizó `docente.js?v=14` y la caché PWA `kairuna-v1.98.3`. No se modificó el esquema ni se escribieron datos en Supabase.
