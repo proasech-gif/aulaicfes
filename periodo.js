@@ -269,7 +269,7 @@ const api={
     fila.mejoramiento=[String(fila.mejoramiento||'').trim(),nota].filter(Boolean).join('\n\n');fila.mejoramiento_estado='pendiente';fila.fecha_seguimiento='';fila.mejoramiento_base={prueba_id:id,titulo:t.data.titulo,fecha:new Date().toISOString(),porcentaje:row.porcentaje,correctas:row.correctas,respuestas:row.respuestas};
     const upd=await sb.from('planes_area').update({malla:m,updated_at:new Date().toISOString()}).eq('id',p.data.id);
     if(upd.error)return err(upd.error);
-    if(upd.queued)return toast('⏳','Acción pendiente de sincronizar','El cambio quedó en la cola local; se guardará en el Plan de Área al recuperar la conexión.');
+    if(upd.queued)return toast('⚠️','Acción pendiente de verificar','La conexión falló durante el guardado. Revisa la cola local antes de reenviar para evitar duplicados.');
     toast('✅','Acción registrada','Se guardó en el tema correspondiente del Plan de Área.'); 
   },
   async analizar(id){
