@@ -157,3 +157,9 @@ Las claves de caché también quedan segmentadas por usuario, rol, institución,
 |---|---|---|---|
 | BANK-CLS-001 | Administrador | Filtrar preguntas sin tema, competencia o componente | Solo aparecen preguntas con el campo correspondiente vacío o nulo |
 | BANK-CLS-002 | Docente/administrador | Abrir una pregunta del banco | Se muestran tema, subtema, competencia, componente y evidencia; los datos ausentes se rotulan “Sin clasificar” |
+
+
+| Caso | Actor | Acción | Resultado esperado |
+|---|---|---|---|
+| BANK-CLS-003 | Administrador | Editar tema, subtema, competencia, componente y evidencia | Solo se actualizan esos metadatos; texto, opciones y clave de respuesta permanecen intactos |
+| BANK-CLS-004 | Docente | Intentar modificar clasificación por API | RLS deniega la actualización; el docente solo consulta los metadatos |
