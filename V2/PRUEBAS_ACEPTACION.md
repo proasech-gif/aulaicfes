@@ -89,3 +89,11 @@ Pendiente: prueba en navegador/dispositivo con dos cuentas distintas, inspecció
 
 
 Las claves de caché también quedan segmentadas por usuario, rol, institución, estado de aprobación/actividad y asignaturas/grados autorizados. Así, una misma cuenta que cambie de rol, institución o alcance académico no reutiliza automáticamente la caché anterior. La depuración elimina claves creadas por el formato anterior.
+
+
+| Caso | Actor | Acción | Resultado esperado |
+|---|---|---|---|
+| OFF-PRIV-001 | Docente | Abrir módulos offline | Solo se guardan tablas educativas autorizadas y contenido de preguntas para docente aprobado |
+| OFF-PRIV-002 | Cualquier rol | Consultar perfiles, asistencia, notas, resultados o mensajes | La respuesta no se incorpora a la caché de lectura |
+| OFF-PRIV-003 | Misma cuenta | Cambiar rol, institución o asignaturas autorizadas | La nueva sesión no reutiliza las claves de caché del alcance anterior |
+| OFF-PRIV-004 | Cuenta con caché previa | Actualizar a versión nueva | Las entradas antiguas fuera de lista permitida se purgan; la cola pendiente se conserva |
