@@ -27,7 +27,7 @@ Construir KAIRUNA sobre el repositorio existente y la misma instancia Supabase `
 - [x] Contrastar las cinco pruebas calificadas y tiempos con la guía oficial ICFES 2026-2; comunicar que faltan los 48 ítems auxiliares.
 - [ ] Implementar los cuestionarios auxiliares en un módulo separado, sin alterar el motor de calificación.
 - [ ] Pruebas de cuadernillos y hojas de respuesta.
-- [ ] OMR: revisión humana obligatoria de marcas ambiguas.
+- [x] OMR: las marcas dudosas quedan pendientes; el sistema bloquea el guardado hasta que el docente seleccione la opción o anule la pregunta. También bloquea fotos duplicadas y confirma reemplazos.
 - [x] Reportes por estudiante y grupo en pruebas de periodo; por área, competencia y componente en Saber 11.
 - [ ] Unificar los resultados en un tablero institucional longitudinal con filtros por año, grado y sede.
 
