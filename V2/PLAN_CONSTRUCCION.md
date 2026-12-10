@@ -183,3 +183,14 @@ Se corrigieron las referencias de marca visibles en los avisos de mensajería pa
 
 
 El archivo documental de Secretaría incorpora búsqueda por nombre y filtro por categoría que actúan sobre los documentos ya cargados y autorizados, sin ampliar las consultas ni los permisos.
+
+
+## Endurecimiento del planeador pedagógico — 9 de diciembre de 2026
+
+Se reforzó el flujo existente de `planeador.js` sin crear tablas ni cambiar RPC:
+- El guardado valida fecha real, asignatura y grado antes de escribir.
+- Al actualizar, solicita confirmación del registro devuelto; si RLS no permite modificar o el registro ya no es visible, se informa que no se actualizó en lugar de mostrar un falso éxito.
+- El envío valida los destinatarios permitidos (Rectoría y/o Coordinación), exige tema/unidad y al menos una actividad registrada en secuencia didáctica o desarrollo real.
+- Se actualizó el cargador a `planeador.js?v=12` y la versión de caché PWA a `kairuna-v1.98.1`.
+
+No se modificaron tablas, políticas, RPC, datos ni Informe ICFES. El cambio está guardado en la rama de desarrollo. Pendiente: prueba autenticada con docentes y directivos de prueba, comprobación de RLS al actualizar/enviar, prueba visual en móvil/escritorio y verificación del despliegue; no se declara validado en producción.
