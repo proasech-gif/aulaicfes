@@ -555,28 +555,38 @@ function seguimientoSemanaHTML(){
   const counts={dictada:0,no_dictada:0,pendiente:0,reprogramada:0};
   rows.forEach(x=>{if(Object.prototype.hasOwnProperty.call(counts,x.estado))counts[x.estado]++});
   const dictadas=rows.filter(x=>x.estado==='dictada');
-  let verificables=0,coinciden=0;
+  let verificables=0,coinciden=0,sinPlan=0,sinTema=0;
+  const grupos=new Map();
+  const coincide=(a,b)=>{const x=norm(a),y=norm(b);return !!x&&!!y&&(x===y||(x.length>=12&&y.length>=12&&(x.includes(y)||y.includes(x))))};
   dictadas.forEach(it=>{
-    const p=planParaItem(it);if(!p||!it.tema)return;
+    const p=planParaItem(it);
+    if(!p){sinPlan++;return}
+    const key=norm(it.asignatura)+'|'+norm(it.curso);
+    if(!grupos.has(key))grupos.set(key,{asignatura:it.asignatura,curso:it.curso,total:0,conTema:0,coinciden:0,sinTema:0});
+    const g=grupos.get(key);g.total++;
+    if(!String(it.tema||'').trim()){sinTema++;g.sinTema++;return}
     const temas=p.malla.periodos.flatMap(per=>(per.filas||[]).map(f=>String(f.tema||'').trim()).filter(Boolean));
-    if(!temas.length)return;
-    verificables++;
-    const tema=norm(it.tema);
-    if(temas.some(t=>{const n=norm(t);return n===tema||(n.length>=12&&tema.length>=12&&(n.includes(tema)||tema.includes(n)))}))coinciden++;
+    if(!temas.length){sinPlan++;return}
+    verificables++;g.conTema++;
+    if(temas.some(t=>coincide(t,it.tema))){coinciden++;g.coinciden++}
   });
-  const k=(n,l)=>`<div class="dcp-kpi"><b>${n}</b><span>${l}</span></div>`;
-  return `<section class="aic-card" style="margin:0 0 16px;padding:16px 18px">
+  const k=(n,l)=>\`<div class="dcp-kpi"><b>\${n}</b><span>\${l}</span></div>\`;
+  const detalle=[...grupos.values()].sort((a,b)=>String(a.asignatura).localeCompare(String(b.asignatura),'es')).map(g=>{
+    const pct=g.conTema?Math.round(g.coinciden/g.conTema*100):0;
+    return \`<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 0;border-top:1px solid #dce9df"><div><b>\${esc(g.asignatura||'Sin asignatura')}</b> <span class="dcp-help">\${esc(g.curso||'')}</span><div class="dcp-help">\${g.total} dictadas · \${g.sinTema} sin tema registrado</div></div><div style="text-align:right"><b>\${g.coinciden}/\${g.conTema}</b><div class="dcp-help">\${g.conTema?pct+'% de coincidencia':'Sin datos comparables'}</div></div></div>\`;
+  }).join('');
+  return \`<section class="aic-card" style="margin:0 0 16px;padding:16px 18px">
     <div class="aic-card-head"><div><h3>Seguimiento de mi semana</h3><p>Resumen de tus registros guardados. Las clases pendientes no se cuentan como dictadas.</p></div></div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;margin-top:10px">
-      ${k(rows.length,'Clases registradas')}${k(counts.dictada,'Dictadas')}${k(counts.no_dictada,'No dictadas')}${k(counts.pendiente,'Pendientes')}${k(counts.reprogramada,'Reprogramadas')}
+      \${k(rows.length,'Clases registradas')}\${k(counts.dictada,'Dictadas')}\${k(counts.no_dictada,'No dictadas')}\${k(counts.pendiente,'Pendientes')}\${k(counts.reprogramada,'Reprogramadas')}
     </div>
     <div style="margin-top:12px;padding:11px 13px;background:#f3f7f4;border-radius:10px">
-      <b style="font-size:13px;color:#123c35">Relación con el Plan de Área</b>
-      <p class="dcp-help" style="margin:4px 0 0">${verificables?coinciden+' de '+verificables+' clases dictadas con tema y plan coinciden textualmente con un tema registrado.':'Aún no hay suficientes clases dictadas con tema y Plan de Área asociado para calcular coincidencias.'} Este indicador es aproximado; no mide aprendizaje ni reemplaza la revisión docente.</p>
+      <b style="font-size:13px;color:#123c35">Relación con el Plan de Área por asignatura y grupo</b>
+      <p class="dcp-help" style="margin:4px 0 0">\${verificables?coinciden+' de '+verificables+' clases dictadas con tema coinciden textualmente con un tema del plan.':'Aún no hay clases dictadas con tema y Plan de Área asociado para comparar.'} \${sinPlan?' '+sinPlan+' registros no tuvieron un plan o temas disponibles.':''} \${sinTema?' '+sinTema+' clases dictadas no tienen tema registrado.':''} La coincidencia es aproximada; no mide aprendizaje ni reemplaza la revisión docente.</p>
+      \${detalle?'<div style="margin-top:8px">'+detalle+'</div>':'<p class="dcp-help">El desglose aparecerá cuando existan clases dictadas asociadas a planes de área.</p>'}
     </div>
-  </section>`;
+  </section>\`;
 }
-
 function vDiario(){
   if(!S.fecha)S.fecha=hoy();
   const wk=lunes(S.fecha),dia=itemsDia(S.fecha),h=S.hz;
