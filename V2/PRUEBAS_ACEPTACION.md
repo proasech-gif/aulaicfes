@@ -73,7 +73,7 @@ Validación realizada: sintaxis JavaScript de `offline.js`. Pendiente: pruebas d
 
 ## Línea base protegida del Informe ICFES
 
-Al 10 de diciembre de 2026, estos archivos del motor e interfaz del Informe ICFES conservan exactamente el mismo SHA de contenido que `main`:
+Al 9 de diciembre de 2026, estos archivos del motor e interfaz del Informe ICFES conservan exactamente el mismo SHA de contenido que `main`:
 - `icfes.js`: `8fdaf8653566069d03f674ac5bed32f55876a204`
 - `analisis_motor.js`: `fc4d91f9446bac527898e0fa2f932aca8e826a9f`
 - `analisis.js`: `0cf4a6759444e449a36885bf7057009deccd3c00`
