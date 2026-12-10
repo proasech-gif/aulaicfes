@@ -254,3 +254,7 @@ Pendiente: prueba funcional con dos cuentas autorizadas y archivos reales.
 
 
 | FMT-ERR-01 | Fallar consulta de formatos | Se muestra un aviso de error y no un estado vacío engañoso |
+
+
+| SEC-DOC-01 | Buscar por nombre de documento | La lista filtra localmente los documentos ya autorizados |
+| SEC-DOC-02 | Filtrar por categoría | Se muestran solo documentos de la categoría seleccionada |
