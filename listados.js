@@ -4,7 +4,7 @@ window.LST=(function(){
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const R=()=>render();
 const FM={word:'Word (.docx)',pdf:'PDF',excel:'Excel o CSV'};
-let Z={grado:'',grupo:'',fmt:'word',rows:[],bad:[],fname:'',lista:[],busy:false};
+let Z={grado:'',grupo:'',fmt:'word',rows:[],bad:[],dupes:[],fname:'',lista:[],busy:false};
 const inp='style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px"';
 async function load(){
   const r=await sb.from('colegio_estudiantes').select('grado,grupo').limit(5000);if(r.error)throw r.error;
@@ -13,7 +13,7 @@ async function load(){
 }
 const gl=g=>g===0?'Transición':g+'°';
 function proc(lines){
-  const seen=new Set(),rows=[],bad=[];
+  const seen=new Set(),rows=[],bad=[],dupes=[];
   lines.forEach(l=>{l=(l||'').trim();if(!l)return;const p=parseLine(l);
     if(!p){return}
     p.document=(p.document||'').replace(/\D/g,'');
@@ -21,14 +21,14 @@ function proc(lines){
     if(p.document.length<5)why.push('falta el número de documento');
     if(pal.length<2)why.push('falta el nombre completo');
     if(why.length){bad.push({l,why:why.join(' y ')});return}
-    if(seen.has(p.document))return;seen.add(p.document);rows.push(p)});
-  Z.rows=rows;Z.bad=bad;
+    if(seen.has(p.document)){dupes.push({nombre:p.full_name,document:p.document});return}seen.add(p.document);rows.push(p)});
+  Z.rows=rows;Z.bad=bad;Z.dupes=dupes;
 }
 function view(){
   const gr=[...Array(12).keys()];
-  const vista=Z.rows.length||Z.bad.length?`<div style="margin-top:12px"><b>${Z.rows.length} estudiantes encontrados</b> en ${e(Z.fname)}${Z.bad.length?` · <span style="color:#b91c1c">${Z.bad.length} fila(s) con datos incompletos (no se guardarán)</span>`:''}
+  const vista=Z.rows.length||Z.bad.length?`<div style="margin-top:12px"><b>${Z.rows.length} estudiantes encontrados</b> en ${e(Z.fname)}${Z.bad.length?` · <span style="color:#b91c1c">${Z.bad.length} fila(s) con datos incompletos (no se guardarán)</span>`:''}${Z.dupes.length?` · <span style="color:#b45309">${Z.dupes.length} documento(s) repetido(s) dentro del archivo; se conserva la primera fila</span>`:''}
    <div class="aic-table-wrap" style="max-height:300px;overflow:auto;margin-top:6px"><table><thead><tr><th>#</th><th>NOMBRE COMPLETO</th><th>DOCUMENTO</th><th>CORREO (opcional)</th></tr></thead><tbody>${Z.rows.map((x,i)=>`<tr><td>${i+1}</td><td>${e(x.full_name)}</td><td>${e(x.document)}</td><td>${e(x.email||'')}</td></tr>`).join('')}</tbody></table></div>
-   ${Z.bad.length?`<details style="margin-top:6px;font-size:12px;color:#b91c1c"><summary>Ver filas con problemas</summary>${Z.bad.slice(0,30).map(b=>`<div>${e(b.l)} — ${b.why}</div>`).join('')}</details>`:''}
+   ${Z.bad.length?`<details style="margin-top:6px;font-size:12px;color:#b91c1c"><summary>Ver filas con problemas</summary>${Z.bad.slice(0,30).map(b=>`<div>${e(b.l)} — ${b.why}</div>`).join('')}</details>`:''}${Z.dupes.length?`<details style="margin-top:6px;font-size:12px;color:#92400e"><summary>Ver documentos repetidos</summary>${Z.dupes.slice(0,50).map(b=>`<div>${e(b.nombre)} — ${e(b.document)}</div>`).join('')}</details>`:''}
    <div style="margin-top:10px"><button onclick="LST.guardar()" ${Z.busy?'disabled':''} style="background:#16a34a;color:#fff;padding:10px 16px;border-radius:10px;font-weight:800">💾 Guardar listado de ${Z.grado===''?'…':gl(+Z.grado)} ${e(Z.grupo)}</button></div></div>`:'';
   const ya=Z.lista.map(x=>`<tr><td>${gl(x.grado)}</td><td>${e(x.grupo)}</td><td>${x.n}</td><td><button class="aic-link" onclick="LST.borrar(${x.grado},'${e(x.grupo)}')">🗑 Quitar</button></td></tr>`).join('');
   return`<div style="display:grid;gap:14px"><div class="aic-card" style="padding:16px"><h3 style="font-weight:800;font-size:17px">📋 Subir listado de estudiantes</h3>
@@ -43,7 +43,7 @@ function view(){
 const api={
   load,view,
   set grupo(v){Z.grupo=v},
-  set(k,v){Z[k]=v;if(k==='fmt'){Z.rows=[];Z.bad=[];Z.fname=''}R()},
+  set(k,v){Z[k]=v;if(k==='fmt'){Z.rows=[];Z.bad=[];Z.dupes=[];Z.fname=''}R()},
   async leer(f){
     if(!f)return;
     const ext=(f.name.split('.').pop()||'').toLowerCase(),ok={excel:['xlsx','xls','csv'],word:['docx'],pdf:['pdf']}[Z.fmt]||[];
@@ -62,8 +62,8 @@ const api={
       const all=Z.rows.map(x=>({full_name:x.full_name,document:x.document,email:x.email||null}));
       for(let i=0;i<all.length;i+=500){const r=await sb.rpc('rector_cargar_lista',{p_grado:+Z.grado,p_grupo:Z.grupo,p_rows:all.slice(i,i+500)});if(r.error)throw r.error;ok+=r.data.ok;om+=r.data.omitidos}
     }catch(x){Z.busy=false;return err(x)}
-    Z.busy=false;toast('✅','Listado guardado',ok+' estudiantes en '+gl(+Z.grado)+' '+Z.grupo.toUpperCase()+'.');
-    Z.rows=[];Z.bad=[];Z.fname='';Z.grupo='';await load();R();
+    Z.busy=false;toast('✅','Listado guardado',ok+' estudiantes guardados en '+gl(+Z.grado)+' '+Z.grupo.toUpperCase()+'. '+om+' omitidos por existir previamente o por reglas del servidor.');
+    Z.rows=[];Z.bad=[];Z.dupes=[];Z.fname='';Z.grupo='';await load();R();
   },
   async borrar(g,gr){
     if(!confirm('¿Quitar el listado de '+gl(g)+' '+gr+'? Los estudiantes que ya tienen cuenta no se tocan.'))return;
