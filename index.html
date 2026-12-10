@@ -68,7 +68,7 @@ const LOGO='https://pmigzkhhqxzhspqmkbvf.supabase.co/storage/v1/object/public/sc
 const LGU=p=>p?(String(p).startsWith('local:')?location.origin+'/'+String(p).slice(6):LOGO+encodeURI(p)):''; /* logo del colegio; si nadie lo ha subido NO se muestra ninguno */
 const MEDALS={first:['🥇','Primer Paso','Completar tu primer simulacro'],perfect:['🧠','Mente Brillante','100% de respuestas correctas'],clock:['⏱️','Contra el Reloj','Terminar con más de la mitad del tiempo restante'],streak:['🔥','Constante','Completar 3 simulacros'],high:['⭐','Alto Puntaje','Obtener 80 o más']};
 const isDir=()=>!!M&&(M.role==='rector'||M.role==='coordinador');
-const isSec=()=>!!M&&M.role==='secretaria';
+const isSec=()=>!!M&&!M.is_admin&&M.role==='secretaria';
 const secTabs=['secretaria','perfil','sop'];
 const secPuede=t=>!isSec()||secTabs.includes(t);
 function vSecretaria(){return `<div class="bg-white rounded-2xl p-5 shadow space-y-3"><div class="text-3xl">🗂️</div><h2 class="text-xl font-extrabold">Espacio de Secretaría</h2><p class="text-sm text-slate-600">Esta cuenta está identificada como Secretaría de ${E(M.school_name||M.school_other||'la institución')}.</p><div class="rounded-xl p-3 text-sm" style="background:#fff7ed;border:1px solid #fed7aa"><b>Acceso protegido.</b><p class="mt-1">Los permisos delegados por Rectoría aún no están configurados en esta versión. Por seguridad, esta cuenta no hereda permisos de rector, coordinador ni docente.</p></div><p class="text-sm text-slate-600">Mientras se implementa la delegación institucional, están disponibles únicamente el perfil y el soporte técnico.</p></div>`}
