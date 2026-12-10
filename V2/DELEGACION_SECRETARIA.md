@@ -103,7 +103,7 @@ Crear, solo tras autorización expresa:
 - [x] Inspeccionar en solo lectura políticas actuales de `profiles` y confirmar que `permisos` tiene otro propósito.
 - [x] Aplicar migración aditiva en el proyecto Supabase existente.
 - [x] Crear funciones de servidor específicas, permisos de ejecución restringidos y políticas RLS.
-- [ ] Implementar interfaz real de concesión/revocación.
+- [x] Implementar interfaz real de concesión/revocación para el primer permiso.
 - [ ] Conectar el permiso `institucion.ver_datos_basicos` a una consulta institucional mínima protegida.
 - [ ] Probar con cuentas reales autorizadas antes de ampliar.
 
@@ -123,3 +123,15 @@ Las tablas solo conceden lectura a `authenticated`; las escrituras se realizan p
 **Límite importante:** todavía no se conectó el permiso a una consulta real de datos institucionales ni se construyó la pantalla de concesión/revocación. El catálogo inicial solo admite `institucion.ver_datos_basicos`. La revisión de asesores de seguridad sigue mostrando alertas preexistentes en otras funciones/tablas del proyecto; las funciones nuevas aparecen como SECURITY DEFINER ejecutables por usuarios autenticados porque son RPC protegidas y validadas. No se alteraron esas funciones preexistentes.
 
 No se han creado delegaciones ni se han otorgado permisos a usuarios reales. La función no habilita acceso efectivo a datos hasta que la consulta destino compruebe `secretaria_tiene_permiso('institucion.ver_datos_basicos')`.
+
+
+## Actualización de interfaz — 2026-12-09
+Se incorporó `V2/secretaria-delegaciones.js` y se integró en `index.html`:
+- Rectoría dispone de la pestaña **Delegaciones de Secretaría**.
+- Lista las cuentas aprobadas devueltas por `secretaria_listar_cuentas()`.
+- Concede el permiso inicial `institucion.ver_datos_basicos` con fecha de inicio y vencimiento (máximo 90 días), mediante `secretaria_crear_delegacion()`.
+- Muestra historial y permite revocar mediante `secretaria_revocar_delegacion()`.
+- Secretaría ve sus permisos vigentes y el estado de sus delegaciones; no recibe privilegios heredados.
+- Se añadió el módulo al precaché offline y se incrementó la versión del service worker a `kairuna-v1.12.0`.
+
+Validación realizada: sintaxis del módulo, scripts inline de `index.html` y service worker. No se ha realizado todavía una prueba funcional en navegador con cuentas reales. El permiso no se presenta como acceso efectivo a información hasta conectar una consulta institucional mínima que lo verifique en servidor.
