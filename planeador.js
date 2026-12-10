@@ -7,7 +7,7 @@ const isDoc=()=>M&&M.role==='prof',isRec=()=>M&&M.role==='rector',isDir=()=>M&&(
 const R=()=>render();
 const hoy=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Bogota'});
 const fF=d=>d?new Date(d.length<=10?d+'T12:00:00':d).toLocaleDateString('es-CO',{day:'2-digit',month:'short',year:'numeric'}):'';
-let Z={vista:'doc',hist:[],areasTbl:[],dia:0,cfg:null,lista:[],cur:null,cursos:[],planes:[],rec:[],ver:null,tema:'',busy:false};
+let Z={vista:'doc',hist:[],areasTbl:[],dia:0,cfg:null,lista:[],cur:null,cursos:[],planes:[],rec:[],ver:null,filtro:{q:'',asig:'',grado:'',estado:''},tema:'',busy:false};
 const MOM=[['Exploración','Activación de saberes previos'],['Estructuración','Construcción / explicación'],['Práctica y ejecución','Aplicación guiada o autónoma'],['Transferencia','Uso en contexto / resolución'],['Valoración y cierre','Síntesis / metacognición']];
 const inp='style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-size:14px"';
 const colegio=()=>{try{return LH().l1||''}catch(x){return ''}};
@@ -149,6 +149,11 @@ function recibidos(){
   const revisados=total-pendientes;
   const docentes=new Set(Z.rec.map(x=>x.docente).filter(Boolean)).size;
   const recientes=[...Z.rec].sort((a,b)=>String(b.enviado_at||'').localeCompare(String(a.enviado_at||'')));
+  const f=Z.filtro||(Z.filtro={q:'',asig:'',grado:'',estado:''});
+  const asignaturas=[...new Set(Z.rec.map(x=>x.asignatura).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+  const grados=[...new Set(Z.rec.map(x=>String(x.grado??'')).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
+  const q=String(f.q||'').trim().toLocaleLowerCase('es');
+  const visibles=recientes.filter(x=>(!q||[x.docente,x.asignatura,x.grupo,x.grado].some(v=>String(v||'').toLocaleLowerCase('es').includes(q)))&&(!f.asig||x.asignatura===f.asig)&&(!f.grado||String(x.grado)===f.grado)&&(!f.estado||(f.estado==='pendiente'?x.estado!=='revisado':x.estado==='revisado')));
   const k=(v,l)=>`<div class="dcp-kpi"><b>${v}</b><span>${l}</span></div>`;
   return`<div class="aic-card" style="padding:16px;margin-bottom:14px">
     <h3 style="font-weight:800;margin-bottom:4px">📊 Seguimiento de planeadores recibidos</h3>
@@ -158,7 +163,15 @@ function recibidos(){
     </div>
     ${total?`<p style="font-size:12px;color:#64748b;margin:10px 0 0">Último envío recibido: <b>${fF(recientes[0].enviado_at)}</b>.</p>`:'<p style="font-size:13px;color:#64748b;margin:10px 0 0">Cuando los docentes envíen sus planeadores, aparecerán aquí.</p>'}
   </div>
-  <div class="aic-card" style="padding:16px"><h3 style="font-weight:800;margin-bottom:8px">📥 Planeadores recibidos</h3><div class="aic-table-wrap"><table style="min-width:640px"><thead><tr><th>ENVIADO</th><th>DOCENTE</th><th>FECHA CLASE</th><th>ASIGNATURA</th><th>GRADO</th><th>ESTADO</th><th></th></tr></thead><tbody>${recientes.map(x=>`<tr><td>${fF(x.enviado_at)}</td><td>${e(x.docente)}</td><td>${fF(x.fecha)}</td><td>${e(x.asignatura||'')}</td><td>${e(x.grado||'')} ${e(x.grupo||'')}</td><td>${x.estado==='revisado'?'✅ Revisado':'🟡 Por revisar'}</td><td><button class="aic-link" onclick="PLN.verRec('${x.id}')">Ver</button> <button class="aic-link" onclick="PLN.imprimirRec('${x.id}')">Imprimir</button>${x.estado!=='revisado'?` <button class="aic-link" onclick="PLN.revisado('${x.id}')">Marcar revisado</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7">Aún no has recibido planeadores.</td></tr>'}</tbody></table></div>
+  <div class="aic-card" style="padding:16px"><h3 style="font-weight:800;margin-bottom:8px">📥 Planeadores recibidos</h3>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:10px 0 14px">
+    <label style="font-size:12px;font-weight:700">Buscar docente o texto<input value="${e(f.q)}" placeholder="Nombre, asignatura o grupo" onchange="PLN.filtro('q',this.value)" style="display:block;width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:9px;margin-top:4px"></label>
+    <label style="font-size:12px;font-weight:700">Asignatura<select onchange="PLN.filtro('asig',this.value)" style="display:block;width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:9px;margin-top:4px"><option value="">Todas</option>${asignaturas.map(a=>`<option value="${e(a)}" ${f.asig===a?'selected':''}>${e(a)}</option>`).join('')}</select></label>
+    <label style="font-size:12px;font-weight:700">Grado<select onchange="PLN.filtro('grado',this.value)" style="display:block;width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:9px;margin-top:4px"><option value="">Todos</option>${grados.map(g=>`<option value="${e(g)}" ${f.grado===g?'selected':''}>${e(gl(g))}</option>`).join('')}</select></label>
+    <label style="font-size:12px;font-weight:700">Estado<select onchange="PLN.filtro('estado',this.value)" style="display:block;width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:9px;margin-top:4px"><option value="">Todos</option><option value="pendiente" ${f.estado==='pendiente'?'selected':''}>Pendientes</option><option value="revisado" ${f.estado==='revisado'?'selected':''}>Revisados</option></select></label>
+  </div>
+  <p style="font-size:12px;color:#64748b;margin-bottom:8px">Mostrando ${visibles.length} de ${total} planeadores autorizados en esta bandeja.</p>
+  <div class="aic-table-wrap"><table style="min-width:640px"><thead><tr><th>ENVIADO</th><th>DOCENTE</th><th>FECHA CLASE</th><th>ASIGNATURA</th><th>GRADO</th><th>ESTADO</th><th></th></tr></thead><tbody>${visibles.map(x=>`<tr><td>${fF(x.enviado_at)}</td><td>${e(x.docente)}</td><td>${fF(x.fecha)}</td><td>${e(x.asignatura||'')}</td><td>${e(x.grado||'')} ${e(x.grupo||'')}</td><td>${x.estado==='revisado'?'✅ Revisado':'🟡 Por revisar'}</td><td><button class="aic-link" onclick="PLN.verRec('${x.id}')">Ver</button> <button class="aic-link" onclick="PLN.imprimirRec('${x.id}')">Imprimir</button>${x.estado!=='revisado'?` <button class="aic-link" onclick="PLN.revisado('${x.id}')">Marcar revisado</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7">Aún no has recibido planeadores.</td></tr>'}</tbody></table></div>
   ${Z.ver?`<div style="margin-top:14px;border-top:1px solid #e2e8f0;padding-top:10px"><button class="aic-link" onclick="PLN.cerrarVer()" style="font-size:14px">✖ Cerrar vista</button>${Z.ver.datos&&Z.ver.datos.archivo?`<p style="margin-top:8px"><button onclick="PLN.bajar('${e(Z.ver.datos.archivo.path)}')" style="background:#246be0;color:#fff;padding:10px 14px;border-radius:10px;font-weight:700">⬇ Descargar ${e(Z.ver.datos.archivo.nombre)}</button></p>`:`<div style="margin-top:8px;max-height:70vh;overflow:auto;border:1px solid #e2e8f0;padding:10px;background:#fff">${printHtml(Z.ver)}</div>`}</div>`:''}</div>`;
 }
 function lista(){
@@ -295,7 +308,7 @@ const api={
   },
   async formato(){const p=Z.cfg&&Z.cfg.archivo_path;if(!p)return toast('⚠️','Sin formato','Tu rector aún no ha subido el formato.');const u=await sb.storage.from('planeador-formatos').createSignedUrl(p,300,{download:Z.cfg.archivo_nombre||true});if(u.error)return err(u.error);window.open(u.data.signedUrl,'_blank')},
   async bajar(p){const u=await sb.storage.from('planeador-formatos').createSignedUrl(p,300);if(u.error)return err(u.error);window.open(u.data.signedUrl,'_blank')},
-  verRec(id){Z.ver=Z.rec.find(x=>x.id===id)||null;R()},cerrarVer(){Z.ver=null;R()},
+  filtro(k,v){Z.filtro=Z.filtro||{q:'',asig:'',grado:'',estado:''};Z.filtro[k]=v;R()},verRec(id){Z.ver=Z.rec.find(x=>x.id===id)||null;R()},cerrarVer(){Z.ver=null;R()},
   imprimirRec(id){const x=Z.rec.find(y=>y.id===id);if(!x)return;if(x.datos&&x.datos.archivo)return api.bajar(x.datos.archivo.path);doPrint(printHtml(x),{hoja:true})},
   async revisado(id){const r=await sb.rpc('planeador_revisar',{p_id:id});if(r.error)return err(r.error);await load();R()}
 };
