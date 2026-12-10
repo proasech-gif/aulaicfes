@@ -78,7 +78,7 @@ const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(
 const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0;
 const v=id=>document.getElementById(id)?.value?.trim()||'';
 const RG0=()=>({nm:'',tel:'',em:'',pw:'',dep:'',mun:'',col:'',otro:false,otroTxt:'',q:'',gs:[],cur:{},area:'',asg:[]});
-let M=null,tab='sim',S=null,RES=null,D={},timer=null,charts=[],chan=null,liveChan=null,authMode='login',QF={g:11,s:'',f:'all',cl:'all',p:0},SF={k:'simulacro',t:'',g:11,s:'',n:10,m:2,a:1,due:'',desc:'',cs:[]},CF={g:6,name:''},RF={c:'',f:'excel',txt:'',rows:[],skip:0,fname:''},RG=RG0(),ED={id:'',nm:'',tel:'',area:'',asg:[],gs:[]},PJ={c:'',t:'',s:'',n:10,v:3,d:'',st:'',ver:'',refs:[]},LT={l1:'',l2:'',l3:'',logo:''};
+let M=null,tab='sim',S=null,RES=null,D={},timer=null,charts=[],chan=null,liveChan=null,authMode='login',QF={g:11,s:'',f:'all',cl:'all',p:0},QED={id:'',topic:'',subtopic:'',competency:'',component:'',evidence:''},SF={k:'simulacro',t:'',g:11,s:'',n:10,m:2,a:1,due:'',desc:'',cs:[]},CF={g:6,name:''},RF={c:'',f:'excel',txt:'',rows:[],skip:0,fname:''},RG=RG0(),ED={id:'',nm:'',tel:'',area:'',asg:[],gs:[]},PJ={c:'',t:'',s:'',n:10,v:3,d:'',st:'',ver:'',refs:[]},LT={l1:'',l2:'',l3:'',logo:''};
 
 function freeCobro(){try{const d=new Date(FREE_H+'T12:00:00');d.setDate(d.getDate()+1);return d.toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'})}catch(x){return ''}}
 let AUTHOK='',AUTHEM='',AUTHMSG='',AUTHBUSY=false,FREE=false,FREE_H='';
@@ -902,6 +902,19 @@ async function loadPreg(){
   const t=await sb.from('questions').select('active,status').eq('grade',QF.g).eq('subject',QF.s).limit(1000);
   const x=t.data||[];D.pstat={on:x.filter(i=>i.active).length,rev:x.filter(i=>i.status==='published').length,tot:x.length};
 }
+function editQClass(id){
+  if(!M||!M.is_admin)return;
+  const q=(D.pq||[]).find(x=>x.id===id);if(!q)return;
+  QED={id,topic:q.topic||'',subtopic:q.subtopic||'',competency:q.competency||'',component:q.component||'',evidence:q.evidence||''};render();
+}
+function cancelQClass(){QED={id:'',topic:'',subtopic:'',competency:'',component:'',evidence:''};render()}
+async function saveQClass(id){
+  if(!M||!M.is_admin||QED.id!==id)return toast('⚠️','No permitido','Solo el administrador puede clasificar el banco.');
+  const val=k=>{const el=document.getElementById('qcl_'+k);return el&&el.value.trim()?el.value.trim():null};
+  const patch={topic:val('topic'),subtopic:val('subtopic'),competency:val('competency'),component:val('component'),evidence:val('evidence')};
+  const{error}=await sb.from('questions').update(patch).eq('id',id);if(error)return err(error);
+  QED.id='';try{await loadPreg()}catch(e){return err(e)}render();toast('✅','Clasificación guardada','Se actualizaron los metadatos; el contenido y la clave de respuesta no se modificaron.');
+}
 async function setQ(id,patch){const{error}=await sb.from('questions').update(patch).eq('id',id);if(error)return err(error);try{await loadPreg()}catch(e){err(e)}render()}
 async function bulk(patch,txt){
   if(!confirm(`¿${txt} TODAS las preguntas de ${QF.s} (${QF.g}°)?`))return;
@@ -1098,6 +1111,7 @@ function vPreg0(){
   ${(D.pq||[]).map(q=>{const kk=Array.isArray(q.question_keys)?q.question_keys[0]:q.question_keys,c=kk?kk.correct:-1;return`<div class="border rounded-xl p-4 space-y-2 text-sm ${q.active?'bg-white':'bg-slate-100'}"><div class="flex flex-wrap justify-between gap-2 text-xs text-slate-500"><span>${E(q.ext_id||'ejemplo')} · ${E(q.difficulty||'')}</span>${adm?`<span>${q.active?'👁 Visible':'🚫 Oculta'} · ${q.status==='published'?'✅ Revisada':'📝 Borrador'}</span>`:''}</div>
   ${vQBody(q,false)}
   <div style="display:flex;flex-wrap:wrap;gap:6px;background:#f3f6f2;border:1px solid #dce7e2;border-radius:9px;padding:8px;font-size:11px;color:#34534b"><span><b>Tema:</b> ${E(q.topic||'Sin clasificar')}</span><span>· <b>Subtema:</b> ${E(q.subtopic||'Sin clasificar')}</span><span>· <b>Competencia:</b> ${E(q.competency||'Sin clasificar')}</span><span>· <b>Componente:</b> ${E(q.component||'Sin clasificar')}</span><span>· <b>Evidencia:</b> ${E(q.evidence||'Sin clasificar')}</span></div>
+  ${adm?(QED.id===q.id?'<div class="rounded-xl p-3 space-y-2" style="background:#f3f6f2;border:1px solid #dce7e2"><b style="color:#123C35">Editar clasificación</b><div class="grid sm:grid-cols-2 gap-2"><label class="text-xs">Tema<input id="qcl_topic" class="w-full border rounded-lg p-2 mt-1" value="'+E(QED.topic)+'"></label><label class="text-xs">Subtema<input id="qcl_subtopic" class="w-full border rounded-lg p-2 mt-1" value="'+E(QED.subtopic)+'"></label><label class="text-xs">Competencia<input id="qcl_competency" class="w-full border rounded-lg p-2 mt-1" value="'+E(QED.competency)+'"></label><label class="text-xs">Componente<input id="qcl_component" class="w-full border rounded-lg p-2 mt-1" value="'+E(QED.component)+'"></label><label class="text-xs sm:col-span-2">Evidencia<textarea id="qcl_evidence" class="w-full border rounded-lg p-2 mt-1" rows="2">'+E(QED.evidence)+'</textarea></label></div><p class="text-xs text-slate-500">Usa referentes oficiales y el Plan de Área. No inventes etiquetas. Solo se modifican estos cinco campos.</p><div class="flex gap-2"><button data-id="'+q.id+'" onclick="saveQClass(this.dataset.id)" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs">Guardar clasificación</button><button onclick="cancelQClass()" class="px-3 py-1.5 rounded-lg bg-slate-200 text-xs">Cancelar</button></div></div>':'<button data-id="'+q.id+'" onclick="editQClass(this.dataset.id)" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 text-xs">Editar clasificación</button>'):''}
   <div class="grid sm:grid-cols-2 gap-2">${q.options.map((o,i)=>`<div class="p-2 rounded-lg border border-slate-200 ${i===c?'bg-emerald-50':''}"><b>${'ABCD'[i]}.</b>${q.image_path?'':' '+E(o)}${i===c?' ✅':''}</div>`).join('')}</div>
   ${kk&&kk.explanation?`<div class="text-slate-600">💡 ${E(kk.explanation)}</div>`:''}
   ${adm?`<div class="flex flex-wrap gap-2"><button onclick="setQ('${q.id}',{active:${!q.active}})" class="px-3 py-1.5 rounded-lg ${q.active?'bg-slate-200':'bg-emerald-600 text-white'} text-xs">${q.active?'Ocultar a estudiantes':'Mostrar a estudiantes'}</button><button onclick="setQ('${q.id}',{status:'${q.status==='published'?'draft':'published'}'})" class="px-3 py-1.5 rounded-lg ${q.status==='published'?'bg-slate-200':'bg-indigo-600 text-white'} text-xs">${q.status==='published'?'Volver a borrador':'Marcar como revisada'}</button></div>`:''}</div>`}).join('')||'<div class="bg-white rounded-2xl p-6 shadow text-center text-slate-600">No hay preguntas con ese filtro.</div>'}
