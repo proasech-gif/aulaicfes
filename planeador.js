@@ -154,6 +154,17 @@ function recibidos(){
   const grados=[...new Set(Z.rec.map(x=>String(x.grado??'')).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
   const q=String(f.q||'').trim().toLocaleLowerCase('es');
   const visibles=recientes.filter(x=>(!q||[x.docente,x.asignatura,x.grupo,x.grado].some(v=>String(v||'').toLocaleLowerCase('es').includes(q)))&&(!f.asig||x.asignatura===f.asig)&&(!f.grado||String(x.grado)===f.grado)&&(!f.estado||(f.estado==='pendiente'?x.estado!=='revisado':x.estado==='revisado')));
+  const resumenArea=new Map();
+  Z.rec.forEach(x=>{
+    const area=String(x.asignatura||'Sin asignatura').trim()||'Sin asignatura';
+    const grado=String(x.grado??'Sin grado').trim()||'Sin grado';
+    const key=area+'|'+grado;
+    if(!resumenArea.has(key))resumenArea.set(key,{area,grado,total:0,pendientes:0,revisados:0,docentes:new Set()});
+    const a=resumenArea.get(key);a.total++;
+    if(x.estado==='revisado')a.revisados++;else a.pendientes++;
+    if(x.docente)a.docentes.add(x.docente);
+  });
+  const resumenOrdenado=[...resumenArea.values()].sort((a,b)=>a.area.localeCompare(b.area,'es')||a.grado.localeCompare(b.grado,'es',{numeric:true}));
   const k=(v,l)=>`<div class="dcp-kpi"><b>${v}</b><span>${l}</span></div>`;
   return`<div class="aic-card" style="padding:16px;margin-bottom:14px">
     <h3 style="font-weight:800;margin-bottom:4px">📊 Seguimiento de planeadores recibidos</h3>
@@ -162,6 +173,9 @@ function recibidos(){
       ${k(total,'Planeadores recibidos')}${k(pendientes,'Pendientes de revisión')}${k(revisados,'Revisados')}${k(docentes,'Docentes que han enviado')}
     </div>
     ${total?`<p style="font-size:12px;color:#64748b;margin:10px 0 0">Último envío recibido: <b>${fF(recientes[0].enviado_at)}</b>.</p>`:'<p style="font-size:13px;color:#64748b;margin:10px 0 0">Cuando los docentes envíen sus planeadores, aparecerán aquí.</p>'}
+    <h4 style="font-weight:800;margin:16px 0 6px">Resumen por asignatura y grado</h4>
+    <p style="font-size:12px;color:#64748b;margin:0 0 8px">Conteo de los planeadores visibles en esta bandeja. No equivale a cobertura curricular ni al total de clases dictadas.</p>
+    <div class="aic-table-wrap"><table style="min-width:560px"><thead><tr><th>ASIGNATURA</th><th>GRADO</th><th>ENVIADOS</th><th>PENDIENTES</th><th>REVISADOS</th><th>DOCENTES</th></tr></thead><tbody>${resumenOrdenado.map(a=>`<tr><td>${e(a.area)}</td><td>${e(gl(a.grado==='Sin grado'?'':a.grado))}</td><td>${a.total}</td><td>${a.pendientes}</td><td>${a.revisados}</td><td>${a.docentes.size}</td></tr>`).join('')||'<tr><td colspan="6">Aún no hay datos para resumir.</td></tr>'}</tbody></table></div>
   </div>
   <div class="aic-card" style="padding:16px"><h3 style="font-weight:800;margin-bottom:8px">📥 Planeadores recibidos</h3>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:10px 0 14px">
