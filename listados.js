@@ -52,7 +52,7 @@ const api={
     try{proc(await readFile(f,Z.fmt));Z.fname=f.name;if(!Z.rows.length)toast('⚠️','No encontré estudiantes válidos','Cada fila debe tener el nombre completo y el número de documento.')}catch(x){Z.rows=[];Z.bad=[];return err(x)}
     R();
   },
-  exportarProblemas(){const rows=[['Tipo','Fila o nombre','Documento','Motivo'],...Z.bad.map(x=>['No interpretada',x.l,'',x.why]),...Z.dupes.map(x=>['Documento duplicado',x.nombre,x.document,'Se conserva la primera aparición'])];const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='kairuna_filas_por_corregir.csv';a.click()},
+  exportarProblemas(){const rows=[['Tipo','Fila o nombre','Documento','Motivo'],...Z.bad.map(x=>['No interpretada',x.l,'',x.why]),...Z.dupes.map(x=>['Documento duplicado',x.nombre,x.document,'Se conserva la primera aparición'])];const csv='\ufeff'+rows.map(r=>r.map(v=>{let x=String(v??'');if(typeof v==='string'&&/^[\\s]*[=+@-]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"'}).join(';')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='kairuna_filas_por_corregir.csv';a.click()},
   async guardar(){
     if(Z.busy)return;
     if(Z.grado==='')return toast('⚠️','Elige el grado','');
