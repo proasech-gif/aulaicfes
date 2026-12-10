@@ -222,3 +222,7 @@ Pendiente: probar archivos reales DOCX/PDF/XLSX/CSV y verificar resultados con c
 | TAB-GR-02 | No existen intentos en la fuente `attempts` | No se muestra desglose vacío ni se inventan categorías |
 | TAB-GR-03 | Comparar desglose con otras fuentes | El desglose se identifica como correspondiente solo a prácticas/simulacros y no mezcla pruebas de periodo ni Saber 11 |
 | TAB-GR-04 | Consultar como perfil no directivo | No se expone el tablero institucional |
+
+
+| LST-PARSE-01 | Importar una fila no reconocible | La fila aparece en problemas con explicación; no se guarda silenciosamente |
+| LST-PARSE-02 | Importar encabezado habitual nombre/documento | El encabezado se ignora sin reportarlo como estudiante |
