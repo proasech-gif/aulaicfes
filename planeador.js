@@ -155,6 +155,8 @@ async function cargarSeguimientoCurricular(){
     if(ids.length){const pr=await sb.from('profiles').select('id,full_name').in('id',ids);if(pr.error)throw pr.error;(pr.data||[]).forEach(x=>nombres[x.id]=x.full_name||'Docente sin nombre')}
     const pa=await sb.from('planes_area').select('docente_id,asignatura,grado,anio,malla').eq('colegio_id',M.colegio_id).eq('anio',anio).limit(3000);
     if(pa.error)throw pa.error;
+    const idsPlanes=[...new Set((pa.data||[]).map(x=>x.docente_id).filter(id=>id&&!nombres[id]))];
+    if(idsPlanes.length){const pr2=await sb.from('profiles').select('id,full_name').in('id',idsPlanes);if(pr2.error)throw pr2.error;(pr2.data||[]).forEach(x=>nombres[x.id]=x.full_name||'Docente sin nombre')}
     const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLocaleLowerCase('es').replace(/\s+/g,' ').trim(),temas=new Map(),planDetalle=[];
     (pa.data||[]).forEach(p=>{const key=[p.docente_id,norm(p.asignatura),String(p.grado)].join('|');const perRows=(p.malla&&Array.isArray(p.malla.periodos)?p.malla.periodos:[]);const ts=perRows.flatMap(per=>(per.filas||[]).map(x=>norm(x.tema)).filter(Boolean));temas.set(key,ts);perRows.forEach(per=>(per.filas||[]).filter(x=>String(x.tema||'').trim()).forEach(x=>planDetalle.push({docente_id:p.docente_id,docente:nombres[p.docente_id]||'Docente sin nombre',asignatura:p.asignatura,grado:p.grado,periodo:Number(per.n)||null,tema:x.tema,estandar:x.estandar||'',dba:x.dba||'',indicador:x.indicador||'',evaluacion:x.evaluacion||''}))) });
     Z.curriPlanes=planDetalle;
@@ -170,7 +172,8 @@ async function cargarSeguimientoCurricular(){
     try{
       const ev=await sb.from('periodo_pruebas').select('id,docente_id,titulo,asignatura,grado,periodo,estado').limit(2000);
       if(ev.error)throw ev.error;
-      const pruebas=ev.data||[],pids=pruebas.map(x=>x.id);
+      const pruebas=ev.data||[],pids=pruebas.map(x=>x.id),idsEv=[...new Set(pruebas.map(x=>x.docente_id).filter(id=>id&&!nombres[id]))];
+      if(idsEv.length){const pr3=await sb.from('profiles').select('id,full_name').in('id',idsEv);if(pr3.error)throw pr3.error;(pr3.data||[]).forEach(x=>nombres[x.id]=x.full_name||'Docente sin nombre')}
       let intentos=[];
       if(pids.length){const ir=await sb.from('periodo_intentos').select('prueba_id,score,created_at').in('prueba_id',pids).limit(10000);if(ir.error)throw ir.error;intentos=ir.data||[]}
       const byTest=new Map();
