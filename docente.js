@@ -668,7 +668,7 @@ async function sv(id,k,el){
   const prev=it[k];if(prev===v||(prev==null&&v==null))return;
   say('Guardando…');
   try{
-    ok(await sb.from('planeaciones').update({[k]:v,updated_at:new Date().toISOString()}).eq('id',id));
+    const saved=ok(await sb.from('planeaciones').update({[k]:v,updated_at:new Date().toISOString()}).eq('id',id).select('id').maybeSingle());if(!saved)throw new Error('El servidor no confirmó el cambio. Verifica que la clase siga disponible y tengas permiso para editarla.');
     it[k]=v;say('Guardado ✓');setTimeout(()=>{if(st&&st.textContent==='Guardado ✓')st.textContent=''},2500);
     if(k==='tema'){const t=byId('dcp-tp-'+id);if(t)t.textContent=v||'Sin tema todavía'}
     if(k==='estado'){const b=byId('dcp-bd-'+id);if(b){b.className='dcp-badge dcp-b-'+v;b.textContent=estLabel(v)}}
@@ -682,7 +682,7 @@ async function auto(id,el){
   const cambios={tema:f.tema||null,objetivo:(f.indicador||f.estandar||it.objetivo||null)};
   if(!it.evaluacion&&f.evaluacion)cambios.evaluacion=f.evaluacion;
   await run(async()=>{
-    ok(await sb.from('planeaciones').update({...cambios,updated_at:new Date().toISOString()}).eq('id',id));
+    const saved=ok(await sb.from('planeaciones').update({...cambios,updated_at:new Date().toISOString()}).eq('id',id).select('id').maybeSingle());if(!saved)throw new Error('El servidor no confirmó la actualización del tema.');
     Object.assign(it,cambios);S.open[id]=true;toast('✅','Listo','Se llenó el tema desde tu plan de área.');render();
   });
 }
@@ -690,7 +690,7 @@ async function quitar(id){
   const it=S.items.find(x=>x.id===id);if(!it)return;
   if(!confirm('¿Quitar la clase de '+(it.curso||'')+' · '+(it.asignatura||'')+'? Se borra lo que escribiste en ella.'))return;
   await run(async()=>{
-    ok(await sb.from('planeaciones').delete().eq('id',id));
+    const deleted=ok(await sb.from('planeaciones').delete().eq('id',id).select('id').maybeSingle());if(!deleted)throw new Error('El servidor no confirmó la eliminación. La clase permanece en la lista.');
     S.items=S.items.filter(x=>x.id!==id);render();
   });
 }
@@ -705,7 +705,7 @@ async function copiar(){
     for(const o of old){
       const c={};txt.forEach(k=>c[k]=o[k]);
       const ex=!o.manual&&o.franja_id&&actuales.find(x=>!x.manual&&x.franja_id===o.franja_id);
-      if(ex){ok(await sb.from('planeaciones').update({...c,updated_at:new Date().toISOString()}).eq('id',ex.id))}
+      if(ex){const saved=ok(await sb.from('planeaciones').update({...c,updated_at:new Date().toISOString()}).eq('id',ex.id).select('id').maybeSingle());if(!saved)throw new Error('No se pudo actualizar una clase al copiar la semana.');}
       else{
         const base={fecha:S.fecha,hora:o.hora,orden:o.orden,curso:o.curso,asignatura:o.asignatura,estado:'pendiente',...c};
         if(o.manual||!o.franja_id)ok(await sb.from('planeaciones').insert({...base,clave:'manual|'+uid(),manual:true}));
