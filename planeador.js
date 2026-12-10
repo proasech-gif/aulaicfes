@@ -203,10 +203,19 @@ function histU(){
   return`<div class="aic-card" style="padding:16px"><h3 style="font-weight:800;margin-bottom:4px">🕘 Historial: planeadores y diario de campo juntos</h3><p style="font-size:13px;color:#64748b;margin:4px 0 10px">Aquí están todos tus registros anteriores, de los dos formatos, ordenados por fecha. No se borró nada.</p>
   <div class="aic-table-wrap"><table style="min-width:560px"><thead><tr><th>FECHA</th><th>TIPO</th><th>ÁREA / ASIGNATURA</th><th>GRUPO</th><th>TEMA</th><th>ESTADO</th><th></th></tr></thead><tbody>${L.map(r=>`<tr><td>${fF(r.f)}</td><td>${r.t}</td><td>${e(r.a)}</td><td>${e(r.g)}</td><td>${e(r.x)}</td><td>${e(r.st)}</td><td>${r.k==='p'?`<button class="aic-link" onclick="PLN.abrir('${r.id}')">Abrir</button> <button class="aic-link" onclick="PLN.imprimirId('${r.id}')">Imprimir</button>`:`<button class="aic-link" onclick="PLN.verDia('${r.f}')">Ver en el diario</button>`}</td></tr>`).join('')||'<tr><td colspan="7">Todavía no tienes registros.</td></tr>'}</tbody></table></div></div>`}
 async function guardarCur(){
-  const c=Z.cur,row={docente_id:M.id,colegio_id:M.colegio_id||null,fecha:c.fecha,asignatura:c.asignatura||null,grado:c.grado===''?null:+c.grado,grupo:c.grupo||null,datos:c.datos,updated_at:new Date().toISOString()};
-  if(!c.asignatura)throw new Error('Elige el área / asignatura.');
-  if(c.id){const r=await sb.from('planeador_diario').update(row).eq('id',c.id);if(r.error)throw r.error}
-  else{const r=await sb.from('planeador_diario').insert(row).select('id').single();if(r.error)throw r.error;c.id=r.data.id}
+  const c=Z.cur;
+  if(!c||!c.fecha||!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(c.fecha))||Number.isNaN(new Date(c.fecha+'T12:00:00').getTime()))throw new Error('Selecciona una fecha válida para la clase.');
+  if(!c.asignatura||!String(c.asignatura).trim())throw new Error('Elige el área / asignatura.');
+  if(c.grado===''||c.grado==null||!Number.isFinite(Number(c.grado)))throw new Error('Selecciona el grado del grupo.');
+  const row={docente_id:M.id,colegio_id:M.colegio_id||null,fecha:c.fecha,asignatura:String(c.asignatura).trim(),grado:Number(c.grado),grupo:c.grupo||null,datos:c.datos,updated_at:new Date().toISOString()};
+  if(c.id){
+    const r=await sb.from('planeador_diario').update(row).eq('id',c.id).select('id').maybeSingle();
+    if(r.error)throw r.error;
+    if(!r.data)throw new Error('No se pudo actualizar el planeador. Puede que ya no tengas permiso para modificarlo.');
+  }else{
+    const r=await sb.from('planeador_diario').insert(row).select('id').single();
+    if(r.error)throw r.error;c.id=r.data.id;
+  }
 }
 const api={
   load,
@@ -296,12 +305,19 @@ const api={
   async guardar(){try{await guardarCur();toast('✅','Guardado','');R()}catch(x){toast('⚠️','No se guardó',x.message||'')}},
   async enviar(a){
     try{
+      const destinos=Array.isArray(a)?[...new Set(a)]:[];
+      if(!destinos.length||destinos.some(x=>!['rector','coordinador'].includes(x)))throw new Error('Selecciona Rectoría, Coordinación o ambos como destinatarios.');
+      const d=Z.cur&&Z.cur.datos||{};
+      const tema=String(d.unidad||'').trim()||Object.values(d.pa||{}).some(x=>String(x&&x.unidad||'').trim());
+      const actividades=Object.keys(d).filter(k=>k==='s4'||/^s4_[0-4]$/.test(k)||k==='s5'||/^s5_[0-4]$/.test(k)).some(k=>Array.isArray(d[k])&&d[k].some(x=>x&&Object.values(x).some(v=>String(v||'').trim())));
+      if(!tema)throw new Error('Antes de enviar, registra el tema o unidad de aprendizaje.');
+      if(!actividades)throw new Error('Antes de enviar, registra al menos una actividad de la secuencia didáctica o del desarrollo real de la clase.');
       if(Z.cfg&&Z.cfg.modo==='propio'){const f=document.getElementById('pl_file')?.files[0];
         if(f){const n=f.name.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-zA-Z0-9._-]+/g,'_'),path=M.colegio_id+'/d/'+M.id+'/'+Date.now()+'_'+n;
           const u=await sb.storage.from('planeador-formatos').upload(path,f,{upsert:false});if(u.error)throw u.error;Z.cur.datos.archivo={path,nombre:f.name}}
         if(!Z.cur.datos.archivo)throw new Error('Sube tu planeador diligenciado (PDF o Word).')}
       await guardarCur();
-      const r=await sb.rpc('planeador_enviar',{p_id:Z.cur.id,p_a:a});if(r.error)throw r.error;
+      const r=await sb.rpc('planeador_enviar',{p_id:Z.cur.id,p_a:destinos});if(r.error)throw r.error;
       toast('📤','Enviado','A: '+a.join(' y '));Z.cur=null;await load();R();
     }catch(x){toast('⚠️','No se envió',x.message||'')}
   },
