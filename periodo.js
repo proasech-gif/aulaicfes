@@ -231,7 +231,7 @@ const api={
     Z.det={id,rows:r.data||[]};rerender();
   },
   async analizar(id){
-    if(!Z.det||Z.det.id!==id)return;
+    if(!Z.det||Z.det.id!==id||Z.det.cargandoAnalisis)return;
     if(Z.det.analisis){Z.det.analisis=null;Z.det.errorAnalisis=null;return rerender()}
     Z.det.cargandoAnalisis=true;Z.det.errorAnalisis=null;rerender();
     try{Z.det.analisis=await cargarAnalisisTemas(id)}
