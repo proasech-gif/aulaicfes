@@ -5,7 +5,7 @@ const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 const ft=x=>x?new Date(x).toLocaleString('es-CO',{dateStyle:'short',timeStyle:'short'}):'';
 const RL={rector:'Rector',coordinador:'Coordinador',prof:'Docente'};
 const R=()=>render();
-let Z={dir:[],msgs:[],names:{},sub:'in',para:'',tipo:'mensaje',asunto:'',texto:'',file:null,busy:false,enviado:null,abierto:null};
+let Z={dir:[],msgs:[],names:{},sub:'in',para:'',tipo:'mensaje',asunto:'',texto:'',file:null,busy:false,enviado:null,abierto:null,q:'',tipoFiltro:'todos'};
 const inp='style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px"';
 const tel=p=>{const d=String(p||'').replace(/\D/g,'');if(!d)return'';if(d.length===10)return'57'+d;return d};
 function waLink(persona,texto){const t=tel(persona&&persona.phone);if(!t)return'';return'https://wa.me/'+t+'?text='+encodeURIComponent(texto)}
@@ -49,17 +49,19 @@ function item(m){
 }
 function view(){
   const rec=Z.msgs.filter(m=>m.para_id===M.id),env=Z.msgs.filter(m=>m.de_id===M.id);
-  const lista=(Z.sub==='in'?rec:env);
+  const lista=(Z.sub==='in'?rec:env).filter(m=>{const q=Z.q.trim().toLocaleLowerCase('es'),p=Z.names[m.de_id===M.id?m.para_id:m.de_id]||{};return (!q||[m.asunto,m.texto,p.full_name].some(v=>String(v||'').toLocaleLowerCase('es').includes(q)))&&(Z.tipoFiltro==='todos'||m.tipo===Z.tipoFiltro)});
   const nuevos=rec.filter(m=>!m.leido_at).length;
   return`<div style="display:grid;gap:14px">${compose()}
   <div class="aic-card" style="padding:16px"><div style="display:flex;gap:8px;margin-bottom:10px"><button onclick="MSG.tab('in')" class="px-4 py-2 rounded-lg text-sm ${Z.sub==='in'?'on':'bg-white'}" style="border:1px solid #e2e8f0">📥 Recibidos${nuevos?` (${nuevos} nuevos)`:''}</button><button onclick="MSG.tab('out')" class="px-4 py-2 rounded-lg text-sm ${Z.sub==='out'?'on':'bg-white'}" style="border:1px solid #e2e8f0">📤 Enviados</button></div>
-  ${lista.map(item).join('')||'<p style="font-size:13px;color:#64748b">No hay mensajes.</p>'}</div></div>`;
+  <div style="display:grid;grid-template-columns:1fr 190px;gap:8px;margin-bottom:10px"><input type="search" value="${e(Z.q)}" placeholder="Buscar asunto, persona o mensaje…" oninput="MSG.buscar(this.value)" style="border:1px solid #cbd5e1;border-radius:9px;padding:9px;min-width:0"><select onchange="MSG.filtro(this.value)" style="border:1px solid #cbd5e1;border-radius:9px;padding:9px"><option value="todos" ${Z.tipoFiltro==='todos'?'selected':''}>Todos los tipos</option><option value="mensaje" ${Z.tipoFiltro==='mensaje'?'selected':''}>Mensajes</option><option value="documento" ${Z.tipoFiltro==='documento'?'selected':''}>Documentos</option><option value="permiso" ${Z.tipoFiltro==='permiso'?'selected':''}>Permisos</option><option value="respuesta_permiso" ${Z.tipoFiltro==='respuesta_permiso'?'selected':''}>Respuestas</option></select></div>${lista.map(item).join('')||'<p style="font-size:13px;color:#64748b">No hay mensajes que coincidan con la búsqueda.</p>'}</div></div>`;
 }
 const api={
   load,view,avisoBtns,waLink,mailLink,
   set asunto(v){Z.asunto=v},set texto(v){Z.texto=v},
   set(k,v){Z[k]=v;if(k==='para')R()},
-  tab(k){Z.sub=k;R()},
+  tab(k){Z.sub=k;Z.q='';Z.tipoFiltro='todos';R()},
+  buscar(v){Z.q=v;R()},
+  filtro(v){Z.tipoFiltro=v;R()},
   async abrir(id){
     Z.abierto=Z.abierto===id?null:id;
     const m=Z.msgs.find(x=>x.id===id);
