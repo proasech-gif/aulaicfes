@@ -169,3 +169,9 @@ Las claves de caché también quedan segmentadas por usuario, rol, institución,
 |---|---|---|---|
 | OFF-CLS-001 | Administrador sin conexión | Guardar clasificación de una pregunta | Se encola la actualización, se informa que está pendiente y no se presenta como sincronizada |
 | OFF-PA-001 | Docente sin conexión o en modo forzado | Registrar acción sobre la malla JSONB | Se solicita conexión para evitar sobrescribir una malla desactualizada |
+
+
+| Caso | Actor | Acción | Resultado esperado |
+|---|---|---|---|
+| BANK-CLS-005 | Administrador | Abrir una pregunta, mientras otro proceso cambia su clasificación, e intentar guardar | Se detecta la diferencia contra servidor, se cancela el guardado y se recarga la pregunta |
+| BANK-CLS-006 | Administrador | Intentar editar clasificación sin conexión o en modo forzado | La edición se bloquea para evitar sobrescribir metadatos desactualizados |
