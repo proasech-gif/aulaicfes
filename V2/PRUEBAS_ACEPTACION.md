@@ -79,3 +79,10 @@ Al 10 de diciembre de 2026, estos archivos del motor e interfaz del Informe ICFE
 - `analisis.js`: `0cf4a6759444e449a36885bf7057009deccd3c00`
 
 Estos hashes permiten comprobar que los cambios de KAIRUNA no han alterado esos archivos. La regresión funcional de cálculos y resultados sigue siendo obligatoria antes de integrar a `main`.
+
+
+## Privacidad de la caché offline
+
+La caché local de lectura se restringió mediante lista positiva a tablas educativas y de planeación. Se excluyen perfiles, listados, asistencia, intentos, resultados, mensajes, documentos y delegaciones. Solo se cachea la RPC `periodo_banco`, destinada a docentes autorizados para contenido de preguntas. En la actualización se purgan las entradas antiguas que no cumplan la lista permitida; la cola de escrituras pendientes se conserva y sigue separada por usuario.
+
+Pendiente: prueba en navegador/dispositivo con dos cuentas distintas, inspección de IndexedDB tras cerrar sesión y verificación de que las tablas excluidas no se almacenan.
