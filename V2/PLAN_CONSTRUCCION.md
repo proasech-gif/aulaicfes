@@ -113,6 +113,6 @@ Se amplió el flujo de exámenes de clase, periodo y recuperación sin cambiar e
 Validación realizada: sintaxis JavaScript del módulo. Pendiente: prueba visual y funcional con un docente que tenga cursos y Plan de Área de distintos grados. Se reutilizan las tablas `planes_area`, `questions`, `periodo_pruebas`, `periodo_items` y `periodo_targets`; no se aplicó migración de base de datos para este bloque.
 
 
-## Endurecimiento de privacidad offline — 10 de diciembre de 2026
+## Endurecimiento de privacidad offline — 9 de diciembre de 2026
 
 La caché de lectura ahora usa lista positiva de tablas educativas y de planeación, y solo conserva la RPC docente `periodo_banco` cuando el perfil está aprobado/activo o es administrador. Se excluyen perfiles, estudiantes, asistencia, notas, intentos, resultados, mensajes, documentos y delegaciones. Las claves de caché se segmentan por usuario, rol, institución, estado de cuenta y asignaturas/grados autorizados. En la actualización se purgan entradas antiguas que no cumplan la lista permitida. La cola de escritura se conserva separada por usuario; las peticiones con respuesta ambigua requieren verificación manual.
