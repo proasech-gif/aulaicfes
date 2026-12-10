@@ -90,3 +90,10 @@ Sin agregar columnas ni alterar el esquema de `planes_area`, cada fila de `malla
 - `mejoramiento_base`: objeto con `prueba_id`, `titulo`, `fecha`, `porcentaje`, `correctas` y `respuestas`; se conserva al normalizar la malla.
 
 El análisis de una evaluación posterior compara el porcentaje de aciertos del tema con la última línea base registrada y muestra la variación en puntos porcentuales. Solo se guarda una nueva acción cuando el docente la redacta y confirma; la coincidencia de tema con la fila del Plan de Área es exacta tras normalizar mayúsculas, espacios y acentos. Si no existe coincidencia, no se modifica la malla. El porcentaje es un indicador interno de aciertos, no el puntaje oficial ICFES.
+
+
+## Endurecimiento del guardado y envío — 9 de diciembre de 2026
+
+El módulo `planeador.js` valida ahora fecha, asignatura y grado antes de guardar. Las actualizaciones verifican que el servidor devuelva el identificador del registro modificado, para no presentar como exitoso un cambio bloqueado por RLS. Antes de enviar a Rectoría o Coordinación, exige un tema/unidad y al menos una actividad de secuencia didáctica o desarrollo real; además valida la lista de destinatarios. La actualización no crea tablas ni cambia políticas/RPC. Se mantienen separados los estados planeado y ejecutado; no se infiere cobertura o aprendizaje por el simple envío del documento.
+
+Pruebas pendientes: flujo autenticado con docente, rechazo de actualización sin permiso, envío a cada destinatario, datos vacíos, tema y actividades de semana, y visualización directiva.
