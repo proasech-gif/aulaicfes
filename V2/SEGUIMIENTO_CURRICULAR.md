@@ -140,3 +140,10 @@ Se integró en la bandeja de Rectoría/Coordinación un tablero de seguimiento d
 No se crearon tablas, vistas, RPC, columnas ni políticas. No se modificaron datos ni el módulo Informe ICFES. Se actualizó el cargador a `planeador.js?v=15` y la caché PWA a `kairuna-v1.98.7`.
 
 Pendiente: validar con sesiones reales de Rectoría y Coordinación, confirmar alcance de la relación curso/grupo en datos históricos, probar la tabla con volúmenes superiores al límite y ejecutar regresión visual. El chequeo de sintaxis automático está en curso; no se declara despliegue en producción.
+
+
+## Seguimiento de evaluaciones institucionales — 9 de diciembre de 2026
+
+Se amplió el tablero directivo de seguimiento curricular con un resumen agregado de evaluaciones registradas en `periodo_pruebas`, agrupadas por asignatura, grado y período. Se cuentan los intentos visibles en `periodo_intentos` y se calcula un promedio descriptivo de puntajes por evaluación, sin mostrar información individual de estudiantes. La consulta usa las políticas RLS existentes; si el rol no tiene permiso o la consulta falla, se muestra el error y no se generan datos ficticios. El tablero no presenta este promedio como resultado oficial ni como medida directa de aprendizaje.
+
+No se crearon tablas, columnas, RPC ni políticas, y no se modificó el módulo Informe ICFES. Se actualizó el cargador a `planeador.js?v=16` y la caché PWA a `kairuna-v1.98.8`. Pendiente: prueba con sesiones reales de directivos y docentes, y verificación del despliegue.
