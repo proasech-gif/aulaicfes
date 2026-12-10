@@ -475,7 +475,7 @@ function vMalla(p){
    <div class="dcp-kpi"><b>${total-ok}</b><span>Por completar</span></div>
    <div class="dcp-kpi"><b>${total?Math.round(ok/total*100):0}%</b><span>Completitud</span></div>
   </div>
-  <p class="dcp-help" style="margin:0 0 10px">Acciones de mejoramiento: ${acciones.length} · ${pendMej} pendientes · ${enCursoMej} en curso · ${completasMej} completadas · ${vencidasMej} seguimiento(s) por revisar.</p>
+  <p class="dcp-help" style="margin:0 0 10px">Temas con acciones de mejoramiento: ${acciones.length} · ${pendMej} pendientes · ${enCursoMej} en curso · ${completasMej} completados · ${vencidasMej} seguimiento(s) por revisar.</p>
   <div class="dcp-tabs">${m.periodos.map((x,k)=>{const q=resumen[k];return `<button class="dcp-tab${k===pi?' on':''}" onclick="DOCP.mPer('${id}',${k})">Periodo ${x.n}<small style="display:block;font-size:10px">${q.completos}/${q.filas} completas</small></button>`}).join('')}</div>
   <div style="background:#e8eee9;height:7px;border-radius:99px;overflow:hidden;margin:8px 0 12px"><i style="display:block;height:100%;width:${st.pct}%;background:#168675;border-radius:99px"></i></div>
   <p class="dcp-help" style="margin:0 0 8px">${st.filas?st.completos+' de '+st.filas+' temas tienen los cinco campos completos en este periodo. '+(st.pendientes?st.pendientes+' requieren revisión.':'Periodo completo.'):'Aún no hay temas registrados en este periodo.'}</p>
