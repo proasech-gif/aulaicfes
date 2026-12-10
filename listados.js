@@ -15,7 +15,7 @@ const gl=g=>g===0?'Transición':g+'°';
 function proc(lines){
   const seen=new Set(),rows=[],bad=[],dupes=[];
   lines.forEach(l=>{l=(l||'').trim();if(!l)return;const p=parseLine(l);
-    if(!p){return}
+    if(!p){if(/nombre.*documento|documento.*nombre|nombre completo/i.test(l))return;bad.push({l,why:'no se pudo identificar el nombre y el documento en esta fila'});return}
     p.document=(p.document||'').replace(/\D/g,'');
     const pal=p.full_name.trim().split(/\s+/).filter(w=>/[A-Za-zÁ-ú]/.test(w)),why=[];
     if(p.document.length<5)why.push('falta el número de documento');
