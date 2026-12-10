@@ -7,7 +7,7 @@ const isDoc=()=>M&&M.role==='prof',isRec=()=>M&&M.role==='rector',isDir=()=>M&&(
 const R=()=>render();
 const hoy=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Bogota'});
 const fF=d=>d?new Date(d.length<=10?d+'T12:00:00':d).toLocaleDateString('es-CO',{day:'2-digit',month:'short',year:'numeric'}):'';
-let Z={vista:'doc',hist:[],areasTbl:[],dia:0,cfg:null,lista:[],cur:null,cursos:[],planes:[],rec:[],ver:null,filtro:{q:'',asig:'',grado:'',estado:''},curri:[],curriPlanes:[],curriError:'',curriPeriodError:'',curriFiltro:{q:'',estado:''},evalCurri:[],evalError:'',tema:'',busy:false};
+let Z={vista:'doc',hist:[],areasTbl:[],dia:0,cfg:null,lista:[],cur:null,cursos:[],planes:[],rec:[],ver:null,filtro:{q:'',asig:'',grado:'',estado:''},curri:[],curriPlanes:[],curriError:'',curriPeriodError:'',curriFiltro:{q:'',estado:''},evalCurri:[],evalError:'',mejoraCurri:[],mejoraError:'',tema:'',busy:false};
 const MOM=[['Exploración','Activación de saberes previos'],['Estructuración','Construcción / explicación'],['Práctica y ejecución','Aplicación guiada o autónoma'],['Transferencia','Uso en contexto / resolución'],['Valoración y cierre','Síntesis / metacognición']];
 const inp='style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-size:14px"';
 const colegio=()=>{try{return LH().l1||''}catch(x){return ''}};
@@ -180,6 +180,14 @@ async function cargarSeguimientoCurricular(){
       intentos.forEach(x=>{const a=byTest.get(x.prueba_id)||{n:0,s:0,ns:0};a.n++;if(x.score!==null&&x.score!==undefined&&x.score!==''&&Number.isFinite(Number(x.score))){a.s+=Number(x.score);a.ns++}byTest.set(x.prueba_id,a)});
       Z.evalCurri=pruebas.map(x=>{const a=byTest.get(x.id)||{n:0,s:0,ns:0};return {docente_id:x.docente_id,docente:nombres[x.docente_id]||'Docente sin nombre',asignatura:x.asignatura||'Sin asignatura',grado:x.grado,periodo:x.periodo,estado:x.estado||'Sin estado',intentos:a.n,sumaPuntajes:a.s,nPuntajes:a.ns,titulo:x.titulo||'Evaluación sin título'}});
     }catch(evErr){Z.evalError=evErr&&evErr.message?evErr.message:'No fue posible consultar evaluaciones autorizadas';Z.evalCurri=[]}
+    Z.mejoraCurri=[];Z.mejoraError='';
+    try{
+      const mr=await sb.from('planes_mejora').select('docente_id,asignatura,periodo,anio,estado,created_at,enviado_at').eq('colegio_id',M.colegio_id).eq('anio',anio).order('created_at',{ascending:false}).limit(3000);
+      if(mr.error)throw mr.error;
+      const mejoraRows=mr.data||[],idsMejora=[...new Set(mejoraRows.map(x=>x.docente_id).filter(id=>id&&!nombres[id]))];
+      if(idsMejora.length){const pr4=await sb.from('profiles').select('id,full_name').in('id',idsMejora);if(pr4.error)throw pr4.error;(pr4.data||[]).forEach(x=>nombres[x.id]=x.full_name||'Docente sin nombre')}
+      Z.mejoraCurri=mejoraRows.map(x=>({...x,docente:nombres[x.docente_id]||'Docente sin nombre'}));
+    }catch(mejErr){Z.mejoraError=mejErr&&mejErr.message?mejErr.message:'No fue posible consultar los planes de mejoramiento';Z.mejoraCurri=[]}
 
   }catch(err){Z.curriError=err&&err.message?err.message:'No fue posible consultar el seguimiento curricular.';Z.curri=[]}
 }
@@ -226,6 +234,13 @@ function seguimientoCurricular(){
   html+='<div style="border-top:1px solid #e2e8f0;margin-top:16px;padding-top:14px"><h4 style="font-weight:800">🧪 Evaluaciones institucionales y aplicación</h4><p style="font-size:12px;color:#64748b;margin:4px 0 8px">Conteo de evaluaciones registradas y de intentos visibles según los permisos actuales. Se muestran evaluaciones en cualquier estado; el promedio es descriptivo y no equivale a un indicador oficial de desempeño.</p>';
   if(Z.evalError)html+='<p style="font-size:12px;color:#b91c1c">No fue posible consultar evaluaciones: '+e(Z.evalError)+'</p>';
   else html+='<div class="aic-table-wrap"><table style="min-width:620px"><thead><tr><th>DOCENTE</th><th>ASIGNATURA</th><th>GRADO</th><th>PERÍODO</th><th>EVALUACIONES REGISTRADAS</th><th>INTENTOS VISIBLES</th><th>PROMEDIO DE PUNTAJES</th><th>ESTADOS</th></tr></thead><tbody>'+(evalRows.map(x=>'<tr><td>'+e(x.docente)+'</td><td>'+e(x.asignatura)+'</td><td>'+e(x.grado)+'</td><td>'+e(x.periodo)+'</td><td>'+x.pruebas+'</td><td>'+x.intentos+'</td><td>'+(x.nPuntajes?(x.sumaPuntajes/x.nPuntajes).toFixed(1):'Sin intentos')+'</td><td>'+e(Object.entries(x.estados).map(([s,n])=>s+': '+n).join(' · '))+'</td></tr>').join('')||'<tr><td colspan="8">No hay evaluaciones visibles para este colegio.</td></tr>')+'</tbody></table></div>';
+  const mejoraMap=new Map();
+  (Z.mejoraCurri||[]).forEach(x=>{const k=[x.docente,x.asignatura,x.periodo].join('|');const a=mejoraMap.get(k)||{docente:x.docente,asignatura:x.asignatura,periodo:x.periodo,total:0,enviados:0,estados:{},ultima:null};a.total++;if(x.enviado_at)a.enviados++;a.estados[x.estado||'Sin estado']=(a.estados[x.estado||'Sin estado']||0)+1;if(!a.ultima||String(x.created_at)>String(a.ultima))a.ultima=x.created_at;mejoraMap.set(k,a)});
+  const mejoraRows=[...mejoraMap.values()].sort((a,b)=>String(a.docente).localeCompare(String(b.docente),'es')||String(a.asignatura).localeCompare(String(b.asignatura),'es')||Number(a.periodo)-Number(b.periodo));
+  html+='<div style="border-top:1px solid #e2e8f0;margin-top:16px;padding-top:14px"><h4 style="font-weight:800">🛠️ Acciones y planes de mejoramiento</h4><p style="font-size:12px;color:#64748b;margin:4px 0 8px">Seguimiento agregado de planes registrados por docentes, agrupado por asignatura y período. No se muestran nombres, documentos, temas individuales ni contenido privado de estudiantes.</p>';
+  if(Z.mejoraError)html+='<p style="font-size:12px;color:#b91c1c">No fue posible consultar los planes de mejoramiento con los permisos actuales: '+e(Z.mejoraError)+'</p>';
+  else html+='<div class="aic-table-wrap"><table style="min-width:680px"><thead><tr><th>DOCENTE</th><th>ASIGNATURA</th><th>PERÍODO</th><th>PLANES REGISTRADOS</th><th>PLANES ENVIADOS</th><th>ESTADOS</th><th>ÚLTIMO REGISTRO</th></tr></thead><tbody>'+(mejoraRows.map(x=>'<tr><td>'+e(x.docente)+'</td><td>'+e(x.asignatura)+'</td><td>'+e(x.periodo)+'</td><td>'+x.total+'</td><td>'+x.enviados+'</td><td>'+e(Object.entries(x.estados).map(([s,n])=>s+': '+n).join(' · '))+'</td><td>'+e(x.ultima?fF(String(x.ultima).slice(0,10)):'—')+'</td></tr>').join('')||'<tr><td colspan="7">No hay planes de mejoramiento registrados para este año y colegio.</td></tr>')+'</tbody></table></div>';
+  html+='<p style="font-size:11px;color:#64748b;margin-top:8px">El registro de un plan evidencia una acción documentada; no prueba por sí solo que la dificultad haya sido superada. Para medir avances se requieren mediciones comparables antes y después, con población y criterios equivalentes.</p></div>';
   html+='</div>';
   return html+'</div>';
 }
