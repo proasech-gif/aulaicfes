@@ -51,3 +51,10 @@ El módulo Plan de Área ya incluye una importación asistida con revisión huma
 - Antes de ampliar el modo offline, probar separación por usuario, expiración de sesión, reintentos, idempotencia, conflictos, eliminaciones y recuperación tras pérdida de red.
 - Los criterios de aceptación se ejecutan con datos controlados autorizados. No se deben alterar datos de Informe ICFES ni generar evaluaciones de prueba en grupos reales.
 - Ver arquitectura completa en [ARQUITECTURA_INTEGRAL.md](./ARQUITECTURA_INTEGRAL.md).
+
+
+## Offline — prevención de reenvíos ambiguos
+
+Se ajustó `offline.js`: si el navegador ya reporta ausencia de red antes de ejecutar una escritura, la operación se encola como pendiente porque no se envió al servidor. Si la petición sí se envió y después se pierde la respuesta, la operación queda en estado `revisar`; no se reenvía automáticamente. El usuario debe comprobar si el servidor recibió el cambio antes de confirmar un reintento. Esto reduce el riesgo de duplicados, pero no sustituye claves idempotentes en servidor ni garantiza entrega exactamente una vez.
+
+Validación realizada: sintaxis JavaScript de `offline.js`. Pendiente: pruebas de desconexión real, pérdida de respuesta, reanudación y reintento controlado en navegador/dispositivo.
