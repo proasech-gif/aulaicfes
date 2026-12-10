@@ -26,11 +26,26 @@ const docentes=[
  {k:'preg',ic:'📚',t:'Banco de preguntas',d:'Busca preguntas publicadas según asignatura y grado.',tag:'Banco existente'}
 ];
 function card(x){return `<button type="button" onclick="go('${x.k}')" style="text-align:left;background:#fff;border:1px solid #dce7e2;border-radius:16px;padding:17px;min-height:154px;box-shadow:0 5px 18px rgba(18,60,53,.06);display:flex;flex-direction:column;gap:8px;transition:transform .18s,border-color .18s"><span style="font-size:26px">${x.ic}</span><b style="font-size:15px;color:#123C35">${esc(x.t)}</b><span style="font-size:12.5px;line-height:1.45;color:#52645f">${esc(x.d)}</span><span style="margin-top:auto;font-size:11px;font-weight:800;color:#168675">${esc(x.tag)} ↗</span></button>`}
+const tablero={rows:[],errors:[],loaded:false};
+async function cargarTablero(){
+ if(!isDir()||!window.sb){tablero.loaded=true;return}
+ const defs=[['attempts','created_at,correct_count,total','correct_count'],['periodo_intentos','created_at,correct,total','correct'],['saber_attempts','created_at,correct,total','correct']];
+ const desde=new Date();desde.setMonth(desde.getMonth()-11);desde.setDate(1);desde.setHours(0,0,0,0);
+ const rs=await Promise.all(defs.map(async d=>{try{const r=await sb.from(d[0]).select(d[1]).gte('created_at',desde.toISOString()).limit(5000);if(r.error)throw r.error;return {name:d[0],rows:r.data||[],field:d[2]}}catch(e){return {name:d[0],rows:[],error:true}}}));
+ tablero.rows=rs.flatMap(x=>x.rows.map(v=>({date:v.created_at,correct:Number(v[x.field])||0,total:Number(v.total)||0})).filter(v=>v.total>0));
+ tablero.errors=rs.filter(x=>x.error).map(x=>x.name);tablero.loaded=true;
+}
+function tableroHTML(){
+ if(!tablero.loaded)return '';
+ const n=tablero.rows.length,c=tablero.rows.reduce((a,x)=>a+x.correct,0),t=tablero.rows.reduce((a,x)=>a+x.total,0),p=t?Math.round(c/t*100):0;
+ return '<section style="background:#fff;border:1px solid #dce7e2;border-radius:16px;padding:17px;display:grid;gap:12px"><div><h3 style="font-size:17px;font-weight:900;color:#123C35;margin:0">📈 Seguimiento evaluativo institucional</h3><p style="font-size:12px;color:#64756f;margin:4px 0">Últimos 12 meses · intentos visibles según permisos del perfil</p></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px"><div style="background:#f3f6f2;border-radius:12px;padding:12px"><small>Intentos</small><div style="font-size:25px;font-weight:900">'+n.toLocaleString('es-CO')+'</div></div><div style="background:#f3f6f2;border-radius:12px;padding:12px"><small>Respuestas correctas</small><div style="font-size:25px;font-weight:900">'+c.toLocaleString('es-CO')+'</div></div><div style="background:#f3f6f2;border-radius:12px;padding:12px"><small>Acierto agregado</small><div style="font-size:25px;font-weight:900;color:#168675">'+(t?p+'%':'—')+'</div></div></div><p style="font-size:11px;line-height:1.5;color:#64756f;margin:0">Indicador descriptivo de respuestas correctas sobre respuestas contabilizadas; no equivale a puntaje oficial ICFES ni mide por sí solo el aprendizaje. No se muestran nombres de estudiantes.'+(tablero.errors.length?' Fuentes no disponibles: '+tablero.errors.join(', ')+'.':'')+'</p>'+(n?'':'<p style="font-size:12px;color:#9a5b20">No hay intentos visibles en el periodo consultado.</p>')+'</section>';
+}
 function view(){
  const items=isDir()?directivos.filter(x=>x.k!=='secdeleg'||M.role==='rector'):isProf()?docentes:[];
  if(!items.length)return '<div class="aic-card" style="padding:20px">Este centro está disponible para docentes y directivos.</div>';
  const role=isDir()?'Directivos':'Docentes';
  return `<div style="display:grid;gap:16px">
+  ${isDir()?tableroHTML():''}
   <section style="background:linear-gradient(125deg,#123C35,#168675);color:#fff;border-radius:20px;padding:24px;box-shadow:0 12px 28px rgba(18,60,53,.16)">
    <div style="display:flex;align-items:center;gap:9px;font-size:11px;font-weight:900;letter-spacing:.14em;opacity:.9"><span style="width:8px;height:8px;border-radius:50%;background:#C47A45;display:inline-block"></span> KAIRUNA EDUCACIÓN</div>
    <h2 style="font-size:26px;font-weight:900;margin:8px 0 5px;letter-spacing:-.03em">Centro de Evaluaciones</h2>
@@ -45,5 +60,5 @@ function view(){
   </section>
  </div>`;
 }
-window.CEVAL={load:async()=>true,view};
+window.CEVAL={load:async()=>{await cargarTablero();return true},view};
 })();
