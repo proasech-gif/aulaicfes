@@ -434,7 +434,7 @@ function vExIA(){
   return`<div class="aic-card" style="padding:18px"><h2 style="font-weight:800;font-size:19px">🧠 Crear examen con IA</h2><p style="font-size:13px;color:#64748b;margin:4px 0 12px">Elige qué tipo de examen quieres crear. Las preguntas salen del banco, que la IA renueva todos los días, y puedes imprimirlas o publicarlas en línea.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px">${C.map(c=>`<button onclick="go('${c[0]}')" style="text-align:left;border:1.5px solid #cbd5e1;border-radius:14px;padding:14px;background:#fff"><div style="font-size:26px">${c[1]}</div><b style="font-size:15px">${c[2]}</b><div style="font-size:12.5px;color:#64748b;margin-top:4px">${c[3]}</div></button>`).join('')}</div></div>`}
 async function go(t){
   if(!secPuede(t)){toast('🔒','Acceso no delegado','Solicita al rector la habilitación de este módulo.');return}
-  if(t==='ceval'){await loadScript('V2/centro-evaluaciones.js?v=4');await CEVAL.load();}
+  if(t==='ceval'){await loadScript('V2/centro-evaluaciones.js?v=5');await CEVAL.load();}
   leaveChat();tab=t;
   try{
     if(t==='saber'){await loadScript('saber.js?v=4');await SABER.load()}
