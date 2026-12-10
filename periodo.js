@@ -125,19 +125,19 @@ async function cargarAnalisisTemas(id){
   const it=await sb.from('periodo_items').select('question_id').eq('prueba_id',id);
   if(it.error)throw it.error;
   const ids=[...new Set((it.data||[]).map(x=>x.question_id))];
-  if(!ids.length)return{intentos:0,tema:[],competencia:[],componente:[]};
+  if(!ids.length)return{intentos:0,tema:[],subtema:[],competencia:[],componente:[]};
   const [ar,qr,kr]=await Promise.all([
     sb.from('periodo_intentos').select('answers').eq('prueba_id',id),
-    (async()=>{let out=[];for(let i=0;i<ids.length;i+=200){const r=await sb.from('questions').select('id,topic,competency,component,evidence').in('id',ids.slice(i,i+200));if(r.error)throw r.error;out.push(...(r.data||[]))}return{data:out}})(),
+    (async()=>{let out=[];for(let i=0;i<ids.length;i+=200){const r=await sb.from('questions').select('id,topic,subtopic,competency,component,evidence').in('id',ids.slice(i,i+200));if(r.error)throw r.error;out.push(...(r.data||[]))}return{data:out}})(),
     (async()=>{let out=[];for(let i=0;i<ids.length;i+=200){const r=await sb.from('question_keys').select('question_id,correct').in('question_id',ids.slice(i,i+200));if(r.error)throw r.error;out.push(...(r.data||[]))}return{data:out}})()
   ]);
   if(ar.error)throw ar.error;
   const qmap=Object.fromEntries((qr.data||[]).map(x=>[x.id,x]));
   const kmap=Object.fromEntries((kr.data||[]).map(x=>[x.question_id,x.correct]));
   const intentos=ar.data||[];
-  const maps={tema:new Map(),competencia:new Map(),componente:new Map()};
+  const maps={tema:new Map(),subtema:new Map(),competencia:new Map(),componente:new Map()};
   for(const idq of ids){
-    const q=qmap[idq]||{},labels={tema:q.topic||'Sin tema clasificado',competencia:q.competency||'Sin clasificar',componente:q.component||'Sin clasificar'};
+    const q=qmap[idq]||{},labels={tema:q.topic||'Sin tema clasificado',subtema:q.subtopic||'Sin subtema clasificado',competencia:q.competency||'Sin clasificar',componente:q.component||'Sin clasificar'};
     for(const dim of Object.keys(maps)){
       const label=labels[dim];let a=maps[dim].get(label);
       if(!a){a={label,preguntas:0,correctas:0,incorrectas:0,blancas:0,sinClave:0,evidencias:new Set()};maps[dim].set(label,a)}
@@ -157,7 +157,7 @@ async function cargarAnalisisTemas(id){
     const respuestas=x.correctas+x.incorrectas+x.blancas;
     return{...x,evidencias:[...x.evidencias],respuestas,porcentaje:respuestas?Math.round(x.correctas/respuestas*100):null};
   }).sort((a,b)=>(a.porcentaje??101)-(b.porcentaje??101));
-  return{intentos:intentos.length,tema:finish(maps.tema),competencia:finish(maps.competencia),componente:finish(maps.componente)};
+  return{intentos:intentos.length,tema:finish(maps.tema),subtema:finish(maps.subtema),competencia:finish(maps.competencia),componente:finish(maps.componente)};
 }
 function tablaAnalisis(titulo,rows,tema){
   return`<div class="mt-3"><h4 class="font-semibold text-sm mb-1">${titulo}</h4><div class="aic-table-wrap"><table><thead><tr><th>CLASIFICACIÓN</th><th>PREGUNTAS</th><th>ACIERTOS</th><th>ERRORES</th><th>BLANCAS</th><th>SIN CLAVE</th><th>%</th>${tema?'<th>EVIDENCIAS</th>':''}</tr></thead><tbody>${rows.map(r=>`<tr><td>${e(r.label)}</td><td>${r.preguntas}</td><td>${r.correctas}</td><td>${r.incorrectas}</td><td>${r.blancas}</td><td>${r.sinClave}</td><td>${r.porcentaje==null?'—':r.porcentaje+'%'}</td>${tema?`<td>${e(r.evidencias.join(' · ')||'—')}</td>`:''}</tr>`).join('')||'<tr><td colspan="'+(tema?8:7)+'">Sin datos.</td></tr>'}</tbody></table></div></div>`;
@@ -165,7 +165,7 @@ function tablaAnalisis(titulo,rows,tema){
 function detHtml(){
   const d=Z.det;if(!d.rows)return'<p style="font-size:13px">Cargando…</p>';
   const anal=d.analisis;
-  const analHtml=anal?`<div class="mt-3 p-3 rounded-xl" style="background:#f3f6f2;border:1px solid #dce7e2"><div class="text-xs text-slate-600">Análisis agregado de ${anal.intentos} intento(s). Los porcentajes se calculan sobre respuestas con clave disponible; los ítems sin clave se cuentan aparte.</div>${tablaAnalisis('Desempeño por tema',anal.tema,true)}${tablaAnalisis('Desempeño por competencia',anal.competencia,false)}${tablaAnalisis('Desempeño por componente',anal.componente,false)}</div>`:d.cargandoAnalisis?'<p class="text-sm text-slate-500 mt-3">Calculando análisis por tema, competencia y componente…</p>':d.errorAnalisis?`<p class="text-sm text-amber-700 mt-3">${e(d.errorAnalisis)}</p>`:'';
+  const analHtml=anal?`<div class="mt-3 p-3 rounded-xl" style="background:#f3f6f2;border:1px solid #dce7e2"><div class="text-xs text-slate-600">Análisis agregado de ${anal.intentos} intento(s). Los porcentajes se calculan sobre respuestas con clave disponible; los ítems sin clave se cuentan aparte.</div>${tablaAnalisis('Desempeño por tema',anal.tema,true)}${tablaAnalisis('Desempeño por subtema',anal.subtema,false)}${tablaAnalisis('Desempeño por competencia',anal.competencia,false)}${tablaAnalisis('Desempeño por componente',anal.componente,false)}</div>`:d.cargandoAnalisis?'<p class="text-sm text-slate-500 mt-3">Calculando análisis por tema, competencia y componente…</p>':d.errorAnalisis?`<p class="text-sm text-amber-700 mt-3">${e(d.errorAnalisis)}</p>`:'';
   return`<div class="aic-table-wrap" style="margin-top:10px"><table><thead><tr><th>ESTUDIANTE</th><th>ACIERTOS</th><th>NOTA /100</th><th>FECHA</th></tr></thead><tbody>${d.rows.map(r=>`<tr><td>${e(r.profiles?.full_name||'')}</td><td>${r.correct}/${r.total}</td><td><b>${r.score}</b></td><td>${fmtF(r.created_at)}</td></tr>`).join('')||'<tr><td colspan="4">Nadie la ha presentado.</td></tr>'}</tbody></table></div>
   <div class="mt-3"><button class="aic-link" onclick="PER.analizar('${d.id}')">${anal?'Ocultar análisis por tema':'📊 Analizar por tema, competencia y componente'}</button>${analHtml}</div>`;
 }
