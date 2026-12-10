@@ -81,7 +81,7 @@ La función `planeador_recibidos()` devuelve `id`, nombre del docente, fecha, as
 - Si falla una consulta o falta un permiso, se muestra un error claro; nunca se muestran cifras inventadas.
 
 
-## Acciones de mejoramiento y línea base — 10 de diciembre de 2026
+## Acciones de mejoramiento y línea base — 9 de diciembre de 2026
 
 Sin agregar columnas ni alterar el esquema de `planes_area`, cada fila de `malla.periodos[].filas[]` puede conservar estos campos JSONB opcionales:
 - `mejoramiento`: historial textual de acciones confirmadas por el docente, con el resultado de la evaluación que originó la acción.
