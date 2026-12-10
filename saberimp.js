@@ -1,5 +1,5 @@
 /* AulaICFES — Simulacros Saber 11 IMPRESOS (rector / coordinador) y Pruebas diagnósticas por grupo.
-   Saber 11: Primera sesión (120) y Segunda sesión (134, con Inglés) = 254 preguntas, igual que el ICFES.
+   Saber 11: 254 preguntas calificadas (120 + 134) en las cinco pruebas. La guía oficial 2026-2 incluye además 48 ítems auxiliares (socioeconómico y clima escolar), que este módulo aún no incorpora.
    Cada estudiante recibe su hoja de respuestas impresa con sus datos; se califica por foto. */
 window.SIMP=(function(){
 const e=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -50,7 +50,8 @@ function etiqueta(cu){const k=Z.cont.imp.kind;return k==='diagnostico'?'Cuaderni
 function logoInfo(){const L=typeof LH==='function'?LH():{l1:'',logo:''};return{colegio:L.l1||'',logo:LGU(L.logo)}}
 function specCuad(cu){
   const imp=Z.cont.imp,li=logoInfo(),dg=imp.kind==='diagnostico',sm=esSem(imp.kind);
-  const dur=sm?'Tiene 100 preguntas y una duración de 2 horas (120 minutos).':dg?'Tiene una duración de 90 minutos.':cu===1?'Sesión 1: duración total de 4 horas y 30 minutos (270 minutos).':cu===2?'Sesión 2: duración total de 4 horas y 30 minutos (270 minutos).':'Sesión 2: este cuadernillo se presenta junto con la Segunda sesión, en 4 horas y 30 minutos en total.';
+  const notaAux=' Este simulacro incluye las cinco pruebas calificadas; no incorpora los cuestionarios auxiliares socioeconómico y clima escolar de la guía ICFES 2026-2.';
+  const dur=sm?'Tiene 100 preguntas y una duración de 2 horas (120 minutos).':dg?'Tiene una duración de 90 minutos.':(cu===1?'Sesión 1: duración total de 4 horas y 30 minutos (270 minutos).':'Sesión 2: duración total de 4 horas y 30 minutos (270 minutos).')+notaAux;
   return{titulo:imp.title,tipo:dg?'Prueba diagnóstica':imp.kind==='semanal'?'Simulacro semanal ICFES':imp.kind==='semanal_no'?'Simulacro semanal NO ICFES':'Simulacro Saber 11',colegio:li.colegio,logo:li.logo,asignatura:imp.kind==='semanal_no'?[...new Set(itemsDe(cu).map(q=>q.area))].join(' · '):(dg||sm)?'Lectura Crítica · Matemáticas · Sociales · Ciencias Naturales · Inglés':etiqueta(cu),curso:(Z.cont.cursos||[]).map(c=>c.name).join(', '),fecha:fF(imp.exam_date),codigo:imp.codigo,duracion:dur,preguntas:itemsDe(cu)};
 }
 async function prep(){try{if(!window.CUAD)await loadScript('cuadernillo.js?v=5');if(typeof HOJA==='undefined')await loadScript('hoja.js?v=8')}catch(x){err(x);return false}return true}
@@ -84,7 +85,7 @@ async function claves(){
 async function crearSaber(){
   const f=Z.f;if(!f.t.trim())return toast('⚠️','Falta el nombre','Escribe el nombre del simulacro.');
   if(!f.c.length)return toast('⚠️','Elige los cursos','Marca al menos un curso.');
-  toast('⏳','Armando el simulacro…','254 preguntas, estructura ICFES.');
+  toast('⏳','Armando el simulacro…','254 preguntas calificadas en cinco pruebas. Los cuestionarios auxiliares no están incluidos.');
   const r=await sb.rpc('create_saber_imp',{p_title:f.t.trim(),p_date:f.d||null,p_courses:f.c,p_grado:f.g||11,p_ia:!!Z.ia});
   if(r.error)return err(r.error);
   Z.f=nuevoF();await load('saberimp');R();await abrir(r.data);
