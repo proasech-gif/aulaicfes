@@ -162,3 +162,12 @@ Se incorporó la exportación CSV del cumplimiento del Plan de Área por docente
 
 
 Ajuste adicional: la resolución de nombres de docentes ahora incluye los identificadores que aparecen únicamente en planes de área o evaluaciones, incluso cuando aún no tienen clases diarias registradas en el período consultado. Se mantiene la visibilidad determinada por las políticas existentes.
+
+
+## Acciones y planes de mejoramiento — 10 de diciembre de 2026
+
+Se añadió al tablero de Rectoría/Coordinación un resumen agregado de `planes_mejora`, agrupado por docente, asignatura y período. Presenta cantidad de planes registrados, enviados, distribución por estado y fecha del último registro. La consulta filtra por colegio y año, usa las políticas RLS existentes y no solicita ni expone `estudiante_id`, nombres de estudiantes, temas individuales ni el contenido JSON de los planes.
+
+La tabla existente no tiene registros al momento de la consulta de desarrollo; por ello el panel muestra un estado vacío informativo y no genera cifras de ejemplo. La existencia de un plan se presenta como evidencia de una acción documentada, no como prueba de que el aprendizaje haya mejorado. Para afirmar avances se requieren mediciones comparables antes y después. No se crearon ni modificaron tablas, columnas, políticas o RPC; no se modificó Informe ICFES.
+
+Cargador actualizado a `planeador.js?v=22`; caché PWA `kairuna-v1.98.14`.
