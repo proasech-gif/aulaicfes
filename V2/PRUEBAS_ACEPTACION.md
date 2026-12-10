@@ -109,3 +109,11 @@ Las claves de caché también quedan segmentadas por usuario, rol, institución,
 | SEC-DOC-004 | Rector | Revocar delegación | Consultas, carga y enlaces firmados nuevos dejan de estar autorizados |
 | SEC-DOC-005 | Secretaría | Intentar cargar a otra institución o usar otro prefijo | RLS de tabla y Storage deniega la operación |
 | SEC-DOC-006 | Secretaría con permiso documental pero sin permiso de datos básicos | Abrir el panel | Puede usar documentos; el nombre y los datos de institución no se muestran |
+
+
+| Caso | Actor | Acción | Resultado esperado |
+|---|---|---|---|
+| EVAL-REP-001 | Docente propietario | Abrir resultados y analizar por tema | Agrega respuestas de los intentos por tema, sin identificar estudiantes en el resumen |
+| EVAL-REP-002 | Docente propietario | Ver análisis por competencia y componente | Muestra aciertos, errores, blancas y porcentaje por clasificación |
+| EVAL-REP-003 | Docente propietario | Analizar preguntas sin clave o sin clasificación | Las marca como “Sin clasificar”/“Sin clave”; no inventa metadatos ni porcentajes |
+| EVAL-REP-004 | Estudiante u otro docente | Intentar abrir análisis de prueba ajena | RLS impide leer intentos, preguntas o claves no autorizados |
