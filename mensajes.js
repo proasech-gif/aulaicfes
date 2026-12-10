@@ -74,6 +74,7 @@ const api={
     if(!Z.para)return toast('⚠️','Elige a quién se lo envías','');
     const f=document.getElementById('msg-file')?.files?.[0];
     if(f&&f.size>15*1024*1024)return toast('⚠️','Archivo muy pesado','Máximo 15 MB.');
+    if(f&&!['pdf','doc','docx','xls','xlsx','png','jpg','jpeg'].includes((f.name.split('.').pop()||'').toLowerCase()))return toast('⚠️','Formato no permitido','Adjunta PDF, Word, Excel o imagen JPG/PNG.');
     if(!(Z.texto||'').trim()&&!f)return toast('⚠️','Escribe un mensaje o adjunta un archivo','');
     Z.busy=true;
     try{
@@ -82,7 +83,7 @@ const api={
         const up=await sb.storage.from('mensajes').upload(path,f);if(up.error)throw up.error}
       const r=await sb.rpc('mensaje_enviar',{p_para:Z.para,p_tipo:Z.tipo,p_asunto:Z.asunto||null,p_texto:Z.texto||null,p_path:path,p_nombre:nombre});
       if(r.error)throw r.error;
-      if(path){const u=await sb.storage.from('mensajes').createSignedUrl(path,604800);if(!u.error)link='\n\nArchivo: '+u.data.signedUrl}
+      if(path)link='\n\nSe adjuntó un archivo. Para protegerlo, ingresa a KAIRUNA y descárgalo desde la conversación en Mensajes.'
       const persona=Z.names[Z.para];
       const env={persona,asunto:Z.asunto||'Mensaje de AULA360',texto:`${M.full_name} te escribió en AULA360:\n${Z.texto||''}${link}`};
       Z.asunto='';Z.texto='';
