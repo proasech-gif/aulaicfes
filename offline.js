@@ -80,7 +80,19 @@ function constructor_(kind,name,args0,real){
       if(esRed(r)||(!navigator.onLine&&r.error)||F){
         if(!u)return r;
         const ambiguo=!sinRedAntes&&esRed(r);
-        const op={id:uuid(),uid:u,ts:Date.now(),kind,name,calls,args:kind==='rpc'?args0:[],estado:ambiguo?'revisar':'pend',intentos:0,msg:ambiguo?'La petición se envió y se perdió la respuesta. Verifica el servidor antes de reenviar para evitar duplicados.':null};
+        let fingerprint=null;try{fingerprint=kind+'|'+name+'|'+JSON.stringify(kind==='rpc'?args0:[])+'|'+JSON.stringify(calls)}catch(e){}
+        if(!ambiguo&&fingerprint){
+          const previo=(await colaTodos(u)).find(x=>x.estado==='pend'&&x.scope===scope&&x.fingerprint===fingerprint);
+          if(previo){
+            const payload=esMut?(calls.find(c=>c[0]===first)||[0,[null]])[1][0]:null;
+            let dat=esMut?(Array.isArray(payload)?payload.map(x=>({...x})):payload?{...payload}:null):{ok:true,queued:true,sin_conexion:true};
+            if(previo.localId&&dat&&!Array.isArray(dat)&&dat.id==null)dat.id=previo.localId;
+            if(previo.localId&&Array.isArray(dat)&&dat[0]&&dat[0].id==null)dat[0].id=previo.localId;
+            if(previo.localId&&calls.some(c=>c[0]==='single'||c[0]==='maybeSingle')&&Array.isArray(dat))dat=dat[0];
+            refresca();return{data:dat,error:null,status:202,statusText:'Cambio ya guardado en la cola local',queued:true,count:null};
+          }
+        }
+        const op={id:uuid(),uid:u,scope,fingerprint,ts:Date.now(),kind,name,calls,args:kind==='rpc'?args0:[],estado:ambiguo?'revisar':'pend',intentos:0,msg:ambiguo?'La petición se envió y se perdió la respuesta. Verifica el servidor antes de reenviar para evitar duplicados.':null};
         let localId=null;
         if(esMut&&first==='insert'&&calls.some(c=>c[0]==='select')){localId='local-'+uuid();op.localId=localId}
         try{await colaPut(op)}catch(e){return r}
