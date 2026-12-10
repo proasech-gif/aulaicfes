@@ -902,7 +902,7 @@ async function loadPreg(){
   if(r.error)throw r.error;D.pq=r.data;D.pn=r.count||0;
   const t=await sb.from('questions').select('active,status').eq('grade',QF.g).eq('subject',QF.s).limit(1000);
   const x=t.data||[];D.pstat={on:x.filter(i=>i.active).length,rev:x.filter(i=>i.status==='published').length,tot:x.length};
-  if(adm){
+  if(M&&M.is_admin){
     D.pclassCache=D.pclassCache||{};const ck=QF.g+'|'+QF.s;
     if(!D.pclassCache[ck]){
       const [ct,cc,cp]=await Promise.all([
