@@ -175,3 +175,16 @@ Las claves de caché también quedan segmentadas por usuario, rol, institución,
 |---|---|---|---|
 | BANK-CLS-005 | Administrador | Abrir una pregunta, mientras otro proceso cambia su clasificación, e intentar guardar | Se detecta la diferencia contra servidor, se cancela el guardado y se recarga la pregunta |
 | BANK-CLS-006 | Administrador | Intentar editar clasificación sin conexión o en modo forzado | La edición se bloquea para evitar sobrescribir metadatos desactualizados |
+
+
+## Tablero longitudinal de evaluación
+
+| Caso | Actor | Acción | Resultado esperado |
+|---|---|---|---|
+| TAB-EVAL-001 | Rector/Coordinador | Abrir Centro de Evaluaciones | Se consultan intentos visibles por RLS de las fuentes habilitadas en los últimos 12 meses |
+| TAB-EVAL-002 | Directivo | Consultar los indicadores | Se muestran conteos agregados, respuestas correctas y proporción ponderada, sin identificar estudiantes |
+| TAB-EVAL-003 | Perfil sin acceso a una fuente | Abrir tablero | La fuente denegada se excluye; no se intenta eludir RLS y se informa la disponibilidad parcial |
+| TAB-EVAL-004 | Cualquier directivo | Interpretar proporción de aciertos | La interfaz aclara que no es puntaje oficial ICFES ni medida suficiente de aprendizaje |
+| TAB-EVAL-005 | Usuario no directivo | Abrir el tablero institucional | No se muestra el tablero agregado institucional |
+
+Pendiente: ejecución visual y funcional con perfiles autorizados en preview; la validación actual es estática y de sintaxis.
