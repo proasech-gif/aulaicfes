@@ -164,3 +164,8 @@ Se añadió validación de extensiones admitidas y se eliminó el envío de enla
 
 
 El centro de mensajes incorpora búsqueda por asunto, contenido y persona, además de filtros por tipo de mensaje. La lista se actualiza sin reconstruir el formulario de escritura, para conservar el foco mientras se escribe.
+
+
+## Formatos institucionales — validación y borrado seguro
+
+El módulo de formatos valida extensiones admitidas antes de subir y ahora comprueba los errores devueltos por Storage y la tabla de metadatos al eliminar. No se amplían permisos ni se modifican buckets o tablas.
