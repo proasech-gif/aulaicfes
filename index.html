@@ -379,9 +379,21 @@ function calSet(i,q,val){CAL.items[i].ov[q]=val||undefined;render()}
 function calAssign(i,id){CAL.items[i].exam=CAL.exams.find(e=>e.id===id)||null;render()}
 function calReset(){CAL.items=[];CAL.busy=false;render()}
 async function calSave(){
+  if(CAL.busy)return toast('⏳','Lectura en curso','Espera a que terminen de procesarse todas las hojas.');
+  const buenas=CAL.items.filter(it=>it.status==='ok');
+  if(!buenas.length)return toast('⚠️','Nada que guardar','Ninguna hoja se ha leído correctamente.');
+  const sinAsignar=buenas.filter(it=>!it.exam).length;
+  if(sinAsignar)return toast('⚠️','Falta identificar estudiantes',sinAsignar+' hoja(s) necesitan que elijas el estudiante y la versión.');
+  const seen=new Set(),duplicados=[];
+  for(const it of buenas){if(seen.has(it.exam.id))duplicados.push(it.exam.roster?.full_name||it.exam.id);seen.add(it.exam.id)}
+  if(duplicados.length)return toast('⚠️','Fotos duplicadas','Hay más de una foto asignada al mismo estudiante y versión. Conserva una sola antes de guardar.');
+  const pendientes=buenas.reduce((n,it)=>n+calEval(it).rev,0);
+  if(pendientes)return toast('⚠️','Revisión humana obligatoria','Resuelve las '+pendientes+' marca(s) dudosa(s): selecciona la opción correcta o anula cada pregunta antes de guardar.');
   const m=new Map();
-  for(const it of CAL.items){if(it.status!=='ok'||!it.exam)continue;const e=calEval(it);m.set(it.exam.id,{exam_id:it.exam.id,job_id:CAL.jobId,answers:e.ans,correct:e.ok,wrong:e.bad,annulled:e.anu,total:e.n,nota:e.nota})}
+  for(const it of buenas){const e=calEval(it);m.set(it.exam.id,{exam_id:it.exam.id,job_id:CAL.jobId,answers:e.ans,correct:e.ok,wrong:e.bad,annulled:e.anu,total:e.n,nota:e.nota})}
   if(!m.size)return toast('⚠️','Nada que guardar','Ninguna hoja está identificada todavía.');
+  const reemplazos=[...m.keys()].filter(id=>CAL.done.has(id));
+  if(reemplazos.length&&!confirm('Hay '+reemplazos.length+' resultado(s) ya guardado(s). ¿Confirmas reemplazarlos con esta nueva lectura?'))return;
   const r=await sb.from('print_results').upsert([...m.values()],{onConflict:'exam_id'});
   if(r.error)return err(r.error);
   m.forEach((_,id)=>CAL.done.add(id));toast('💾','Resultados guardados',m.size+' hoja(s).');render()}
