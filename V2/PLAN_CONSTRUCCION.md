@@ -174,3 +174,6 @@ El módulo de formatos valida extensiones admitidas antes de subir y ahora compr
 ## Seguridad en exportaciones CSV — 9 de diciembre de 2026
 
 Las exportaciones de consulta de grupos, listados de estudiantes, asistencia docente y asistencia a clase neutralizan valores de texto que podrían interpretarse como fórmulas al abrir el CSV en hojas de cálculo. Se conserva el contenido numérico y el formato delimitado existente.
+
+
+La pantalla de formatos ahora diferencia un catálogo vacío de un error real de consulta y muestra el mensaje recibido del servicio, sin aparentar que no existen documentos cuando la lectura falla.
