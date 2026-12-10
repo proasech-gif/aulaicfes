@@ -146,3 +146,18 @@ Se añadió la RPC `secretaria_datos_institucion()` como migración aditiva. La 
 - Tiene `search_path` fijo, es `SECURITY DEFINER` y su ejecución se concede solo a `authenticated`.
 
 El panel de Secretaría ahora solicita esta RPC y presenta esos datos solo cuando el servidor los autoriza. La ausencia de permiso mantiene el panel restringido. La prueba de autorización real requiere iniciar sesión con una cuenta de Secretaría a la que Rectoría haya concedido el permiso.
+
+
+## Gestión documental delegada — 9 de diciembre de 2026
+
+Se habilitó el permiso adicional `personal.gestionar_documentos` en la lista blanca de `secretaria_crear_delegacion`. El permiso permite únicamente cargar y consultar documentos institucionales no personales mediante el bucket privado existente `formatos-inst` y la tabla existente `formatos_inst`.
+
+Se añadieron dos políticas aditivas:
+- Inserción de metadatos en `formatos_inst`, únicamente para la cuenta Secretaría autenticada, en su institución, con `personal=false` y delegación vigente.
+- Carga de objetos en `formatos-inst`, limitada al prefijo de la institución de la cuenta y al permiso vigente.
+
+La pantalla de Rectoría permite seleccionar permisos individualmente. El panel de Secretaría muestra la bandeja documental cuando el permiso está vigente, permite cargar PDF, Word, Excel, JPG y PNG (límite de interfaz: 15 MB) y abrir archivos mediante URL firmada de corta duración. No se habilita borrado ni acceso a expedientes personales, calificaciones o datos sensibles.
+
+La interfaz reutiliza la base y el almacenamiento existentes; no se creó una segunda base ni otro bucket. Se actualizó el cargador del módulo y la caché offline a `kairuna-v1.15.0`.
+
+**Validaciones realizadas:** migración aplicada; políticas nuevas visibles en el catálogo de RLS; sintaxis JavaScript del módulo validada. **Pendiente:** prueba funcional con cuentas reales de Rector y Secretaría, y comprobación del flujo de carga/descarga en navegador. No declarar el flujo probado hasta completar esa prueba.
