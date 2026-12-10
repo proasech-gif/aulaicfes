@@ -159,3 +159,6 @@ También se corrigió el cálculo del promedio de puntajes de evaluaciones: solo
 
 
 Se incorporó la exportación CSV del cumplimiento del Plan de Área por docente, asignatura, grado y período. El archivo incluye temas programados, coincidencias temáticas con clases dictadas, clases con período trazable y conteos de DBA/estándares consignados y referentes marcados para verificación. La exportación utiliza los datos ya autorizados y cargados en el tablero, sin incorporar información individual de estudiantes.
+
+
+Ajuste adicional: la resolución de nombres de docentes ahora incluye los identificadores que aparecen únicamente en planes de área o evaluaciones, incluso cuando aún no tienen clases diarias registradas en el período consultado. Se mantiene la visibilidad determinada por las políticas existentes.
