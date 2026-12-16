@@ -4,8 +4,10 @@ const e=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','
 const fF=d=>d?new Date(d).toLocaleDateString('es-CO',{day:'2-digit',month:'short',year:'numeric'}):'';
 const inp='style="border:1px solid #d3dbe7;border-radius:10px;padding:8px 10px;width:100%;font-size:13px;background:#fff;font-family:inherit"';
 const bt=(c,x='')=>`style="background:${c};color:#fff;padding:7px 12px;border-radius:10px;font-weight:800;font-size:12.5px;${x}"`;
+const MAXMB=50;
+const errSub=m=>/exceed|too large|payload|size/i.test(m||'')?`Supera el tamaño que permite la plataforma (${MAXMB} MB). Comprime el PDF o súbelo como enlace.`:m;
 const gl=g=>g==0?'Transición':g+'°';
-let Z={lt:null,mat:null,tab:'cat',L:[],ok:false,q:'',cat:'',gr:'',idi:'',tipo:'',ord:'az',sel:null,est:{},pres:[],gest:[],res:[],gestor:false,adm:false,col:null,f:null,csv:'',busy:false,fgest:'todos'};
+let Z={auto:(()=>{try{return localStorage.getItem('bv_auto')!=='0'}catch(_){return true}})(),lt:null,mat:null,tab:'cat',L:[],ok:false,q:'',cat:'',gr:'',idi:'',tipo:'',ord:'az',sel:null,est:{},pres:[],gest:[],res:[],gestor:false,adm:false,col:null,f:null,csv:'',busy:false,fgest:'todos'};
 async function load(){
   const [c,s,p,g,gs,ad,co]=await Promise.all([sb.rpc('bv_catalogo'),sb.from('bv_estante').select('*'),sb.from('bv_prestamos').select('*').order('solicitado_at',{ascending:false}),sb.rpc('bv_gestor'),sb.rpc('bv_gestion'),sb.rpc('bv_admin'),sb.rpc('bv_col')]);
   Z.L=c.data||[];Z.est={};(s.data||[]).forEach(x=>Z.est[x.libro_id]=x.estado);
@@ -142,7 +144,8 @@ function vGes(){
 function vAdm(){
   const mios=Z.L.filter(l=>Z.adm||l.colegio_id!=null);
   const top=[...Z.L].sort((a,b)=>(b.lecturas||0)-(a.lecturas||0)).slice(0,5).filter(l=>l.lecturas>0);
-  return`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button onclick="BV.nuevo()" ${bt('#16a34a')}>➕ Agregar libro</button><button onclick="BV.ltNuevo()" ${bt('#7c3aed')}>📚 Subir varios libros (lote de PDF)</button></div>
+  return`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button onclick="BV.nuevo()" ${bt('#16a34a')}>➕ Agregar libro</button><button onclick="BV.ltNuevo()" ${bt('#7c3aed')}>📚 Subir varios libros (lote de PDF)</button><button onclick="BV.repetidos(false)" ${bt('#b45309')}>🧹 Eliminar libros repetidos</button></div>
+  <label style="display:flex;gap:6px;align-items:center;font-size:12.5px;margin-bottom:12px"><input type="checkbox" ${Z.auto?'checked':''} onchange="BV.setAuto(this.checked)"> Eliminar repetidos automáticamente después de subir un lote o importar un inventario</label>
   <div class="aic-card" style="padding:12px;margin-bottom:12px"><b style="font-size:13px">📥 Importar inventario (tu biblioteca física)</b><p style="font-size:12px;color:#64748b;margin:4px 0">Pega una línea por libro, separada por punto y coma: <code>título;autor;categoría;ejemplares;ubicación;isbn</code>. Puedes copiarlas desde Excel.</p><textarea id="bv-csv" rows="4" placeholder="Cien años de soledad;Gabriel García Márquez;Literatura colombiana;3;Estante A2;9780307474728" ${inp}>${e(Z.csv)}</textarea><button onclick="BV.importar()" ${bt('#1e63e9','margin-top:6px')}>Importar</button></div>
   ${top.length?`<div style="font-size:13px;margin-bottom:10px"><b>📊 Más leídos:</b> ${top.map(l=>e(l.titulo)+' ('+l.lecturas+')').join(' · ')}</div>`:''}
   <div class="aic-table-wrap"><table style="min-width:640px"><thead><tr><th>LIBRO</th><th>TIPO</th><th>EJEMPLARES</th><th>ORIGEN</th><th></th></tr></thead><tbody>${mios.map(l=>`<tr><td><b>${e(l.titulo)}</b><br><small style="color:#64748b">${e(l.autor||'')}</small></td><td>${l.tipo}</td><td>${l.tipo==='fisico'||l.tipo==='ambos'?l.ejemplares+' ('+l.prestados+' prestados)':'—'}</td><td>${l.colegio_id==null?'Plataforma':'Mi colegio'}</td><td style="white-space:nowrap"><button onclick="BV.editar('${l.id}')" ${bt('#475569')}>Editar</button> <button onclick="BV.borrar('${l.id}')" ${bt('#b91c1c')}>Borrar</button></td></tr>`).join('')}</tbody></table></div>`;
@@ -158,7 +161,7 @@ function vForm(){
   ${f.tipo!=='fisico'?c('url_lectura','Enlace para leer (opcional)','url'):''}</div>
   <label style="font-size:12px;font-weight:700;display:block;margin-top:10px">Grados sugeridos (separados por coma, 0 = transición)</label><input value="${e((f.grados||[]).join(','))}" oninput="BV.fg2(this.value)" placeholder="Ej: 9,10,11" ${inp}>
   <label style="font-size:12px;font-weight:700;display:block;margin-top:10px">Descripción</label><textarea rows="3" oninput="BV.ff('descripcion',this.value)" ${inp}>${e(f.descripcion||'')}</textarea>
-  ${f.tipo!=='fisico'&&f.tipo!=='enlace'?`<label style="font-size:12px;font-weight:700;display:block;margin-top:10px">Archivo PDF (solo si tienes permiso para compartirlo)</label><input type="file" accept="application/pdf" onchange="BV.pdf(this.files[0])" ${inp}>${f.archivo_path?`<small style="color:#15803d">✅ Archivo cargado</small>`:''}`:''}
+  ${f.tipo!=='fisico'&&f.tipo!=='enlace'?`<label style="font-size:12px;font-weight:700;display:block;margin-top:10px">Archivo PDF, máximo ${MAXMB} MB (solo si tienes permiso para compartirlo)</label><input type="file" accept="application/pdf" onchange="BV.pdf(this.files[0])" ${inp}>${f.archivo_path?`<small style="color:#15803d">✅ Archivo cargado</small>`:''}`:''}
   <p style="font-size:11.5px;color:#64748b;margin-top:8px">⚖️ Sube solo obras de dominio público, con licencia abierta o con autorización. Cada colegio es responsable de los archivos que carga.</p>
   <div style="display:flex;gap:8px;margin-top:10px"><button onclick="BV.guardar()" ${bt('#16a34a')} ${Z.busy?'disabled':''}>${Z.busy?'Guardando…':'💾 Guardar'}</button><button onclick="BV.cancelarF()" ${bt('#475569')}>Cancelar</button></div></div>`;
 }
@@ -186,6 +189,8 @@ async function resenar(id){
   if(!ok(r,'Reseña publicada'))return;await abrir(id);await load();R()}
 async function borrarRes(id){const r=await sb.from('bv_resenas').delete().eq('id',id);if(!ok(r))return;Z.res=Z.res.filter(x=>x.id!==id);await load();R()}
 /* ---------- subida por lotes: la plataforma lee cada PDF y llena los datos ---------- */
+const nrm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'');
+const llave=l=>nrm(l.isbn)?'i:'+nrm(l.isbn):'t:'+nrm(l.titulo)+'|'+nrm(l.autor);
 const tit=t=>t.replace(/\.pdf$/i,'').replace(/[_]+/g,' ').replace(/\s*\(\d+\)\s*$/,'').replace(/\s+/g,' ').trim();
 function deNombre(n){
   let t=tit(n),a='';const m=t.match(/^(.+?)\s+[-–—]\s+(.+)$/);
@@ -220,7 +225,7 @@ async function ltArchivos(list){
   if(!fs.length){toast('⚠️','Solo PDF','Elige archivos con extensión .pdf');return}
   L.leyendo=true;R();
   for(const f of fs){
-    if(f.size>25*1024*1024){L.files.push({file:f,titulo:tit(f.name),autor:'',error:'Pesa más de 25 MB'});continue}
+    if(f.size>MAXMB*1024*1024){L.files.push({file:f,titulo:tit(f.name),autor:'',error:`Pesa ${Math.round(f.size/1048576)} MB y el máximo es ${MAXMB} MB. Comprímelo (por ejemplo en ilovepdf.com) o súbelo a Drive y agrégalo como enlace.`});continue}
     const n=deNombre(f.name),m=await leerPdf(f);
     const row={file:f,titulo:n.titulo||m.titulo||tit(f.name),autor:n.autor||m.autor||'',anio:m.anio||'',isbn:m.isbn||'',paginas:m.paginas||null,idioma:m.idioma||'',sinLectura:!!m.sinLectura};
     if(m.titulo&&m.titulo.length<120&&m.titulo.toLowerCase()!==row.titulo.toLowerCase())row.tituloPdf=m.titulo;
@@ -234,7 +239,7 @@ function vLote(){
   const ok=L.files.filter(x=>!x.error&&!x.omit);
   return`<button onclick="BV.ltCerrar()" class="px-3 py-1.5 rounded-lg text-sm shadow-sm bg-white" style="margin-bottom:10px">◀ Volver</button>
   <div class="aic-card" style="padding:16px"><h3 style="font-weight:800;margin-bottom:4px">📚 Subir varios libros de una vez</h3>
-  <p style="font-size:12.5px;color:#64748b;margin-bottom:10px">1) Elige la materia y la sección: se aplica a todos. 2) Elige los PDF (hasta 40, de máximo 25 MB). 3) La plataforma lee cada PDF y llena título, autor, páginas, ISBN, año e idioma. Tú revisas y pulsas <b>Subir</b>.</p>
+  <p style="font-size:12.5px;color:#64748b;margin-bottom:10px">1) Elige la materia y la sección: se aplica a todos. 2) Elige los PDF (hasta 40, de máximo ${MAXMB} MB cada uno). 3) La plataforma lee cada PDF y llena título, autor, páginas, ISBN, año e idioma. Tú revisas y pulsas <b>Subir</b>.</p>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
    <div><label style="font-size:12px;font-weight:700">Materia *</label><select onchange="BV.ltF('mat',this.value);BV.ltF('area','')" ${inp}><option value="">— Elige —</option>${Object.keys(MATERIAS).map(m=>`<option ${L.mat===m?'selected':''}>${e(m)}</option>`).join('')}</select></div>
    <div><label style="font-size:12px;font-weight:700">Sección *</label><select onchange="BV.ltF('area',this.value,1)" ${inp}><option value="">— Elige —</option>${areas.map(a=>`<option ${L.area===a?'selected':''}>${e(a)}</option>`).join('')}</select></div>
@@ -244,6 +249,7 @@ function vLote(){
   ${L.leyendo?'<p style="font-size:13px;color:#4f46e5;margin-top:8px">⏳ Leyendo los PDF…</p>':''}
   ${L.files.length?`<div class="aic-table-wrap" style="margin-top:12px"><table style="min-width:760px"><thead><tr><th>TÍTULO</th><th>AUTOR</th><th>AÑO</th><th>ISBN</th><th>PÁG.</th><th></th></tr></thead><tbody>${L.files.map((x,i)=>x.omit?'':`<tr><td><input value="${e(x.titulo)}" oninput="BV.ltRow(${i},'titulo',this.value)" ${inp}>${x.dup?'<small style="color:#b45309">⚠️ Ya hay un libro con este título</small>':''}${x.tituloPdf?`<small style="color:#64748b;display:block">El PDF dice: ${e(x.tituloPdf)} <button onclick="BV.ltUsar(${i})" style="color:#4f46e5;text-decoration:underline">usar</button></small>`:''}${x.error?`<small style="color:#b91c1c">${e(x.error)}</small>`:''}${x.sinLectura?'<small style="color:#64748b;display:block">No pude leer el contenido; datos tomados del nombre del archivo.</small>':''}</td><td><input value="${e(x.autor)}" oninput="BV.ltRow(${i},'autor',this.value)" ${inp}></td><td><input type="number" value="${e(x.anio)}" oninput="BV.ltRow(${i},'anio',this.value)" style="width:72px;${'border:1px solid #d3dbe7;border-radius:10px;padding:8px 6px;font-size:13px'}"></td><td><input value="${e(x.isbn)}" oninput="BV.ltRow(${i},'isbn',this.value)" style="width:130px;border:1px solid #d3dbe7;border-radius:10px;padding:8px 6px;font-size:13px"></td><td style="font-size:12px">${x.paginas||'—'}</td><td><button onclick="BV.ltQuitar(${i})" style="color:#b91c1c;font-size:12px">quitar</button></td></tr>`).join('')}</tbody></table></div>
    <p style="font-size:11.5px;color:#64748b;margin-top:6px">Revisa los datos que la plataforma completó: los PDF no siempre traen título y autor correctos.</p>`:''}
+  <label style="display:flex;gap:6px;align-items:center;font-size:12.5px;margin-top:10px"><input type="checkbox" ${L.omitir!==false?'checked':''} onchange="BV.ltF('omitir',this.checked,1)"> Omitir los libros que ya están en la biblioteca y los repetidos dentro del lote</label>
   <p style="font-size:11.5px;color:#64748b;margin-top:8px">⚖️ Sube solo obras de dominio público, con licencia abierta o con autorización. Cada colegio es responsable de los archivos que carga.</p>
   <div style="display:flex;gap:8px;align-items:center;margin-top:10px"><button onclick="BV.ltSubir()" ${bt('#16a34a')} ${L.busy||L.leyendo||!ok.length?'disabled':''}>${L.busy?'Subiendo…':`⬆ Subir ${ok.length||''} libro${ok.length===1?'':'s'}`}</button>${L.prog?`<span style="font-size:13px">${e(L.prog)}</span>`:''}</div></div>`;
 }
@@ -251,31 +257,47 @@ async function ltSubir(){
   const L=Z.lt,ok=L.files.filter(x=>!x.error&&!x.omit);
   if(!L.mat||!L.area){toast('⚠️','Falta la sección','Elige la materia y la sección');return}
   if(ok.some(x=>!(x.titulo||'').trim())){toast('⚠️','Hay títulos vacíos','Completa o quita esos libros');return}
+  let omitidos=0;
+  if(L.omitir!==false){const vistos=new Set(Z.L.map(llave)),keep=[];ok.sort((a,b)=>b.file.size-a.file.size).forEach(x=>{const k=llave(x);if(vistos.has(k)){omitidos++}else{vistos.add(k);keep.push(x)}});ok.length=0;ok.push(...keep);if(!ok.length){toast('ℹ️','Nada que subir',`Los ${omitidos} libro(s) ya estaban en la biblioteca`);return}}
   const gr=L.grados.split(',').map(x=>parseInt(x)).filter(x=>x>=0&&x<=11),rows=[],fallos=[];
   L.busy=true;const col=Z.col!=null?String(Z.col):'global';
   for(let i=0;i<ok.length;i++){
     const x=ok[i];L.prog=`Subiendo ${i+1} de ${ok.length}…`;R();
     const path=`${col}/${Date.now()}-${i}-${x.file.name.replace(/[^\w.\-]+/g,'_')}`;
     const r=await sb.storage.from('biblioteca').upload(path,x.file,{contentType:'application/pdf'});
-    if(r.error){fallos.push(x.titulo+': '+r.error.message);continue}
+    if(r.error){fallos.push(x.titulo+': '+errSub(r.error.message));continue}
     rows.push({colegio_id:Z.col,titulo:x.titulo.trim(),autor:x.autor||null,anio:x.anio?+x.anio:null,isbn:x.isbn||null,categoria:L.mat,tema:L.area,materia:L.mat,area:L.area,idioma:L.idioma||x.idioma||'es',grados:gr,tipo:'digital',archivo_path:path,descripcion:`${L.area}${x.paginas?' · '+x.paginas+' páginas':''}.`});
   }
   let ins=null;if(rows.length)ins=await sb.from('bv_libros').insert(rows);
   L.busy=false;L.prog='';
   if(ins&&ins.error){toast('⚠️','No se pudieron guardar los datos',ins.error.message);R();return}
-  toast(fallos.length?'⚠️':'✅',`${rows.length} libro(s) subido(s)`,fallos.length?fallos.length+' fallaron':'');
+  toast(fallos.length?'⚠️':'✅',`${rows.length} libro(s) subido(s)`,(omitidos?omitidos+' repetido(s) omitido(s). ':'')+(fallos.length?fallos.length+' fallaron':''));
+  if(Z.auto&&rows.length)await repetidos(true);
   if(fallos.length){L.files=L.files.filter(x=>fallos.some(f=>f.startsWith(x.titulo)));R();return}
   Z.lt=null;Z.tab='mat';Z.mat=L.mat;await recargar();
 }
 
+async function repetidos(auto){
+  const pre=await sb.rpc('bv_repetidos',{p_aplicar:false});
+  if(pre.error){if(!auto)toast('⚠️','No se pudo revisar',pre.error.message);return}
+  const d=pre.data||{};
+  if(!d.eliminados){if(!auto)toast('✅','No hay libros repetidos','Tu catálogo está limpio');return}
+  if(!auto&&!confirm(`Encontré ${d.eliminados} libro(s) repetido(s) en ${d.grupos} título(s):\n\n${(d.detalle||[]).slice(0,8).map(x=>'• '+x.titulo+' ('+x.copias+' copias)').join('\n')}${d.detalle.length>8?'\n…':''}\n\nSe conserva el que tiene archivo o más uso, y se pasan a él los préstamos, estantes y reseñas. ¿Eliminar los repetidos?`))return;
+  const r=await sb.rpc('bv_repetidos',{p_aplicar:true});
+  if(r.error){toast('⚠️','No se pudo limpiar',r.error.message);return}
+  const paths=(r.data&&r.data.paths)||[];if(paths.length)await sb.storage.from('biblioteca').remove(paths);
+  toast('🧹',`${r.data.eliminados} repetido(s) eliminado(s)`,'');await recargar();
+}
+function setAuto(v){Z.auto=!!v;try{localStorage.setItem('bv_auto',v?'1':'0')}catch(_){}}
+
 function nuevo(){Z.f={titulo:'',autor:'',editorial:'',anio:'',isbn:'',categoria:'General',tema:'',idioma:'es',tipo:'digital',ejemplares:1,ubicacion:'',url_lectura:'',descripcion:'',grados:[],archivo_path:null};R()}
 function editar(id){const l=Z.L.find(x=>x.id===id);Z.f={...l,grados:l.grados||[]};R()}
 async function pdf(file){
-  if(!file)return;if(file.size>25*1024*1024){toast('⚠️','Archivo muy pesado','Máximo 25 MB');return}
+  if(!file)return;if(file.size>MAXMB*1024*1024){toast('⚠️','Archivo muy pesado','Máximo '+MAXMB+' MB');return}
   const col=Z.f.colegio_id==null&&Z.f.id&&Z.adm?'global':(Z.col||'global');
   const path=`${Z.adm&&!Z.col?'global':col}/${Date.now()}-${file.name.replace(/[^\w.\-]+/g,'_')}`;
   const r=await sb.storage.from('biblioteca').upload(path,file,{contentType:'application/pdf'});
-  if(!ok(r,'PDF cargado'))return;Z.f.archivo_path=path;R()}
+  if(r.error){toast('⚠️','No se pudo subir',errSub(r.error.message));return}toast('✅','PDF cargado','');Z.f.archivo_path=path;R()}
 async function guardar(){
   const f=Z.f;if(!(f.titulo||'').trim()||!(f.categoria||'').trim()){toast('⚠️','Faltan datos','El título y la categoría son obligatorios');return}
   Z.busy=true;R();
@@ -288,9 +310,11 @@ async function importar(){
   const rows=t.split('\n').map(x=>x.trim()).filter(Boolean).map(x=>x.split(';').map(c=>c.trim())).filter(c=>c[0]);
   if(!rows.length){toast('⚠️','No hay líneas','Pega al menos un libro');return}
   const data=rows.slice(0,500).map(c=>({colegio_id:Z.col,titulo:c[0],autor:c[1]||null,categoria:c[2]||'General',ejemplares:Math.max(0,parseInt(c[3])||1),ubicacion:c[4]||null,isbn:c[5]||null,tipo:'fisico',idioma:'es'}));
-  const r=await sb.from('bv_libros').insert(data);if(!ok(r,data.length+' libro(s) importados'))return;Z.csv='';await recargar()}
+  const vistos=new Set(Z.L.map(llave)),nuevos=data.filter(x=>{const k=llave(x);if(vistos.has(k))return false;vistos.add(k);return true}),om=data.length-nuevos.length;
+  if(!nuevos.length){toast('ℹ️','Nada que importar','Todos esos libros ya estaban en la biblioteca');return}
+  const r=await sb.from('bv_libros').insert(nuevos);if(!ok(r,nuevos.length+' libro(s) importados'+(om?' · '+om+' repetido(s) omitido(s)':'')))return;Z.csv='';await recargar()}
 return{load,view,
- tab:k=>{Z.tab=k;Z.sel=null;Z.f=null;R()},materia:m=>{Z.mat=m;R();window.scrollTo({top:0})},ltNuevo,ltArchivos,ltSubir,ltCerrar:()=>{Z.lt=null;R()},ltF:(k,v,q)=>{Z.lt[k]=v;if(!q)R()},ltRow:(i,k,v)=>{Z.lt.files[i][k]=v;if(k==='titulo')Z.lt.files[i].dup=false},ltQuitar:i=>{Z.lt.files[i].omit=true;R()},ltUsar:i=>{const x=Z.lt.files[i];x.titulo=x.tituloPdf;x.tituloPdf=null;R()},abrir,cerrar:()=>{Z.sel=null;R()},contar,leer,estado,pedir,cancelar,renovar,prestar,devolver,stars,resenar,borrarRes,nuevo,editar,pdf,guardar,borrar,importar,
+ tab:k=>{Z.tab=k;Z.sel=null;Z.f=null;R()},materia:m=>{Z.mat=m;R();window.scrollTo({top:0})},repetidos,setAuto,ltNuevo,ltArchivos,ltSubir,ltCerrar:()=>{Z.lt=null;R()},ltF:(k,v,q)=>{Z.lt[k]=v;if(!q)R()},ltRow:(i,k,v)=>{Z.lt.files[i][k]=v;if(k==='titulo')Z.lt.files[i].dup=false},ltQuitar:i=>{Z.lt.files[i].omit=true;R()},ltUsar:i=>{const x=Z.lt.files[i];x.titulo=x.tituloPdf;x.tituloPdf=null;R()},abrir,cerrar:()=>{Z.sel=null;R()},contar,leer,estado,pedir,cancelar,renovar,prestar,devolver,stars,resenar,borrarRes,nuevo,editar,pdf,guardar,borrar,importar,
  f:(k,v)=>{Z[k]=v;if(k==='q'){R();const x=document.getElementById('bv-q');if(x){x.focus();x.setSelectionRange(v.length,v.length)}}else R()},
  limpiar:()=>{Z.q=Z.cat=Z.gr=Z.idi=Z.tipo='';R()},fg:k=>{Z.fgest=k;R()},
  ff:(k,v)=>{Z.f[k]=v},fg2:v=>{Z.f.grados=v.split(',').map(x=>parseInt(x)).filter(x=>x>=0&&x<=11)},pintar:()=>R(),cancelarF:()=>{Z.f=null;R()}};
