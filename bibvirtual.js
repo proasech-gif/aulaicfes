@@ -5,7 +5,7 @@ const fF=d=>d?new Date(d).toLocaleDateString('es-CO',{day:'2-digit',month:'short
 const inp='style="border:1px solid #d3dbe7;border-radius:10px;padding:8px 10px;width:100%;font-size:13px;background:#fff;font-family:inherit"';
 const bt=(c,x='')=>`style="background:${c};color:#fff;padding:7px 12px;border-radius:10px;font-weight:800;font-size:12.5px;${x}"`;
 const gl=g=>g==0?'Transición':g+'°';
-let Z={mat:null,tab:'cat',L:[],ok:false,q:'',cat:'',gr:'',idi:'',tipo:'',ord:'az',sel:null,est:{},pres:[],gest:[],res:[],gestor:false,adm:false,col:null,f:null,csv:'',busy:false,fgest:'todos'};
+let Z={lt:null,mat:null,tab:'cat',L:[],ok:false,q:'',cat:'',gr:'',idi:'',tipo:'',ord:'az',sel:null,est:{},pres:[],gest:[],res:[],gestor:false,adm:false,col:null,f:null,csv:'',busy:false,fgest:'todos'};
 async function load(){
   const [c,s,p,g,gs,ad,co]=await Promise.all([sb.rpc('bv_catalogo'),sb.from('bv_estante').select('*'),sb.from('bv_prestamos').select('*').order('solicitado_at',{ascending:false}),sb.rpc('bv_gestor'),sb.rpc('bv_gestion'),sb.rpc('bv_admin'),sb.rpc('bv_col')]);
   Z.L=c.data||[];Z.est={};(s.data||[]).forEach(x=>Z.est[x.libro_id]=x.estado);
@@ -44,6 +44,7 @@ function view(){
   const dig=Z.L.filter(l=>l.tipo!=='fisico'&&l.tipo!=='enlace').length,fis=Z.L.filter(l=>l.tipo==='fisico'||l.tipo==='ambos').length;
   let h=`<div style="max-width:980px;margin:0 auto"><div class="aic-card" style="padding:16px 18px;background:linear-gradient(135deg,#1e3a8a,#4f46e5);color:#fff"><h2 style="font-weight:800;font-size:21px">🏛️ Biblioteca virtual AULA360</h2><p style="font-size:13px;opacity:.9">Busca, lee, pide prestado y recomienda libros. ${Z.ok?`<b>${Z.L.length}</b> títulos · <b>${dig}</b> para leer en línea · <b>${fis}</b> con ejemplares físicos.`:''}</p></div>${tabs()}`;
   if(!Z.ok)return h+'<p>⏳ Cargando…</p></div>';
+  if(Z.lt)return h+vLote()+'</div>';
   if(Z.f)return h+vForm()+'</div>';
   if(Z.sel)return h+vFicha()+'</div>';
   h+=({cat:vCat,mat:vMat,est:vEst,pre:vPre,ges:vGes,adm:vAdm}[Z.tab]||vCat)();
@@ -141,7 +142,7 @@ function vGes(){
 function vAdm(){
   const mios=Z.L.filter(l=>Z.adm||l.colegio_id!=null);
   const top=[...Z.L].sort((a,b)=>(b.lecturas||0)-(a.lecturas||0)).slice(0,5).filter(l=>l.lecturas>0);
-  return`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button onclick="BV.nuevo()" ${bt('#16a34a')}>➕ Agregar libro</button></div>
+  return`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button onclick="BV.nuevo()" ${bt('#16a34a')}>➕ Agregar libro</button><button onclick="BV.ltNuevo()" ${bt('#7c3aed')}>📚 Subir varios libros (lote de PDF)</button></div>
   <div class="aic-card" style="padding:12px;margin-bottom:12px"><b style="font-size:13px">📥 Importar inventario (tu biblioteca física)</b><p style="font-size:12px;color:#64748b;margin:4px 0">Pega una línea por libro, separada por punto y coma: <code>título;autor;categoría;ejemplares;ubicación;isbn</code>. Puedes copiarlas desde Excel.</p><textarea id="bv-csv" rows="4" placeholder="Cien años de soledad;Gabriel García Márquez;Literatura colombiana;3;Estante A2;9780307474728" ${inp}>${e(Z.csv)}</textarea><button onclick="BV.importar()" ${bt('#1e63e9','margin-top:6px')}>Importar</button></div>
   ${top.length?`<div style="font-size:13px;margin-bottom:10px"><b>📊 Más leídos:</b> ${top.map(l=>e(l.titulo)+' ('+l.lecturas+')').join(' · ')}</div>`:''}
   <div class="aic-table-wrap"><table style="min-width:640px"><thead><tr><th>LIBRO</th><th>TIPO</th><th>EJEMPLARES</th><th>ORIGEN</th><th></th></tr></thead><tbody>${mios.map(l=>`<tr><td><b>${e(l.titulo)}</b><br><small style="color:#64748b">${e(l.autor||'')}</small></td><td>${l.tipo}</td><td>${l.tipo==='fisico'||l.tipo==='ambos'?l.ejemplares+' ('+l.prestados+' prestados)':'—'}</td><td>${l.colegio_id==null?'Plataforma':'Mi colegio'}</td><td style="white-space:nowrap"><button onclick="BV.editar('${l.id}')" ${bt('#475569')}>Editar</button> <button onclick="BV.borrar('${l.id}')" ${bt('#b91c1c')}>Borrar</button></td></tr>`).join('')}</tbody></table></div>`;
@@ -184,6 +185,89 @@ async function resenar(id){
   const r=await sb.from('bv_resenas').upsert({libro_id:id,user_id:M.id,autor_nombre:M.full_name||'Lector',estrellas:Z.f2,texto:t.trim()||null},{onConflict:'libro_id,user_id'});
   if(!ok(r,'Reseña publicada'))return;await abrir(id);await load();R()}
 async function borrarRes(id){const r=await sb.from('bv_resenas').delete().eq('id',id);if(!ok(r))return;Z.res=Z.res.filter(x=>x.id!==id);await load();R()}
+/* ---------- subida por lotes: la plataforma lee cada PDF y llena los datos ---------- */
+const tit=t=>t.replace(/\.pdf$/i,'').replace(/[_]+/g,' ').replace(/\s*\(\d+\)\s*$/,'').replace(/\s+/g,' ').trim();
+function deNombre(n){
+  let t=tit(n),a='';const m=t.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+  if(m){t=m[1].trim();a=m[2].trim()}
+  if(t===t.toLowerCase()||t===t.toUpperCase())t=t.toLowerCase().replace(/(^|\s)(\p{L})/gu,(x,y,z)=>y+z.toUpperCase());
+  return{titulo:t,autor:a};
+}
+function idiomaDe(txt){const w=' '+txt.toLowerCase().replace(/[^a-záéíóúñ ]+/g,' ')+' ';const c=l=>l.reduce((n,x)=>n+(w.split(' '+x+' ').length-1),0);return c(['the','and','of','to','is','that','for'])>c(['el','la','de','que','y','los','en'])?'en':'es'}
+async function leerPdf(file){
+  const r={};
+  try{
+    await loadScript(LIB.pdf);pdfjsLib.GlobalWorkerOptions.workerSrc=LIB.pdfw;
+    const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+    r.paginas=pdf.numPages;
+    const md=await pdf.getMetadata().catch(()=>null),inf=(md&&md.info)||{};
+    if(inf.Title&&inf.Title.trim().length>3&&!/^(microsoft word|untitled|sin t[ií]tulo)/i.test(inf.Title.trim()))r.titulo=inf.Title.trim();
+    if(inf.Author&&inf.Author.trim().length>2)r.autor=inf.Author.trim();
+    let txt='';for(let i=1;i<=Math.min(4,pdf.numPages);i++){const pg=await pdf.getPage(i),c=await pg.getTextContent();txt+=' '+c.items.map(x=>x.str).join(' ')}
+    txt=txt.replace(/\s+/g,' ');
+    const isbn=txt.match(/ISBN(?:-1[03])?:?\s*((?:97[89][- ]?)?(?:\d[- ]?){9}[\dXx])/);
+    if(isbn)r.isbn=isbn[1].replace(/\s+/g,'');
+    const an=txt.match(/(?:©|copyright|\(c\)|edici[oó]n|edition)\D{0,25}((?:1[5-9]|20)\d\d)/i);
+    if(an)r.anio=+an[1];
+    if(txt.length>200)r.idioma=idiomaDe(txt);
+  }catch(_){r.sinLectura=true}
+  return r;
+}
+function ltNuevo(){Z.lt={mat:'',area:'',grados:'',idioma:'',cat:'',files:[],busy:false,prog:'',leyendo:false};R()}
+async function ltArchivos(list){
+  const L=Z.lt,ex=new Set(Z.L.map(l=>(l.titulo||'').toLowerCase()));
+  const fs=[...list].filter(f=>/\.pdf$/i.test(f.name)).slice(0,40-L.files.length);
+  if(!fs.length){toast('⚠️','Solo PDF','Elige archivos con extensión .pdf');return}
+  L.leyendo=true;R();
+  for(const f of fs){
+    if(f.size>25*1024*1024){L.files.push({file:f,titulo:tit(f.name),autor:'',error:'Pesa más de 25 MB'});continue}
+    const n=deNombre(f.name),m=await leerPdf(f);
+    const row={file:f,titulo:n.titulo||m.titulo||tit(f.name),autor:n.autor||m.autor||'',anio:m.anio||'',isbn:m.isbn||'',paginas:m.paginas||null,idioma:m.idioma||'',sinLectura:!!m.sinLectura};
+    if(m.titulo&&m.titulo.length<120&&m.titulo.toLowerCase()!==row.titulo.toLowerCase())row.tituloPdf=m.titulo;
+    row.dup=ex.has(row.titulo.toLowerCase());
+    L.files.push(row);R();
+  }
+  L.leyendo=false;R();
+}
+function vLote(){
+  const L=Z.lt,areas=L.mat&&MATERIAS[L.mat]?[...MATERIAS[L.mat].areas,...MATERIAS[L.mat].niveles.map(n=>n[0])]:[];
+  const ok=L.files.filter(x=>!x.error&&!x.omit);
+  return`<button onclick="BV.ltCerrar()" class="px-3 py-1.5 rounded-lg text-sm shadow-sm bg-white" style="margin-bottom:10px">◀ Volver</button>
+  <div class="aic-card" style="padding:16px"><h3 style="font-weight:800;margin-bottom:4px">📚 Subir varios libros de una vez</h3>
+  <p style="font-size:12.5px;color:#64748b;margin-bottom:10px">1) Elige la materia y la sección: se aplica a todos. 2) Elige los PDF (hasta 40, de máximo 25 MB). 3) La plataforma lee cada PDF y llena título, autor, páginas, ISBN, año e idioma. Tú revisas y pulsas <b>Subir</b>.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+   <div><label style="font-size:12px;font-weight:700">Materia *</label><select onchange="BV.ltF('mat',this.value);BV.ltF('area','')" ${inp}><option value="">— Elige —</option>${Object.keys(MATERIAS).map(m=>`<option ${L.mat===m?'selected':''}>${e(m)}</option>`).join('')}</select></div>
+   <div><label style="font-size:12px;font-weight:700">Sección *</label><select onchange="BV.ltF('area',this.value,1)" ${inp}><option value="">— Elige —</option>${areas.map(a=>`<option ${L.area===a?'selected':''}>${e(a)}</option>`).join('')}</select></div>
+   <div><label style="font-size:12px;font-weight:700">Grados (ej: 9,10,11)</label><input value="${e(L.grados)}" oninput="BV.ltF('grados',this.value,1)" placeholder="Opcional" ${inp}></div>
+   <div><label style="font-size:12px;font-weight:700">Idioma de todos</label><select onchange="BV.ltF('idioma',this.value)" ${inp}><option value="">Detectar de cada PDF</option><option value="es" ${L.idioma==='es'?'selected':''}>Español</option><option value="en" ${L.idioma==='en'?'selected':''}>Inglés</option></select></div></div>
+  <label style="font-size:12px;font-weight:700;display:block;margin-top:12px">Archivos PDF</label><input type="file" accept="application/pdf" multiple onchange="BV.ltArchivos(this.files);this.value=''" ${inp} ${L.busy||L.leyendo?'disabled':''}>
+  ${L.leyendo?'<p style="font-size:13px;color:#4f46e5;margin-top:8px">⏳ Leyendo los PDF…</p>':''}
+  ${L.files.length?`<div class="aic-table-wrap" style="margin-top:12px"><table style="min-width:760px"><thead><tr><th>TÍTULO</th><th>AUTOR</th><th>AÑO</th><th>ISBN</th><th>PÁG.</th><th></th></tr></thead><tbody>${L.files.map((x,i)=>x.omit?'':`<tr><td><input value="${e(x.titulo)}" oninput="BV.ltRow(${i},'titulo',this.value)" ${inp}>${x.dup?'<small style="color:#b45309">⚠️ Ya hay un libro con este título</small>':''}${x.tituloPdf?`<small style="color:#64748b;display:block">El PDF dice: ${e(x.tituloPdf)} <button onclick="BV.ltUsar(${i})" style="color:#4f46e5;text-decoration:underline">usar</button></small>`:''}${x.error?`<small style="color:#b91c1c">${e(x.error)}</small>`:''}${x.sinLectura?'<small style="color:#64748b;display:block">No pude leer el contenido; datos tomados del nombre del archivo.</small>':''}</td><td><input value="${e(x.autor)}" oninput="BV.ltRow(${i},'autor',this.value)" ${inp}></td><td><input type="number" value="${e(x.anio)}" oninput="BV.ltRow(${i},'anio',this.value)" style="width:72px;${'border:1px solid #d3dbe7;border-radius:10px;padding:8px 6px;font-size:13px'}"></td><td><input value="${e(x.isbn)}" oninput="BV.ltRow(${i},'isbn',this.value)" style="width:130px;border:1px solid #d3dbe7;border-radius:10px;padding:8px 6px;font-size:13px"></td><td style="font-size:12px">${x.paginas||'—'}</td><td><button onclick="BV.ltQuitar(${i})" style="color:#b91c1c;font-size:12px">quitar</button></td></tr>`).join('')}</tbody></table></div>
+   <p style="font-size:11.5px;color:#64748b;margin-top:6px">Revisa los datos que la plataforma completó: los PDF no siempre traen título y autor correctos.</p>`:''}
+  <p style="font-size:11.5px;color:#64748b;margin-top:8px">⚖️ Sube solo obras de dominio público, con licencia abierta o con autorización. Cada colegio es responsable de los archivos que carga.</p>
+  <div style="display:flex;gap:8px;align-items:center;margin-top:10px"><button onclick="BV.ltSubir()" ${bt('#16a34a')} ${L.busy||L.leyendo||!ok.length?'disabled':''}>${L.busy?'Subiendo…':`⬆ Subir ${ok.length||''} libro${ok.length===1?'':'s'}`}</button>${L.prog?`<span style="font-size:13px">${e(L.prog)}</span>`:''}</div></div>`;
+}
+async function ltSubir(){
+  const L=Z.lt,ok=L.files.filter(x=>!x.error&&!x.omit);
+  if(!L.mat||!L.area){toast('⚠️','Falta la sección','Elige la materia y la sección');return}
+  if(ok.some(x=>!(x.titulo||'').trim())){toast('⚠️','Hay títulos vacíos','Completa o quita esos libros');return}
+  const gr=L.grados.split(',').map(x=>parseInt(x)).filter(x=>x>=0&&x<=11),rows=[],fallos=[];
+  L.busy=true;const col=Z.col!=null?String(Z.col):'global';
+  for(let i=0;i<ok.length;i++){
+    const x=ok[i];L.prog=`Subiendo ${i+1} de ${ok.length}…`;R();
+    const path=`${col}/${Date.now()}-${i}-${x.file.name.replace(/[^\w.\-]+/g,'_')}`;
+    const r=await sb.storage.from('biblioteca').upload(path,x.file,{contentType:'application/pdf'});
+    if(r.error){fallos.push(x.titulo+': '+r.error.message);continue}
+    rows.push({colegio_id:Z.col,titulo:x.titulo.trim(),autor:x.autor||null,anio:x.anio?+x.anio:null,isbn:x.isbn||null,categoria:L.mat,tema:L.area,materia:L.mat,area:L.area,idioma:L.idioma||x.idioma||'es',grados:gr,tipo:'digital',archivo_path:path,descripcion:`${L.area}${x.paginas?' · '+x.paginas+' páginas':''}.`});
+  }
+  let ins=null;if(rows.length)ins=await sb.from('bv_libros').insert(rows);
+  L.busy=false;L.prog='';
+  if(ins&&ins.error){toast('⚠️','No se pudieron guardar los datos',ins.error.message);R();return}
+  toast(fallos.length?'⚠️':'✅',`${rows.length} libro(s) subido(s)`,fallos.length?fallos.length+' fallaron':'');
+  if(fallos.length){L.files=L.files.filter(x=>fallos.some(f=>f.startsWith(x.titulo)));R();return}
+  Z.lt=null;Z.tab='mat';Z.mat=L.mat;await recargar();
+}
+
 function nuevo(){Z.f={titulo:'',autor:'',editorial:'',anio:'',isbn:'',categoria:'General',tema:'',idioma:'es',tipo:'digital',ejemplares:1,ubicacion:'',url_lectura:'',descripcion:'',grados:[],archivo_path:null};R()}
 function editar(id){const l=Z.L.find(x=>x.id===id);Z.f={...l,grados:l.grados||[]};R()}
 async function pdf(file){
@@ -206,7 +290,7 @@ async function importar(){
   const data=rows.slice(0,500).map(c=>({colegio_id:Z.col,titulo:c[0],autor:c[1]||null,categoria:c[2]||'General',ejemplares:Math.max(0,parseInt(c[3])||1),ubicacion:c[4]||null,isbn:c[5]||null,tipo:'fisico',idioma:'es'}));
   const r=await sb.from('bv_libros').insert(data);if(!ok(r,data.length+' libro(s) importados'))return;Z.csv='';await recargar()}
 return{load,view,
- tab:k=>{Z.tab=k;Z.sel=null;Z.f=null;R()},materia:m=>{Z.mat=m;R();window.scrollTo({top:0})},abrir,cerrar:()=>{Z.sel=null;R()},contar,leer,estado,pedir,cancelar,renovar,prestar,devolver,stars,resenar,borrarRes,nuevo,editar,pdf,guardar,borrar,importar,
+ tab:k=>{Z.tab=k;Z.sel=null;Z.f=null;R()},materia:m=>{Z.mat=m;R();window.scrollTo({top:0})},ltNuevo,ltArchivos,ltSubir,ltCerrar:()=>{Z.lt=null;R()},ltF:(k,v,q)=>{Z.lt[k]=v;if(!q)R()},ltRow:(i,k,v)=>{Z.lt.files[i][k]=v;if(k==='titulo')Z.lt.files[i].dup=false},ltQuitar:i=>{Z.lt.files[i].omit=true;R()},ltUsar:i=>{const x=Z.lt.files[i];x.titulo=x.tituloPdf;x.tituloPdf=null;R()},abrir,cerrar:()=>{Z.sel=null;R()},contar,leer,estado,pedir,cancelar,renovar,prestar,devolver,stars,resenar,borrarRes,nuevo,editar,pdf,guardar,borrar,importar,
  f:(k,v)=>{Z[k]=v;if(k==='q'){R();const x=document.getElementById('bv-q');if(x){x.focus();x.setSelectionRange(v.length,v.length)}}else R()},
  limpiar:()=>{Z.q=Z.cat=Z.gr=Z.idi=Z.tipo='';R()},fg:k=>{Z.fgest=k;R()},
  ff:(k,v)=>{Z.f[k]=v},fg2:v=>{Z.f.grados=v.split(',').map(x=>parseInt(x)).filter(x=>x>=0&&x<=11)},pintar:()=>R(),cancelarF:()=>{Z.f=null;R()}};
