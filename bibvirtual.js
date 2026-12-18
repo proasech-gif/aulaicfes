@@ -13,24 +13,18 @@ const SALA=['Referencia','Hemeroteca'];
 const DEWEY={0:'Generalidades, informática y obras de referencia',1:'Filosofía y psicología',2:'Religión',3:'Ciencias sociales',4:'Lenguas',5:'Ciencias naturales y matemáticas',6:'Tecnología y ciencias aplicadas',7:'Artes y recreación',8:'Literatura',9:'Historia y geografía'};
 const COL_T=[{k:'Referencia',i:'📖',d:'Enciclopedias, diccionarios, atlas y directorios. Se consultan en sala, no se prestan.'},{k:'General',i:'📗',d:'Libros temáticos de estudio y divulgación, para consulta y préstamo.'},{k:'Literatura',i:'📚',d:'Novela, cuento, poesía, teatro, historieta y leyenda, separados por públicos.'},{k:'Hemeroteca',i:'📰',d:'Revistas, periódicos y boletines. Se consultan en sala.'}];
 const COL_V=[{k:'Curricular',i:'🎓',d:'El núcleo: materiales por área, asignatura y nivel.'},{k:'Consulta',i:'🔎',d:'Diccionarios, enciclopedias, glosarios, atlas y manuales de acceso rápido.'},{k:'Plan lector',i:'📚',d:'Literatura por rango de edad, nivel lector o género.'},{k:'Complementario',i:'🧩',d:'Guías, talleres, cuadernos, infografías, artículos y material audiovisual.'},{k:'Institucional',i:'🏫',d:'Material propio creado por docentes y por la institución.'}];
-const PUBLICOS=['Infantil','Juvenil','Adultos'],GENEROS=['Novela','Cuento','Poesía','Teatro','Historieta','Leyenda y mitología'];
+const PUBLICOS=['Infantil','Juvenil','Adultos'],GENEROS=['Novela','Cuento','Poesía','Teatro','Historieta','Leyenda y mitología','Álbum','Novela gráfica'];
 const AREAS_C={'Matemáticas y Estadística':['Matemáticas','Estadística'],'Ciencias Naturales':['Biología','Química','Física','Ciencias ambientales'],'Lenguaje y Comunicación':['Lenguaje','Lectura crítica','Idiomas extranjeros'],'Ciencias Sociales y Humanidades':['Historia','Geografía','Filosofía','Economía','Constitución y ciudadanía'],'Tecnología e Informática':['Programación','Pensamiento computacional','Herramientas digitales','Robótica'],'Artes y Educación Física':['Música','Artes visuales','Expresión corporal','Salud y deporte']};
 const NIVELES=['Primaria','Secundaria','Media','Pregrado','Posgrado'],TREC=['Libro completo','Capítulo','Artículo','Guía / Taller','Cuaderno de trabajo','Audiolibro','Video','Infografía','Sitio / enlace'],FORMATOS=['PDF','EPUB','Audio','Video','Enlace externo'],LICENCIAS=['Dominio público','Creative Commons','Licencia comercial','Uso interno'];
 const ESTADOS_F=[['bueno','Bueno'],['regular','Regular'],['deteriorado','Deteriorado (para expurgo)']];
 const sel=(k,ph,opts,v)=>`<select onchange="BV.f('${k}',this.value)" ${inp}>${ph===null?'':`<option value="">${ph}</option>`}${opts.map(o=>{const [a,b]=Array.isArray(o)?o:[o,o];return`<option value="${e(a)}" ${String(v)===String(a)?'selected':''}>${e(b)}</option>`}).join('')}</select>`;
 const hay=l=>nrm([l.titulo,l.subtitulo,l.autor,l.tema,l.categoria,l.isbn,l.editorial,l.dewey,l.signatura,l.codigo,l.materia,l.area,l.descripcion,(l.palabras_clave||[]).join(' ')].join(' '));
-function genSig(f){
-  const d=(f.dewey||'').trim();if(!d)return'';
-  const a=(f.autor||'').trim(),ap=a.includes(',')?a.split(',')[0]:a.split(/\s+/).pop(),au=nrm(ap).slice(0,3).toUpperCase();
-  const t1=nrm(String(f.titulo||'').replace(/^(el|la|los|las|un|una|the|a)\s+/i,'')).slice(0,1);
-  return(f.coleccion==='Referencia'?'R ':'')+d+(au?' '+au:'')+(t1?' '+t1:'');
-}
 function apa(l){
   let a=(l.autor||'').trim();
   if(a&&!a.includes(',')){const p=a.split(/\s+/);if(p.length>1)a=p[p.length-1]+', '+p.slice(0,-1).map(x=>x[0].toUpperCase()+'.').join(' ')}
   return`${a?a+(a.endsWith('.')?' ':'. '):''}(${l.anio||'s. f.'}). ${l.titulo}${l.subtitulo?': '+l.subtitulo:''}. ${l.editorial?l.editorial+'. ':''}${l.url_lectura||''}`.trim();
 }
-let Z={bib:'virtual',zona:null,dwSel:null,rec:[],q:'',gr:'',idi:'',cl:'',ac:'',asg:'',niv:'',trec:'',lic:'',fmt:'',dw:'',pub:'',gen:'',solo:false,auto:(()=>{try{return localStorage.getItem('bv_auto')!=='0'}catch(_){return true}})(),lt:null,mat:null,tab:'cat',L:[],ok:false,ord:'az',sel:null,est:{},pres:[],gest:[],res:[],gestor:false,adm:false,col:null,f:null,csv:'',busy:false,fgest:'todos'};
+let Z={cfg:{cap:30,ent:5},cg:null,bib:'virtual',zona:null,dwSel:null,rec:[],q:'',gr:'',idi:'',cl:'',ac:'',asg:'',niv:'',trec:'',lic:'',fmt:'',dw:'',pub:'',gen:'',solo:false,auto:(()=>{try{return localStorage.getItem('bv_auto')!=='0'}catch(_){return true}})(),lt:null,mat:null,tab:'cat',L:[],ok:false,ord:'az',sel:null,est:{},pres:[],gest:[],res:[],gestor:false,adm:false,col:null,f:null,csv:'',busy:false,fgest:'todos'};
 async function load(){
   const [c,s,p,g,gs,ad,co,rc]=await Promise.all([sb.rpc('bv_catalogo'),sb.from('bv_estante').select('*'),sb.from('bv_prestamos').select('*').order('solicitado_at',{ascending:false}),sb.rpc('bv_gestor'),sb.rpc('bv_gestion'),sb.rpc('bv_admin'),sb.rpc('bv_col'),sb.rpc('bv_recomendados')]);
   Z.L=c.data||[];Z.est={};(s.data||[]).forEach(x=>Z.est[x.libro_id]=x.estado);
@@ -85,7 +79,7 @@ function filtrar(){
   const q=nrm(Z.q),g=Z.gr;
   let r=LB().filter(l=>(!q||hay(l).includes(q))&&(!Z.cl||l.coleccion===Z.cl)&&(!Z.idi||l.idioma===Z.idi)&&(g===''||(l.grados||[]).includes(+g))&&(!Z.ac||l.area_conocimiento===Z.ac)&&(!Z.asg||l.materia===Z.asg)&&(!Z.niv||(l.niveles||[]).includes(Z.niv))&&(!Z.trec||l.tipo_recurso===Z.trec)&&(!Z.lic||l.licencia===Z.lic)&&(!Z.fmt||l.formato===Z.fmt)&&(!Z.dw||(l.dewey||'').startsWith(Z.dw))&&(!Z.pub||l.publico===Z.pub)&&(!Z.gen||l.genero===Z.gen)&&(!Z.solo||disp(l)>0));
   if(Z.ord==='az')r.sort((a,b)=>a.titulo.localeCompare(b.titulo,'es'));
-  else if(Z.ord==='sig')r.sort((a,b)=>(a.signatura||a.dewey||'~').localeCompare(b.signatura||b.dewey||'~','es',{numeric:true}));
+  else if(Z.ord==='sig')r.sort(cmpSig);
   else if(Z.ord==='nuevo')r.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
   else if(Z.ord==='leidos')r.sort((a,b)=>(b.lecturas||0)-(a.lecturas||0));
   else if(Z.ord==='estrellas')r.sort((a,b)=>(b.estrellas||0)-(a.estrellas||0));
@@ -93,7 +87,7 @@ function filtrar(){
 }
 function tabs(){
   const n=Z.pres.filter(x=>['solicitado','prestado'].includes(x.estado)).length,t=Z.bib==='trad';
-  const T=t?[['cat','🔎 Catálogo (OPAC)'],['zonas','🏛️ Colecciones'],['dewey','🔢 Estanterías Dewey'],['est','🔖 Mi estantería'],['pre','🔁 Mis préstamos'+(n?' ('+n+')':'')]]
+  const T=t?[['cat','🔎 Catálogo (OPAC)'],['zonas','🏛️ Colecciones'],['dewey','🔢 Estanterías Dewey'],['mapa','🗺️ Mapa de estantes'],['est','🔖 Mi estantería'],['pre','🔁 Mis préstamos'+(n?' ('+n+')':'')]]
    :[['cat','🔎 Buscar'],['zonas','🏫 Colecciones'],['mat','🗂 Por materias'],['est','🔖 Mi estantería']];
   if(Z.gestor){if(t)T.push(['ges','📋 Préstamos del colegio'+(Z.gest.filter(x=>x.estado==='solicitado').length?' ('+Z.gest.filter(x=>x.estado==='solicitado').length+')':'')]);T.push(['adm','🛠 Administrar'])}
   return`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0">${T.map(([k,l])=>`<button onclick="BV.tab('${k}')" class="px-3 py-1.5 rounded-lg text-sm shadow-sm ${Z.tab===k&&!Z.sel&&!Z.f?'on':'bg-white'}">${l}</button>`).join('')}</div>`;
@@ -107,9 +101,10 @@ function view(){
   let h=`<div style="max-width:980px;margin:0 auto">${sw}${head}${tabs()}`;
   if(!Z.ok)return h+'<p>⏳ Cargando…</p></div>';
   if(Z.lt)return h+vLote()+'</div>';
+  if(Z.cg)return h+vCarga()+'</div>';
   if(Z.f)return h+vForm()+'</div>';
   if(Z.sel)return h+vFicha()+'</div>';
-  h+=({cat:vCat,zonas:vZonas,dewey:vDewey,mat:vMat,est:vEst,pre:vPre,ges:vGes,adm:vAdm}[Z.tab]||vCat)();
+  h+=({cat:vCat,zonas:vZonas,dewey:vDewey,mapa:vMapa,mat:vMat,est:vEst,pre:vPre,ges:vGes,adm:vAdm}[Z.tab]||vCat)();
   return h+'</div>';
 }
 function vCat(){
@@ -138,7 +133,7 @@ function sec(nombre,arr){return`<div style="margin:14px 0 6px"><b style="font-si
 function vZonas(){
   const t=Z.bib==='trad',defs=t?COL_T:COL_V,B=LB();
   if(!Z.zona)return`<p style="font-size:13px;color:#64748b;margin-bottom:10px">${t?'Así está dividida la biblioteca física. Elige una colección para ver sus libros.':'Elige una colección para ver su contenido.'}</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px">${defs.map(d=>`<button onclick="BV.zona('${d.k}')" class="aic-card" style="padding:16px;text-align:left"><div style="font-size:28px">${d.i}</div><b style="font-size:15px">${d.k}</b><div style="font-size:12px;color:#64748b;margin:2px 0">${d.d}</div><div style="font-size:12px;font-weight:800">${B.filter(l=>l.coleccion===d.k).length} títulos</div></button>`).join('')}</div>`;
-  const d=defs.find(x=>x.k===Z.zona)||{i:'',d:''},arr=B.filter(l=>l.coleccion===Z.zona).sort((a,b)=>(a.signatura||'').localeCompare(b.signatura||'','es',{numeric:true})||a.titulo.localeCompare(b.titulo,'es'));
+  const d=defs.find(x=>x.k===Z.zona)||{i:'',d:''},arr=B.filter(l=>l.coleccion===Z.zona).sort((a,b)=>cmpSig(a,b)||a.titulo.localeCompare(b.titulo,'es'));
   let h=`<button onclick="BV.zona(null)" class="px-3 py-1.5 rounded-lg text-sm shadow-sm bg-white">◀ Todas las colecciones</button><h3 style="font-weight:800;font-size:19px;margin:12px 0 2px">${d.i} ${e(Z.zona)}</h3><p style="font-size:12.5px;color:#64748b">${d.d} · ${arr.length} títulos.</p>`;
   if(t&&Z.zona==='Literatura'){
     const g=[];[...PUBLICOS,'Sin clasificar'].forEach(p=>[...GENEROS,'Otros'].forEach(n=>{const a=arr.filter(l=>(l.publico||'Sin clasificar')===p&&(l.genero||'Otros')===n);if(a.length)g.push(sec(p+' · '+n,a))}));
@@ -153,7 +148,7 @@ function vZonas(){
 function vDewey(){
   const B=LB(),cl=l=>(l.dewey||'').trim()[0];
   if(Z.dwSel==null)return`<p style="font-size:13px;color:#64748b;margin-bottom:10px">La Clasificación Decimal Dewey agrupa los libros por materia en 10 grandes áreas. Cada libro tiene una <b>signatura</b> (el código del lomo) que dice en qué estante está.</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px">${Object.keys(DEWEY).map(n=>`<button onclick="BV.dwz('${n}')" class="aic-card" style="padding:14px;text-align:left"><div style="font-size:22px;font-weight:800;color:#b45309">${n}00</div><b style="font-size:13.5px">${DEWEY[n]}</b><div style="font-size:12px;color:#64748b">${B.filter(l=>cl(l)===n).length} títulos</div></button>`).join('')}<button onclick="BV.dwz('x')" class="aic-card" style="padding:14px;text-align:left"><div style="font-size:22px">❔</div><b style="font-size:13.5px">Sin clasificar</b><div style="font-size:12px;color:#64748b">${B.filter(l=>!cl(l)).length} títulos</div></button></div>`;
-  const arr=B.filter(l=>Z.dwSel==='x'?!cl(l):cl(l)===Z.dwSel).sort((a,b)=>(a.signatura||a.dewey||'~').localeCompare(b.signatura||b.dewey||'~','es',{numeric:true}));
+  const arr=B.filter(l=>Z.dwSel==='x'?!cl(l):cl(l)===Z.dwSel).sort(cmpSig);
   return`<button onclick="BV.dwz(null)" class="px-3 py-1.5 rounded-lg text-sm shadow-sm bg-white">◀ Todas las clases</button><h3 style="font-weight:800;font-size:19px;margin:12px 0 2px">${Z.dwSel==='x'?'Sin clasificar':Z.dwSel+'00 · '+DEWEY[Z.dwSel]}</h3><p style="font-size:12.5px;color:#64748b">${arr.length} títulos, en el orden del estante: de izquierda a derecha y de arriba hacia abajo.</p>${lista(arr)}`;
 }
 
@@ -188,8 +183,9 @@ function vAdm(){
   const t=Z.bib==='trad',mios=Z.L.filter(l=>(Z.adm||l.colegio_id!=null)&&(t?esT(l):esV(l)));
   const top=[...LB()].sort((a,b)=>(b.lecturas||0)-(a.lecturas||0)).slice(0,5).filter(l=>l.lecturas>0);
   const det=mios.filter(l=>l.activo!==false&&l.estado_fisico==='deteriorado'),ret=mios.filter(l=>l.activo===false);
-  return`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button onclick="BV.nuevo()" ${bt('#16a34a')}>➕ ${t?'Agregar libro':'Agregar recurso'}</button>${t?'':`<button onclick="BV.ltNuevo()" ${bt('#7c3aed')}>📚 Subir varios libros (lote de PDF)</button>`}<button onclick="BV.repetidos(false)" ${bt('#b45309')}>🧹 Eliminar libros repetidos</button></div>
+  return`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button onclick="BV.nuevo()" ${bt('#16a34a')}>➕ ${t?'Agregar libro':'Agregar recurso'}</button>${t?`<button onclick="BV.cgNuevo()" ${bt('#7c3aed')}>📦 Cargar libros por área o materia</button>`:`<button onclick="BV.ltNuevo()" ${bt('#7c3aed')}>📚 Subir varios libros (lote de PDF)</button>`}<button onclick="BV.repetidos(false)" ${bt('#b45309')}>🧹 Eliminar libros repetidos</button></div>
   <label style="display:flex;gap:6px;align-items:center;font-size:12.5px;margin-bottom:12px"><input type="checkbox" ${Z.auto?'checked':''} onchange="BV.setAuto(this.checked)"> Eliminar repetidos automáticamente después de subir un lote o importar un inventario</label>
+  <div class="aic-card" style="padding:12px;margin-bottom:12px"><b style="font-size:13px">🧭 Organizar la biblioteca (como un bibliotecólogo)</b><p style="font-size:12px;color:#64748b;margin:4px 0">Pone número <b>Dewey</b> a los libros que no lo tienen, crea la <b>signatura</b> del lomo (Dewey + clave de autor + letra del título; en literatura, letra del género + clave del autor)${t?' y ubica todos los libros en <b>estantes y entrepaños</b>, de izquierda a derecha y de arriba hacia abajo':''}. No cambia el Dewey que ya tenga cada libro.</p><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">${t?`<div><label style="font-size:12px;font-weight:700">Libros por entrepaño</label><input type="number" min="5" value="${Z.cfg.cap}" oninput="BV.cfg('cap',this.value)" style="width:90px;border:1px solid #d3dbe7;border-radius:10px;padding:7px"></div><div><label style="font-size:12px;font-weight:700">Entrepaños por estante</label><input type="number" min="1" value="${Z.cfg.ent}" oninput="BV.cfg('ent',this.value)" style="width:90px;border:1px solid #d3dbe7;border-radius:10px;padding:7px"></div>`:''}<button onclick="BV.organizar()" ${bt('#1e63e9')}>🧭 Organizar</button></div></div>
   ${t?`<div class="aic-card" style="padding:12px;margin-bottom:12px"><b style="font-size:13px">📥 Importar inventario (tu biblioteca física)</b><p style="font-size:12px;color:#64748b;margin:4px 0">Una línea por libro, separada por punto y coma: <code>título;autor;categoría;ejemplares;ubicación;isbn;dewey;colección</code>. Solo el título es obligatorio. La colección puede ser Referencia, General, Literatura o Hemeroteca. Si pones el Dewey, la signatura se genera sola. Puedes copiarlas desde Excel.</p><textarea id="bv-csv" rows="4" placeholder="Cien años de soledad;Gabriel García Márquez;Novela;3;Estante A2;9780307474728;863;Literatura" ${inp}>${e(Z.csv)}</textarea><button onclick="BV.importar()" ${bt('#1e63e9','margin-top:6px')}>Importar</button></div>
   <div class="aic-card" style="padding:12px;margin-bottom:12px"><b style="font-size:13px">♻️ Gestión de fondo (expurgo)</b><p style="font-size:12px;color:#64748b;margin:4px 0">Revisa el fondo cada cierto tiempo. Marca los libros dañados u obsoletos como <b>Deteriorado</b> al editarlos y retíralos aquí para no saturar los estantes.</p>
    ${det.length?det.map(l=>`<div style="display:flex;gap:8px;align-items:center;font-size:13px;padding:4px 0"><span style="flex:1">♻️ <b>${e(l.titulo)}</b> <small style="color:#64748b">${e(l.signatura||'')}</small></span><button onclick="BV.expurgar('${l.id}',false)" ${bt('#b91c1c')}>Retirar</button></div>`).join(''):'<div style="font-size:12.5px;color:#64748b">No hay libros marcados como deteriorados.</div>'}
@@ -205,7 +201,7 @@ function vForm(){
   let campos;
   if(t){
     campos=`${c('titulo','Título *')}${c('autor','Autor')}${c('editorial','Editorial')}${c('anio','Año','number')}${c('isbn','ISBN')}${s('coleccion','Colección',COL_T.map(x=>x.k),1)}
-     ${c('dewey','Número Dewey (ej: 510 o 863.4)')}
+     <div><label style="font-size:12px;font-weight:700">Número Dewey (ej: 510 o 863.4)</label><div style="display:flex;gap:6px"><input value="${e(f.dewey||'')}" oninput="BV.ff('dewey',this.value)" ${inp}><button onclick="BV.sugD()" ${bt('#475569','white-space:nowrap')}>Sugerir</button></div></div>
      <div><label style="font-size:12px;font-weight:700">Signatura (código del lomo)</label><div style="display:flex;gap:6px"><input value="${e(f.signatura||'')}" oninput="BV.ff('signatura',this.value)" ${inp}><button onclick="BV.sig()" ${bt('#475569','white-space:nowrap')}>Generar</button></div></div>
      ${s('publico','Público',PUBLICOS,0,'— No aplica —')}${s('genero','Género literario',GENEROS,0,'— No aplica —')}${idi}
      ${c('ejemplares','Número de ejemplares','number')}${c('ubicacion','Ubicación (estante)')}${s('estado_fisico','Estado del ejemplar',ESTADOS_F)}`;
@@ -234,6 +230,160 @@ function vForm(){
   <div style="display:flex;gap:8px;margin-top:10px"><button onclick="BV.guardar()" ${bt('#16a34a')} ${Z.busy?'disabled':''}>${Z.busy?'Guardando…':'💾 Guardar'}</button><button onclick="BV.cancelarF()" ${bt('#475569')}>Cancelar</button></div></div>`;
 }
 const MATERIALS_SAFE=()=>MATERIAS;
+/* ---------- bibliotecólogo automático (norma Biblioteca Nacional de Colombia) ---------- */
+const GEN_L={'Álbum':'A','Cuento':'C','Poesía':'P','Novela':'N','Teatro':'T','Historieta':'H','Leyenda y mitología':'LM','Novela gráfica':'NG'};
+const GEN_COL={N:'#2563eb',C:'#16a34a',P:'#7c3aed',T:'#ea580c',H:'#db2777',LM:'#0d9488',NG:'#475569',A:'#ca8a04'};
+const BANDA={Infantil:'#facc15',Juvenil:'#2563eb',Adultos:'#dc2626'};
+const CUT={A:1,B:1,C:1,D:2,E:2,F:2,G:3,H:3,I:3,J:4,K:4,L:4,M:5,N:5,O:6,P:6,Q:6,R:7,S:7,T:7,U:8,V:8,W:8,X:9,Y:9,Z:9};
+const SALAS=['Referencia','Sala general','Literatura','Hemeroteca'];
+const DEWEY_RULES=[
+ [/diccionario.*(ingles|english)|(ingles|english).*diccionario/,'423'],[/diccionario.*(lengua|espanol|castellano)|(lengua|espanol).*diccionario/,'463'],[/diccionario/,'403'],[/enciclopedia|almanaque/,'030'],[/atlas/,'912'],
+ [/algebralineal/,'512.5'],[/ecuacionesdiferenciales/,'515.35'],[/calculodiferencial/,'515.33'],[/calculointegral/,'515.43'],[/calculovectorial|variasvariables/,'515.63'],[/analisismatematico|analisisreal/,'515'],[/calculo/,'515'],
+ [/geometriaanalitica|geometriavectorial/,'516.3'],[/trigonometria/,'516.24'],[/geometria/,'516'],[/probabilidad/,'519.2'],[/estadistica/,'519.5'],[/teoriadenumeros/,'512.7'],[/metodosnumericos/,'518'],[/grafos/,'511.5'],[/aritmetica/,'513'],[/algebra/,'512'],[/cuerdas/,'530.14'],[/matematica/,'510'],
+ [/astronomia/,'520'],[/fisica/,'530'],[/quimica/,'540'],[/geologia/,'550'],[/biologia|genetica/,'570'],[/ecologia|ambient/,'577'],[/botanica|plantas/,'580'],[/zoologia|animales/,'590'],[/cienciasnaturales|ciencia/,'500'],
+ [/medicina|salud/,'610'],[/ingenieria/,'620'],[/robotica/,'629.892'],[/agricultura/,'630'],[/programacion/,'005.1'],[/informatica|computacion|computacional|herramientasdigitales|digital/,'004'],
+ [/logica/,'160'],[/etica|valores/,'170'],[/filosofia/,'100'],[/psicologia/,'150'],[/religion|biblia/,'200'],[/sociologia/,'301'],[/constitucion/,'342.861'],[/ciudadania/,'323.6'],[/politica/,'320'],[/economia/,'330'],[/derecho/,'340'],[/pedagogia|educacion/,'370'],
+ [/lecturacritica/,'028'],[/ortografia/,'465'],[/gramatica|lenguaje|espanol/,'460'],[/ingles|idiomasextranjeros/,'420'],[/frances/,'440'],[/aleman/,'430'],
+ [/historia.*colombia|colombia.*historia/,'986.1'],[/historia/,'900'],[/geografia/,'910'],
+ [/musica/,'780'],[/dibujo/,'741'],[/artesvisuales|artesplasticas|arte/,'700'],[/expresioncorporal|danza/,'792.8'],[/deporte|educacionfisica/,'796'],
+ [/poesia/,'808.1'],[/teatro/,'808.2'],[/novela|cuento|narrativa/,'808.3'],[/literatura/,'800']];
+function sugerirDewey(l){
+  const t=nrm([l.materia,l.area,l.tema,l.categoria,l.titulo].join(' '));
+  if(l.coleccion==='Literatura'||l.genero){const en=l.idioma==='en',g=l.genero;return(en?{'Poesía':'821','Teatro':'822'}:{'Poesía':'861','Teatro':'862'})[g]||(en?'823':'863')}
+  for(const [re,d] of DEWEY_RULES)if(re.test(t))return d;
+  return'';
+}
+function apellido(a){a=String(a||'').trim();if(!a)return'';if(a.includes(','))return a.split(',')[0].trim();const p=a.split(/\s+/);let ap=p.pop();while(p.length&&/^(de|del|la|las|los|van|von|da|di)$/i.test(p[p.length-1]))ap=p.pop()+' '+ap;return ap}
+const letras=t=>nrm(t).replace(/[0-9]/g,'').toUpperCase();
+function claveAutor(a){const L=letras(apellido(a));if(!L)return'';return L[0]+(CUT[L[1]]||'')+(CUT[L[2]]||'')}
+function tituloInicial(t){return nrm(String(t||'').replace(/^[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9]+/,'').replace(/^(el|la|los|las|un|una|unos|unas)\s+/i,'')).replace(/[0-9]/g,'').slice(0,1)}
+function mapaLit(){const map={};Z.L.filter(l=>l.coleccion==='Literatura'&&l.signatura).forEach(l=>{const m=/^([A-Z]{1,2}) ([A-Z]{3})(\d+)$/.exec(l.signatura);if(m)(map[m[2]]||(map[m[2]]={}))[nrm(l.autor)]=+m[3]});return map}
+function numLit(autor,k,map){const a=nrm(autor)||'anonimo',m=map[k]||(map[k]={});if(m[a])return m[a];const n=Math.max(0,...Object.values(m))+1;m[a]=n;return n}
+function firma(l,map){
+  if(l.coleccion==='Literatura'){const g=GEN_L[l.genero]||'N',k=(letras(apellido(l.autor))||letras(l.titulo)).slice(0,3).padEnd(3,'X');return g+' '+k+numLit(l.autor,k,map)}
+  const d=(l.dewey||'').trim();if(!d)return'';
+  return(l.coleccion==='Referencia'?'R ':'')+d+' '+claveAutor(l.autor||String(l.titulo||'').replace(/^(el|la|los|las|un|una)\s+/i,''))+tituloInicial(l.titulo);
+}
+function genSig(f,map){return firma(f,map||mapaLit())}
+const salaDe=l=>l.coleccion==='Referencia'?'Referencia':l.coleccion==='Hemeroteca'?'Hemeroteca':l.coleccion==='Literatura'?'Literatura':'Sala general';
+function kSig(l){
+  if(l.coleccion==='Literatura'){const m=/^([A-Z]{1,2}) ([A-Z]{3})(\d+)$/.exec(l.signatura||'');return m?m[1]+'|'+m[2]+'|'+String(m[3]).padStart(4,'0'):'~|'+nrm(l.autor)+'|'+nrm(l.titulo)}
+  if(l.coleccion==='Hemeroteca')return nrm(l.titulo);
+  const d=String(l.dewey||'').trim();if(!d)return'~'+nrm(l.titulo);
+  const [i,f='']=d.split('.');return i.padStart(3,'0')+'.'+f.padEnd(8,'0')+' '+((l.signatura||'').split(' ').pop()||nrm(l.titulo));
+}
+const cmpSig=(a,b)=>kSig(a)<kSig(b)?-1:kSig(a)>kSig(b)?1:0;
+function planEstantes(arr,cap,ent){
+  const out={};
+  SALAS.forEach(sala=>arr.filter(l=>salaDe(l)===sala).sort(cmpSig).forEach((l,i)=>{const e1=Math.floor(i/cap);out[l.id]=`${sala} · Estante ${Math.floor(e1/ent)+1} · Entrepaño ${e1%ent+1}`}));
+  return out;
+}
+function adivinarColeccion(l){
+  const t=nrm([l.titulo,l.categoria,l.tema].join(' '));
+  if(/diccionario|enciclopedia|atlas|almanaque|directorio/.test(t))return'Referencia';
+  if(/revista|periodico|boletin/.test(t))return'Hemeroteca';
+  if(/literatura|novela|cuento|poesia|teatro|leyenda|mitolog|historieta|comic/.test(t))return'Literatura';
+  return'General';
+}
+function adivinarGenero(l){const t=nrm([l.categoria,l.tema,l.titulo].join(' '));return/poesia|poemas|versos/.test(t)?'Poesía':/teatro|obradeteatro/.test(t)?'Teatro':/cuento/.test(t)?'Cuento':/leyenda|mitolog/.test(t)?'Leyenda y mitología':/historieta|comic/.test(t)?'Historieta':'Novela'}
+async function organizar(silencioso){
+  const t=Z.bib==='trad',cap=Math.max(5,+Z.cfg.cap||30),ent=Math.max(1,+Z.cfg.ent||5);
+  const mias=Z.L.filter(l=>l.activo!==false&&(t?esT(l):esV(l))&&(l.colegio_id===Z.col||(Z.adm&&l.colegio_id==null)));
+  if(!mias.length){if(!silencioso)toast('ℹ️','No hay libros que organizar','Agrega libros primero');return 0}
+  const map=mapaLit(),items=[],st={dew:0,sig:0,col:0};
+  mias.forEach(l=>{
+    const x={id:l.id,coleccion:l.coleccion,dewey:l.dewey,genero:l.genero,publico:l.publico,signatura:l.signatura};
+    if(t&&!x.coleccion){x.coleccion=adivinarColeccion(l);st.col++}
+    if(t&&x.coleccion==='Literatura'&&!x.genero)x.genero=adivinarGenero(l);
+    if(!x.dewey&&x.coleccion!=='Hemeroteca'){const d=sugerirDewey({...l,...x});if(d){x.dewey=d;st.dew++}}
+    if(!x.signatura&&x.coleccion!=='Hemeroteca'){const s=firma({...l,...x},map);if(s){x.signatura=s;st.sig++}}
+    if(t)x.solo_sala=SALA.includes(x.coleccion);
+    items.push(x);
+  });
+  let ub={};
+  if(t){const vistas=mias.map(l=>({...l,...items.find(x=>x.id===l.id)}));ub=planEstantes(vistas,cap,ent);items.forEach(x=>{x.ubicacion=ub[x.id]})}
+  if(!silencioso&&!confirm(`Voy a organizar ${items.length} libro(s):\n• ${st.dew} recibirán número Dewey sugerido\n• ${st.sig} recibirán signatura (código del lomo)\n${t?`• ${st.col} serán asignados a una colección\n• Todos se ubicarán en estantes (${cap} libros por entrepaño, ${ent} entrepaños por estante)\n`:''}\nLos números Dewey que ya tenían NO se cambian. ¿Continuar?`))return 0;
+  const r=await sb.rpc('bv_organizar',{p_items:items});
+  if(r.error){toast('⚠️','No se pudo organizar',r.error.message);return 0}
+  if(!silencioso)toast('🧭','Biblioteca organizada',`${r.data} libro(s) clasificados${t?' y ubicados en estantes':''}`);
+  await recargar();return r.data;
+}
+function rango(arr){
+  if(!arr.length)return'';const s=[...arr].sort(cmpSig),lab=l=>l.coleccion==='Literatura'?(l.signatura||'—'):(l.coleccion==='Hemeroteca'?(l.titulo||'').slice(0,12):(l.dewey||'—'));
+  const a=lab(s[0]),b=lab(s[s.length-1]);return a===b?a:a+' → '+b;
+}
+function vMapa(){
+  const T=LB(),G={},sin=[];
+  T.forEach(l=>{const m=/^(.+?) · Estante (\d+) · Entrepaño (\d+)$/.exec(l.ubicacion||'');if(!m){sin.push(l);return}((G[m[1]]||(G[m[1]]={}))[+m[2]]||(G[m[1]][+m[2]]={}))[+m[3]]=(((G[m[1]]||{})[+m[2]]||{})[+m[3]]||[]).concat(l)});
+  let h=`<p style="font-size:13px;color:#64748b;margin-bottom:10px">Así quedan ordenados los libros en los estantes: de izquierda a derecha y de arriba hacia abajo, siguiendo la clasificación Dewey. ${Z.gestor?'Si agregas libros, pulsa <b>Organizar</b> en 🛠 Administrar para reubicarlos.':''}</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button onclick="BV.imprimir()" ${bt('#475569')}>🖨️ Imprimir tejuelos y rótulos de estantes</button></div>
+   <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:12px;margin-bottom:12px"><span><b>Banda del tejuelo:</b></span>${Object.entries(BANDA).map(([k,c])=>`<span><span style="display:inline-block;width:12px;height:12px;background:${c};border-radius:3px;vertical-align:middle"></span> ${k}</span>`).join('')}<span>· Informativos: rótulo blanco · Literatura: color por género</span></div>`;
+  SALAS.filter(s=>G[s]).forEach(sala=>{
+    h+=`<div class="aic-card" style="padding:14px;margin-bottom:12px"><b style="font-size:16px">🏷️ ${e(sala)}</b>`;
+    Object.keys(G[sala]).map(Number).sort((a,b)=>a-b).forEach(es=>{
+      const todos=Object.values(G[sala][es]).flat();
+      h+=`<div style="margin:10px 0 4px;padding:8px 10px;background:#fef3c7;border-radius:10px"><b>Estante ${es}</b> <small style="color:#78350f">${todos.length} libros · ${e(rango(todos))}</small></div>`;
+      Object.keys(G[sala][es]).map(Number).sort((a,b)=>a-b).forEach(en=>{const b=G[sala][es][en];
+        h+=`<div style="font-size:12.5px;padding:3px 10px"><b>Entrepaño ${en}</b> <small style="color:#64748b">(${e(rango(b))})</small><div style="color:#475569">${[...b].sort(cmpSig).slice(0,8).map(l=>e(l.titulo)).join(' · ')}${b.length>8?' · …':''}</div></div>`});
+    });
+    h+='</div>';
+  });
+  if(sin.length)h+=`<div class="aic-card" style="padding:14px"><b>Sin ubicar (${sin.length})</b><p style="font-size:12.5px;color:#64748b">${Z.gestor?'Pulsa <b>Organizar</b> en 🛠 Administrar para ubicarlos en estantes.':'Aún no tienen estante asignado.'}</p><div style="font-size:12.5px">${sin.slice(0,10).map(l=>e(l.titulo)).join(' · ')}${sin.length>10?' · …':''}</div></div>`;
+  if(!T.length)h+='<p style="color:#64748b">Aún no hay libros en esta biblioteca.</p>';
+  return h;
+}
+function imprimir(){
+  const B=LB().filter(l=>l.signatura).sort((a,b)=>(a.ubicacion||'~').localeCompare(b.ubicacion||'~','es',{numeric:true})||cmpSig(a,b));
+  if(!B.length){toast('ℹ️','No hay signaturas todavía','Pulsa Organizar en 🛠 Administrar');return}
+  const lab=l=>{const lit=l.coleccion==='Literatura',g=lit&&/^([A-Z]{1,2}) /.exec(l.signatura);return`<div class="t" style="background:${lit?(GEN_COL[g&&g[1]]||'#2563eb'):'#fff'};color:${lit?'#fff':'#000'}"><div class="b" style="background:${BANDA[l.publico]||'#e5e7eb'}"></div>${l.signatura.split(' ').map(x=>`<div>${e(x)}</div>`).join('')}<small>${e(l.codigo||'')}</small></div>`};
+  const est={};B.forEach(l=>{const m=/^(.+?) · Estante (\d+) · Entrepaño/.exec(l.ubicacion||'');if(m)(est[m[1]+' · Estante '+m[2]]||(est[m[1]+' · Estante '+m[2]]=[])).push(l)});
+  const w=window.open('','_blank');if(!w){toast('⚠️','El navegador bloqueó la ventana','Permite las ventanas emergentes e inténtalo de nuevo');return}
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>Tejuelos y rótulos</title><style>body{font-family:Arial,sans-serif;margin:14px}h2{margin:16px 0 6px}.g{display:flex;flex-wrap:wrap;gap:6px}.t{width:3.5cm;height:2.5cm;border:1px solid #333;box-sizing:border-box;padding:0 4px 3px;text-align:center;font-weight:700;font-size:13px;line-height:1.15;display:flex;flex-direction:column;justify-content:center;position:relative;page-break-inside:avoid}.t .b{position:absolute;left:0;right:0;top:0;height:.4cm}.t small{font-size:7px;font-weight:400;position:absolute;bottom:1px;left:0;right:0}.r{border:3px solid #333;padding:10px 18px;font-size:20px;font-weight:800;display:inline-block;margin:4px;page-break-inside:avoid}.r small{display:block;font-size:13px;font-weight:600}@media print{.n{display:none}}</style><button class="n" onclick="print()">🖨️ Imprimir</button><h2>Rótulos de estantes</h2>${Object.keys(est).map(k=>`<div class="r">${e(k)}<small>${e(rango(est[k]))}</small></div>`).join('')}<h2>Tejuelos (rótulos del lomo, 3,5 × 2,5 cm)</h2><div class="g">${B.map(lab).join('')}</div>`);
+  w.document.close();setTimeout(()=>{try{w.focus();w.print()}catch(_){}},500);
+}
+/* ---------- cargar libros por área o materia (tradicional) ---------- */
+function cgNuevo(){Z.cg={col:'General',ac:'',asg:'',area:'',dewey:'',genero:'Novela',publico:'Juvenil',txt:'',org:true,busy:false};R()}
+function vCarga(){
+  const C=Z.cg,lit=C.col==='Literatura',asg=C.ac?AREAS_C[C.ac]:Object.values(AREAS_C).flat(),sug=lit?sugerirDewey({coleccion:'Literatura',genero:C.genero}):sugerirDewey({materia:C.asg,area:C.area});
+  const o=(arr,v)=>arr.map(x=>`<option ${v===x?'selected':''}>${e(x)}</option>`).join('');
+  return`<button onclick="BV.cgCerrar()" class="px-3 py-1.5 rounded-lg text-sm shadow-sm bg-white" style="margin-bottom:10px">◀ Volver</button>
+  <div class="aic-card" style="padding:16px"><h3 style="font-weight:800;margin-bottom:4px">📦 Cargar libros por área o materia</h3>
+  <p style="font-size:12.5px;color:#64748b;margin-bottom:10px">1) Elige dónde van los libros. 2) Pega la lista, una línea por libro. 3) La plataforma les pone el <b>número Dewey</b>, la <b>signatura</b> y el <b>código de inventario</b>, y los ubica en los <b>estantes</b>, como lo haría un bibliotecólogo.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+   <div><label style="font-size:12px;font-weight:700">Colección *</label><select onchange="BV.cgF('col',this.value)" ${inp}>${o(['General','Literatura','Referencia','Hemeroteca'],C.col)}</select></div>
+   ${lit?`<div><label style="font-size:12px;font-weight:700">Género</label><select onchange="BV.cgF('genero',this.value)" ${inp}>${o(GENEROS,C.genero)}</select></div><div><label style="font-size:12px;font-weight:700">Público</label><select onchange="BV.cgF('publico',this.value)" ${inp}>${o(PUBLICOS,C.publico)}</select></div>`
+   :`<div><label style="font-size:12px;font-weight:700">Área del conocimiento</label><select onchange="BV.cgF('ac',this.value);BV.cgF('asg','')" ${inp}><option value="">— Elige —</option>${o(Object.keys(AREAS_C),C.ac)}</select></div>
+   <div><label style="font-size:12px;font-weight:700">Asignatura o materia</label><select onchange="BV.cgF('asg',this.value)" ${inp}><option value="">— Elige —</option>${o(asg,C.asg)}</select></div>
+   <div><label style="font-size:12px;font-weight:700">Tema o sección (opcional)</label><input value="${e(C.area)}" oninput="BV.cgF('area',this.value,1)" placeholder="Ej: Álgebra lineal" ${inp}></div>
+   <div><label style="font-size:12px;font-weight:700">Número Dewey <small style="color:#64748b">(sugerido: ${sug||'—'})</small></label><input value="${e(C.dewey)}" oninput="BV.cgF('dewey',this.value,1)" placeholder="${sug||'Déjalo vacío para sugerirlo por libro'}" ${inp}></div>`}</div>
+  <label style="font-size:12px;font-weight:700;display:block;margin-top:12px">Lista de libros <small style="font-weight:400;color:#64748b">(título;autor;ejemplares;año;isbn — solo el título es obligatorio. Mejor el autor como "Apellido, Nombre")</small></label>
+  <textarea rows="8" oninput="BV.cgF('txt',this.value,1)" placeholder="Álgebra lineal;Grossman, Stanley;2;2012&#10;Cálculo;Stewart, James;3" ${inp}>${e(C.txt)}</textarea>
+  <label style="display:flex;gap:6px;align-items:center;font-size:12.5px;margin-top:8px"><input type="checkbox" ${C.org?'checked':''} onchange="BV.cgF('org',this.checked,1)"> Organizar la biblioteca al terminar (reubicar todos los libros en los estantes)</label>
+  <div style="display:flex;gap:8px;margin-top:12px"><button onclick="BV.cgSubir()" ${bt('#16a34a')} ${C.busy?'disabled':''}>${C.busy?'Cargando…':'📦 Cargar y organizar'}</button><button onclick="BV.cgCerrar()" ${bt('#475569')}>Cancelar</button></div></div>`;
+}
+async function cgSubir(){
+  const C=Z.cg,lit=C.col==='Literatura';
+  const lines=C.txt.split('\n').map(x=>x.trim()).filter(Boolean).map(x=>x.split(';').map(c=>c.trim())).filter(c=>c[0]);
+  if(!lines.length){toast('⚠️','No hay libros','Pega al menos una línea');return}
+  if(!lit&&!SALA.includes(C.col)&&C.col!=='Hemeroteca'&&!C.asg){toast('⚠️','Falta la materia','Elige el área y la asignatura');return}
+  const map=mapaLit(),vistos=new Set(Z.L.map(llave)),rows=[];let om=0;
+  for(const c of lines.slice(0,500)){
+    const o={colegio_id:Z.col,titulo:c[0],autor:c[1]||null,ejemplares:Math.max(0,parseInt(c[2])||1),anio:c[3]?+c[3]||null:null,isbn:c[4]||null,tipo:'fisico',idioma:'es',coleccion:C.col,solo_sala:SALA.includes(C.col),
+      categoria:lit?'Literatura':(C.asg||C.col),materia:lit?null:(C.asg||null),area:lit?null:(C.area||null),area_conocimiento:lit?'Lenguaje y Comunicación':(C.ac||null),genero:lit?C.genero:null,publico:lit?C.publico:null};
+    o.dewey=C.dewey||sugerirDewey(o)||null;
+    const k=llave(o);if(vistos.has(k)){om++;continue}vistos.add(k);
+    o.signatura=o.coleccion==='Hemeroteca'?null:(firma(o,map)||null);rows.push(o);
+  }
+  if(!rows.length){toast('ℹ️','Nada que cargar','Todos esos libros ya estaban en la biblioteca');return}
+  C.busy=true;R();
+  const r=await sb.from('bv_libros').insert(rows);C.busy=false;
+  if(r.error){toast('⚠️','No se pudo cargar',r.error.message);R();return}
+  toast('✅',`${rows.length} libro(s) cargados`,om?om+' repetido(s) omitido(s)':'');
+  const org=C.org;Z.cg=null;await load();
+  if(org)await organizar(true);else R();
+  Z.tab='mapa';R();
+}
+
 function enlaces(l){
   const q=encodeURIComponent((l.titulo+' '+(l.autor||'')).trim()),w=l.idioma==='en'?'en':'es';
   return[['Wikisource',`https://${w}.wikisource.org/w/index.php?search=${q}`],['Proyecto Gutenberg',`https://www.gutenberg.org/ebooks/search/?query=${q}`],['Biblioteca Cervantes',`https://www.cervantesvirtual.com/buscador/?q=${q}`],['Internet Archive',`https://archive.org/search?query=${q}`]];
@@ -366,7 +516,7 @@ async function ltSubir(){
     const path=`${col}/${Date.now()}-${i}-${x.file.name.replace(/[^\w.\-]+/g,'_')}`;
     const r=await sb.storage.from('biblioteca').upload(path,x.file,{contentType:'application/pdf'});
     if(r.error){fallos.push(x.titulo+': '+errSub(r.error.message));continue}
-    rows.push({colegio_id:Z.col,titulo:x.titulo.trim(),autor:x.autor||null,anio:x.anio?+x.anio:null,isbn:x.isbn||null,categoria:L.mat,tema:L.area,materia:L.mat,area:L.area,idioma:L.idioma||x.idioma||'es',grados:gr,tipo:'digital',coleccion:'Curricular',area_conocimiento:(Object.keys(AREAS_C).find(k=>AREAS_C[k].includes(L.mat))||null),formato:'PDF',tipo_recurso:'Libro completo',licencia:L.licencia||null,archivo_path:path,descripcion:`${L.area}${x.paginas?' · '+x.paginas+' páginas':''}.`});
+    const dw=sugerirDewey({materia:L.mat,area:L.area,titulo:x.titulo})||null;rows.push({dewey:dw,signatura:dw?firma({dewey:dw,autor:x.autor,titulo:x.titulo,coleccion:'Curricular'}):null,colegio_id:Z.col,titulo:x.titulo.trim(),autor:x.autor||null,anio:x.anio?+x.anio:null,isbn:x.isbn||null,categoria:L.mat,tema:L.area,materia:L.mat,area:L.area,idioma:L.idioma||x.idioma||'es',grados:gr,tipo:'digital',coleccion:'Curricular',area_conocimiento:(Object.keys(AREAS_C).find(k=>AREAS_C[k].includes(L.mat))||null),formato:'PDF',tipo_recurso:'Libro completo',licencia:L.licencia||null,archivo_path:path,descripcion:`${L.area}${x.paginas?' · '+x.paginas+' páginas':''}.`});
   }
   let ins=null;if(rows.length)ins=await sb.from('bv_libros').insert(rows);
   L.busy=false;L.prog='';
@@ -421,9 +571,9 @@ async function importar(){
   const txt=(document.getElementById('bv-csv')||{}).value||'';Z.csv=txt;
   const rows=txt.split('\n').map(x=>x.trim()).filter(Boolean).map(x=>x.split(';').map(c=>c.trim())).filter(c=>c[0]);
   if(!rows.length){toast('⚠️','No hay líneas','Pega al menos un libro');return}
-  const data=rows.slice(0,500).map(c=>{
-    const col=(COL_T.find(x=>nrm(x.k)===nrm(c[7]))||{k:'General'}).k,o={colegio_id:Z.col,titulo:c[0],autor:c[1]||null,categoria:c[2]||col,ejemplares:Math.max(0,parseInt(c[3])||1),ubicacion:c[4]||null,isbn:c[5]||null,tipo:'fisico',idioma:'es',coleccion:col,dewey:c[6]||null,solo_sala:SALA.includes(col)};
-    o.signatura=o.dewey?genSig({dewey:o.dewey,autor:o.autor,titulo:o.titulo,coleccion:col}):null;return o;
+  const lmap=mapaLit(),data=rows.slice(0,500).map(c=>{
+    const col=(COL_T.find(x=>nrm(x.k)===nrm(c[7]))||{k:'General'}).k,o={colegio_id:Z.col,titulo:c[0],autor:c[1]||null,categoria:c[2]||col,ejemplares:Math.max(0,parseInt(c[3])||1),ubicacion:c[4]||null,isbn:c[5]||null,tipo:'fisico',idioma:'es',coleccion:col,dewey:c[6]||sugerirDewey({titulo:c[0],categoria:c[2]||'',coleccion:col,genero:col==='Literatura'?adivinarGenero({categoria:c[2],titulo:c[0]}):null})||null,genero:col==='Literatura'?adivinarGenero({categoria:c[2],titulo:c[0]}):null,solo_sala:SALA.includes(col)};
+    o.signatura=col==='Hemeroteca'?null:(genSig({dewey:o.dewey,autor:o.autor,titulo:o.titulo,coleccion:col,genero:o.genero},lmap)||null);return o;
   });
   const vistos=new Set(Z.L.map(llave)),nuevos=data.filter(x=>{const k=llave(x);if(vistos.has(k))return false;vistos.add(k);return true}),om=data.length-nuevos.length;
   if(!nuevos.length){toast('ℹ️','Nada que importar','Todos esos libros ya estaban en la biblioteca');return}
@@ -437,7 +587,7 @@ async function apaCopiar(id){const l=Z.L.find(x=>x.id===id);if(!l)return;const c
   try{await navigator.clipboard.writeText(c);toast('📋','Cita APA copiada',c)}catch(_){prompt('Copia la cita:',c)}}
 async function expurgar(id,volver){if(!volver&&!confirm('¿Retirar este libro del catálogo? Podrás reactivarlo después.'))return;const r=await sb.from('bv_libros').update({activo:!!volver}).eq('id',id);if(!ok(r,volver?'Libro reactivado':'Libro retirado (expurgo)'))return;await recargar()}
 return{load,view,
- tab:k=>{Z.tab=k;Z.sel=null;Z.f=null;Z.zona=null;Z.dwSel=null;R()},bib:k=>{Z.bib=k;Z.tab='cat';Z.sel=null;Z.f=null;Z.lt=null;Z.zona=null;Z.dwSel=null;Z.mat=null;R()},zona:k=>{Z.zona=k;R();window.scrollTo({top:0})},dwz:k=>{Z.dwSel=k;R();window.scrollTo({top:0})},recomendar,bajar,apa:apaCopiar,expurgar,sig:()=>{if(!Z.f.dewey)toast('ℹ️','Falta el número Dewey','Escríbelo primero (ej: 510)');Z.f.signatura=genSig(Z.f)||Z.f.signatura;R()},nv:(n,v)=>{const a=new Set(Z.f.niveles||[]);v?a.add(n):a.delete(n);Z.f.niveles=[...a]},fk:v=>{Z.f.palabras_clave=v.split(',').map(x=>x.trim()).filter(Boolean)},materia:m=>{Z.mat=m;R();window.scrollTo({top:0})},repetidos,setAuto,ltNuevo,ltArchivos,ltSubir,ltCerrar:()=>{Z.lt=null;R()},ltF:(k,v,q)=>{Z.lt[k]=v;if(!q)R()},ltRow:(i,k,v)=>{Z.lt.files[i][k]=v;if(k==='titulo')Z.lt.files[i].dup=false},ltQuitar:i=>{Z.lt.files[i].omit=true;R()},ltUsar:i=>{const x=Z.lt.files[i];x.titulo=x.tituloPdf;x.tituloPdf=null;R()},abrir,cerrar:()=>{Z.sel=null;R()},contar,leer,estado,pedir,cancelar,renovar,prestar,devolver,stars,resenar,borrarRes,nuevo,editar,pdf,guardar,borrar,importar,
+ tab:k=>{Z.tab=k;Z.sel=null;Z.f=null;Z.cg=null;Z.lt=null;Z.zona=null;Z.dwSel=null;R()},organizar:()=>organizar(false),imprimir,cgNuevo,cgSubir,cgCerrar:()=>{Z.cg=null;R()},cgF:(k,v,q)=>{Z.cg[k]=v;if(!q)R()},cfg:(k,v)=>{Z.cfg[k]=v},sugD:()=>{const d=sugerirDewey(Z.f);if(d)Z.f.dewey=d;else toast('ℹ️','No pude sugerir un número','Escríbelo a mano');R()},bib:k=>{Z.bib=k;Z.tab='cat';Z.sel=null;Z.f=null;Z.lt=null;Z.cg=null;Z.zona=null;Z.dwSel=null;Z.mat=null;R()},zona:k=>{Z.zona=k;R();window.scrollTo({top:0})},dwz:k=>{Z.dwSel=k;R();window.scrollTo({top:0})},recomendar,bajar,apa:apaCopiar,expurgar,sig:()=>{if(!Z.f.dewey)toast('ℹ️','Falta el número Dewey','Escríbelo primero (ej: 510)');Z.f.signatura=genSig(Z.f)||Z.f.signatura;R()},nv:(n,v)=>{const a=new Set(Z.f.niveles||[]);v?a.add(n):a.delete(n);Z.f.niveles=[...a]},fk:v=>{Z.f.palabras_clave=v.split(',').map(x=>x.trim()).filter(Boolean)},materia:m=>{Z.mat=m;R();window.scrollTo({top:0})},repetidos,setAuto,ltNuevo,ltArchivos,ltSubir,ltCerrar:()=>{Z.lt=null;R()},ltF:(k,v,q)=>{Z.lt[k]=v;if(!q)R()},ltRow:(i,k,v)=>{Z.lt.files[i][k]=v;if(k==='titulo')Z.lt.files[i].dup=false},ltQuitar:i=>{Z.lt.files[i].omit=true;R()},ltUsar:i=>{const x=Z.lt.files[i];x.titulo=x.tituloPdf;x.tituloPdf=null;R()},abrir,cerrar:()=>{Z.sel=null;R()},contar,leer,estado,pedir,cancelar,renovar,prestar,devolver,stars,resenar,borrarRes,nuevo,editar,pdf,guardar,borrar,importar,
  f:(k,v)=>{Z[k]=v;if(k==='q'){R();const x=document.getElementById('bv-q');if(x){x.focus();x.setSelectionRange(v.length,v.length)}}else R()},
  limpiar:()=>{Z.q=Z.gr=Z.idi=Z.cl=Z.ac=Z.asg=Z.niv=Z.trec=Z.lic=Z.fmt=Z.dw=Z.pub=Z.gen='';Z.solo=false;R()},fg:k=>{Z.fgest=k;R()},
  ff:(k,v)=>{Z.f[k]=v},fg2:v=>{Z.f.grados=v.split(',').map(x=>parseInt(x)).filter(x=>x>=0&&x<=11)},pintar:()=>R(),cancelarF:()=>{Z.f=null;R()}};
