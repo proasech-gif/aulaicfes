@@ -462,8 +462,16 @@ async function recargar(){await load();R()}
 async function abrir(id){Z.sel=id;Z.res=[];Z.f2=0;R();window.scrollTo({top:0});
   const r=await sb.from('bv_resenas').select('*').eq('libro_id',id).order('created_at',{ascending:false});Z.res=r.data||[];const mi=Z.res.find(x=>x.user_id===(M&&M.id));Z.f2=mi?mi.estrellas:0;R()}
 function contar(id){sb.rpc('bv_abrir',{p_libro:id}).then(()=>{})}
-async function leer(id){const l=Z.L.find(x=>x.id===id);if(!l)return;const r=await sb.storage.from('biblioteca').createSignedUrl(l.archivo_path,3600);
-  if(r.error||!r.data){toast('⚠️','No se pudo abrir el archivo',r.error?r.error.message:'');return}contar(id);window.open(r.data.signedUrl,'_blank','noopener')}
+async function abrirArchivo(l,opts,errMsg){
+  const w=window.open('','_blank');
+  if(w){try{w.opener=null;w.document.write('<p style="font-family:sans-serif;padding:20px">⏳ Abriendo el libro…</p>')}catch(_){}}
+  const r=await sb.storage.from('biblioteca').createSignedUrl(l.archivo_path,3600,opts);
+  if(r.error||!r.data){if(w)w.close();toast('⚠️',errMsg,r.error?r.error.message:'');return}
+  contar(l.id);
+  if(w){w.location.href=r.data.signedUrl}
+  else if(confirm('Tu navegador bloqueó la ventana nueva. ¿Abrir el libro en esta misma pestaña? (para volver, pulsa la flecha atrás)'))location.href=r.data.signedUrl;
+}
+async function leer(id){const l=Z.L.find(x=>x.id===id);if(l)await abrirArchivo(l,undefined,'No se pudo abrir el archivo')}
 async function estado(id,k){
   const r=k?await sb.from('bv_estante').upsert({libro_id:id,estado:k,user_id:M.id,updated_at:new Date().toISOString()}):await sb.from('bv_estante').delete().eq('libro_id',id);
   if(!ok(r))return;if(k)Z.est[id]=k;else delete Z.est[id];R()}
@@ -635,8 +643,7 @@ async function importar(){
   if(Z.auto)await repetidos(true);if(Z.orgAuto){await load();if(await organizar(true))return}await recargar();
 }
 async function recomendar(id){const r=await sb.rpc('bv_recomendar',{p_libro:id});if(!ok(r,r.data==='quitada'?'Recomendación quitada':'Recomendado a tus estudiantes'))return;const x=await sb.rpc('bv_recomendados');Z.rec=x.data||[];R()}
-async function bajar(id){const l=Z.L.find(x=>x.id===id);if(!l)return;const r=await sb.storage.from('biblioteca').createSignedUrl(l.archivo_path,3600,{download:(l.titulo||'libro')+'.pdf'});
-  if(r.error||!r.data){toast('⚠️','No se pudo descargar',r.error?r.error.message:'');return}contar(id);window.open(r.data.signedUrl,'_blank','noopener')}
+async function bajar(id){const l=Z.L.find(x=>x.id===id);if(l)await abrirArchivo(l,{download:(l.titulo||'libro')+'.pdf'},'No se pudo descargar')}
 async function apaCopiar(id){const l=Z.L.find(x=>x.id===id);if(!l)return;const c=apa(l);
   try{await navigator.clipboard.writeText(c);toast('📋','Cita APA copiada',c)}catch(_){prompt('Copia la cita:',c)}}
 async function expurgar(id,volver){if(!volver&&!confirm('¿Retirar este libro del catálogo? Podrás reactivarlo después.'))return;const r=await sb.from('bv_libros').update({activo:!!volver}).eq('id',id);if(!ok(r,volver?'Libro reactivado':'Libro retirado (expurgo)'))return;await recargar()}
