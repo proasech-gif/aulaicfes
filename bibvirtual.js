@@ -291,7 +291,8 @@ function adivinarGenero(l){const t=nrm([l.categoria,l.tema,l.titulo].join(' '));
 async function organizar(silencioso){
   const t=Z.bib==='trad',cap=Math.max(5,+Z.cfg.cap||30),ent=Math.max(1,+Z.cfg.ent||5);
   const mias=Z.L.filter(l=>l.activo!==false&&(t?esT(l):esV(l))&&(l.colegio_id===Z.col||(Z.adm&&l.colegio_id==null)));
-  if(!mias.length){if(!silencioso)toast('ℹ️','No hay libros que organizar','Agrega libros primero');return 0}
+  if(!mias.length){if(!silencioso){const gl=Z.L.filter(l=>l.activo!==false&&(t?esT(l):esV(l))&&l.colegio_id==null).length;
+    toast('ℹ️','No hay libros de tu colegio para organizar',gl?`Los ${gl} libros compartidos de la plataforma los organiza el administrador. Sube libros de tu colegio para organizarlos aquí.`:'Agrega libros primero')}return 0}
   const map=mapaLit(),items=[],st={dew:0,sig:0,col:0,mat:0};
   mias.forEach(l=>{
     const x={id:l.id,coleccion:l.coleccion,dewey:l.dewey,genero:l.genero,publico:l.publico,signatura:l.signatura};
