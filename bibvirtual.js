@@ -95,7 +95,7 @@ function tabs(){
 }
 function view(){
   const t=Z.bib==='trad',B=LB();
-  const sw=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${[['virtual','💻 Biblioteca virtual'],['trad','📚 Biblioteca tradicional']].map(([k,l])=>`<button onclick="BV.bib('${k}')" style="flex:1;min-width:170px;padding:10px 14px;border-radius:12px;font-weight:800;font-size:14px;border:2px solid ${Z.bib===k?'#4f46e5':'#cbd5e1'};background:${Z.bib===k?'#eef2ff':'#fff'};color:${Z.bib===k?'#3730a3':'#475569'}">${l}</button>`).join('')}</div>`;
+  const sw='';
   const ej=B.reduce((s,l)=>s+(l.ejemplares||0),0),pr=B.reduce((s,l)=>s+(l.prestados||0),0);
   const head=t?`<div class="aic-card" style="padding:16px 18px;background:linear-gradient(135deg,#78350f,#b45309);color:#fff"><h2 style="font-weight:800;font-size:21px">📚 Biblioteca tradicional</h2><p style="font-size:13px;opacity:.92">Colecciones de referencia, general, literatura y hemeroteca, ordenadas por clasificación Dewey. Pide prestado y recoge el libro en el mostrador. ${Z.ok?`<b>${B.length}</b> títulos · <b>${ej}</b> ejemplares · <b>${pr}</b> prestados.`:''}</p></div>`
    :`<div class="aic-card" style="padding:16px 18px;background:linear-gradient(135deg,#1e3a8a,#4f46e5);color:#fff"><h2 style="font-weight:800;font-size:21px">💻 Biblioteca virtual AULA360</h2><p style="font-size:13px;opacity:.9">Material digital organizado por área, asignatura y nivel. Busca, lee, recomienda y cita. ${Z.ok?`<b>${B.length}</b> recursos · <b>${B.filter(l=>l.archivo_path).length}</b> para leer aquí · <b>${B.filter(l=>l.url_lectura).length}</b> con enlace.`:''}</p></div>`;
@@ -473,7 +473,16 @@ async function abrirArchivo(l,opts,errMsg){
   if(w){w.location.href=r.data.signedUrl}
   else if(confirm('Tu navegador bloqueó la ventana nueva. ¿Abrir el libro en esta misma pestaña? (para volver, pulsa la flecha atrás)'))location.href=r.data.signedUrl;
 }
-async function leer(id){const l=Z.L.find(x=>x.id===id);if(l)await abrirArchivo(l,undefined,'No se pudo abrir el archivo')}
+async function leer(id){
+  const l=Z.L.find(x=>x.id===id);if(!l)return;
+  if(/\.pdf$/i.test(l.archivo_path||'')){
+    try{await loadScript('lector.js?v=1')}catch(_){await abrirArchivo(l,undefined,'No se pudo abrir el archivo');return}
+    contar(l.id);
+    LECTOR.abrir(l,{sb,uid:M&&M.id,loadScript,LIB,descargar:!!l.permite_descarga||Z.adm,nueva:x=>abrirArchivo(x,undefined,'No se pudo abrir el archivo')});
+    return;
+  }
+  await abrirArchivo(l,undefined,'No se pudo abrir el archivo');
+}
 async function estado(id,k){
   const r=k?await sb.from('bv_estante').upsert({libro_id:id,estado:k,user_id:M.id,updated_at:new Date().toISOString()}):await sb.from('bv_estante').delete().eq('libro_id',id);
   if(!ok(r))return;if(k)Z.est[id]=k;else delete Z.est[id];R()}
@@ -650,7 +659,7 @@ async function apaCopiar(id){const l=Z.L.find(x=>x.id===id);if(!l)return;const c
   try{await navigator.clipboard.writeText(c);toast('📋','Cita APA copiada',c)}catch(_){prompt('Copia la cita:',c)}}
 async function expurgar(id,volver){if(!volver&&!confirm('¿Retirar este libro del catálogo? Podrás reactivarlo después.'))return;const r=await sb.from('bv_libros').update({activo:!!volver}).eq('id',id);if(!ok(r,volver?'Libro reactivado':'Libro retirado (expurgo)'))return;await recargar()}
 return{load,view,
- tab:k=>{Z.tab=k;Z.sel=null;Z.f=null;Z.cg=null;Z.lt=null;Z.zona=null;Z.dwSel=null;R()},organizar:()=>organizar(false),imprimir,cgNuevo,cgSubir,cgCerrar:()=>{Z.cg=null;R()},cgF:(k,v,q)=>{Z.cg[k]=v;if(!q)R()},cfg:(k,v)=>{Z.cfg[k]=v},sugD:()=>{const d=sugerirDewey(Z.f);if(d)Z.f.dewey=d;else toast('ℹ️','No pude sugerir un número','Escríbelo a mano');R()},bib:k=>{Z.bib=k;Z.tab='cat';Z.sel=null;Z.f=null;Z.lt=null;Z.cg=null;Z.zona=null;Z.dwSel=null;Z.mat=null;R()},zona:k=>{Z.zona=k;R();window.scrollTo({top:0})},dwz:k=>{Z.dwSel=k;R();window.scrollTo({top:0})},recomendar,bajar,clasificar,apa:apaCopiar,expurgar,sig:()=>{if(!Z.f.dewey)toast('ℹ️','Falta el número Dewey','Escríbelo primero (ej: 510)');Z.f.signatura=genSig(Z.f)||Z.f.signatura;R()},nv:(n,v)=>{const a=new Set(Z.f.niveles||[]);v?a.add(n):a.delete(n);Z.f.niveles=[...a]},fk:v=>{Z.f.palabras_clave=v.split(',').map(x=>x.trim()).filter(Boolean)},materia:m=>{Z.mat=m;R();window.scrollTo({top:0})},repetidos,setAuto,setOrg,ltNuevo,ltArchivos,ltSubir,ltCerrar:()=>{Z.lt=null;R()},ltF:(k,v,q)=>{Z.lt[k]=v;if(!q)R()},ltRow:(i,k,v)=>{const x=Z.lt.files[i];x[k]=v;if(k==='titulo'){x.dup=false;x.cls=clasificar({titulo:v,texto:x.texto})}},ltQuitar:i=>{Z.lt.files[i].omit=true;R()},ltUsar:i=>{const x=Z.lt.files[i];x.titulo=x.tituloPdf;x.tituloPdf=null;x.cls=clasificar({titulo:x.titulo,texto:x.texto});R()},abrir,cerrar:()=>{Z.sel=null;R()},contar,leer,estado,pedir,cancelar,renovar,prestar,devolver,stars,resenar,borrarRes,nuevo,editar,pdf,guardar,borrar,importar,
+ tab:k=>{Z.tab=k;Z.sel=null;Z.f=null;Z.cg=null;Z.lt=null;Z.zona=null;Z.dwSel=null;R()},organizar:()=>organizar(false),imprimir,cgNuevo,cgSubir,cgCerrar:()=>{Z.cg=null;R()},cgF:(k,v,q)=>{Z.cg[k]=v;if(!q)R()},cfg:(k,v)=>{Z.cfg[k]=v},sugD:()=>{const d=sugerirDewey(Z.f);if(d)Z.f.dewey=d;else toast('ℹ️','No pude sugerir un número','Escríbelo a mano');R()},bib:k=>{Z.bib='virtual';Z.tab='cat';Z.sel=null;Z.f=null;Z.lt=null;Z.cg=null;Z.zona=null;Z.dwSel=null;Z.mat=null;R()},zona:k=>{Z.zona=k;R();window.scrollTo({top:0})},dwz:k=>{Z.dwSel=k;R();window.scrollTo({top:0})},recomendar,bajar,clasificar,apa:apaCopiar,expurgar,sig:()=>{if(!Z.f.dewey)toast('ℹ️','Falta el número Dewey','Escríbelo primero (ej: 510)');Z.f.signatura=genSig(Z.f)||Z.f.signatura;R()},nv:(n,v)=>{const a=new Set(Z.f.niveles||[]);v?a.add(n):a.delete(n);Z.f.niveles=[...a]},fk:v=>{Z.f.palabras_clave=v.split(',').map(x=>x.trim()).filter(Boolean)},materia:m=>{Z.mat=m;R();window.scrollTo({top:0})},repetidos,setAuto,setOrg,ltNuevo,ltArchivos,ltSubir,ltCerrar:()=>{Z.lt=null;R()},ltF:(k,v,q)=>{Z.lt[k]=v;if(!q)R()},ltRow:(i,k,v)=>{const x=Z.lt.files[i];x[k]=v;if(k==='titulo'){x.dup=false;x.cls=clasificar({titulo:v,texto:x.texto})}},ltQuitar:i=>{Z.lt.files[i].omit=true;R()},ltUsar:i=>{const x=Z.lt.files[i];x.titulo=x.tituloPdf;x.tituloPdf=null;x.cls=clasificar({titulo:x.titulo,texto:x.texto});R()},abrir,cerrar:()=>{Z.sel=null;R()},contar,leer,estado,pedir,cancelar,renovar,prestar,devolver,stars,resenar,borrarRes,nuevo,editar,pdf,guardar,borrar,importar,
  f:(k,v)=>{Z[k]=v;if(k==='q'){R();const x=document.getElementById('bv-q');if(x){x.focus();x.setSelectionRange(v.length,v.length)}}else R()},
  limpiar:()=>{Z.q=Z.gr=Z.idi=Z.cl=Z.ac=Z.asg=Z.niv=Z.trec=Z.lic=Z.fmt=Z.dw=Z.pub=Z.gen='';Z.solo=false;R()},fg:k=>{Z.fgest=k;R()},
  ff:(k,v)=>{Z.f[k]=v},fg2:v=>{Z.f.grados=v.split(',').map(x=>parseInt(x)).filter(x=>x>=0&&x<=11)},pintar:()=>R(),cancelarF:()=>{Z.f=null;R()}};
