@@ -17,8 +17,9 @@ const LABS=[
 ['ciudadanas','🤝','Competencias Ciudadanas','Convivencia, diálogo, empatía y resolución de conflictos'],
 ['arte','🎨','Arte y Cultura','Expresión artística, portafolio y rúbricas']];
 const LN=Object.fromEntries(LABS.map(l=>[l[0],l]));
-const isDir=()=>M&&(M.role==='rector'||M.role==='coordinador');
-const isProf=()=>M&&M.role==='prof';
+const isAdm=()=>M&&M.is_admin;
+const isDir=()=>M&&(M.role==='rector'||M.role==='coordinador'||M.is_admin);
+const isProf=()=>M&&M.role==='prof'&&!M.is_admin;
 const isEst=()=>M&&!isDir()&&!isProf()&&!M.is_admin;
 let Z={salas:[],msgs:[],sala:null,v:'home',lab:null,exps:[],ents:{},cursos:[],cfg:{},nom:{},ed:null,cur:null,ent:null,lista:[],chat:[],nivel:'A1',ing:null,ok:false,busy:false};
 const card='background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;box-shadow:0 2px 8px rgba(15,23,42,.06)';
@@ -210,7 +211,7 @@ function home(){
 function labPage(){
   const l=LN[Z.lab],xs=exDe(Z.lab).filter(x=>isProf()||isDir()||x.estado==='publicada'||x.estado==='cerrada');
   const ing=Z.lab==='ingles';
-  const tools=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">${Z.lab==='quimica'?B('#0d9488','🧪 Catálogo de 100 laboratorios','onclick="LAB.qcat()"'):''}${Z.lab==='fisica'?B('#4f46e5','⚛️ Catálogo de laboratorios de Física','onclick="LAB.fcat()"'):''}${Z.lab==='matematicas'?B('#d97706','📐 Catálogo de laboratorios de Matemáticas','onclick="LAB.mcat()"'):''}${ing&&!isDir()?B('#7c3aed','🗣️ Practicar inglés','onclick="LAB.eng()"'):''}${!isDir()?B('#0ea5e9','🤖 Tutor IA','onclick="LAB.tutor()"'):''}${isProf()?B('#16a34a','➕ Crear experiencia','onclick="LAB.nueva()"'):''}${isProf()?Object.entries(PLA).filter(([k,p])=>p.lab===Z.lab).map(([k,p])=>B('#0d9488',p.nombre+' (plantilla)','onclick="LAB.pla(\''+k+'\')"')).join(''):''}${isDir()?B('#475569','⚙️ Tutor IA del colegio','onclick="LAB.cfgView()"'):''}${(isProf()||isDir())?B('#0d9488','✋ Asistencia de hoy','onclick="LAB.verAsis()"'):''}${isProf()?B('#be185d','💬 Nueva sala de debate','onclick="LAB.nuevaSala()"'):''}</div>`;
+  const tools=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">${Z.lab==='quimica'?B('#0d9488','🧪 Catálogo de 100 laboratorios','onclick="LAB.qcat()"'):''}${Z.lab==='fisica'?B('#4f46e5','⚛️ Catálogo de laboratorios de Física','onclick="LAB.fcat()"'):''}${Z.lab==='matematicas'?B('#d97706','📐 Catálogo de laboratorios de Matemáticas','onclick="LAB.mcat()"'):''}${ing&&!isDir()?B('#7c3aed','🗣️ Practicar inglés','onclick="LAB.eng()"'):''}${!isDir()?B('#0ea5e9','🤖 Tutor IA','onclick="LAB.tutor()"'):''}${isProf()?B('#16a34a','➕ Crear experiencia','onclick="LAB.nueva()"'):''}${isProf()?Object.entries(PLA).filter(([k,p])=>p.lab===Z.lab).map(([k,p])=>B('#0d9488',p.nombre+' (plantilla)','onclick="LAB.pla(\''+k+'\')"')).join(''):''}${isDir()&&!isAdm()?B('#475569','⚙️ Tutor IA del colegio','onclick="LAB.cfgView()"'):''}${(isProf()||isDir())?B('#0d9488','✋ Asistencia de hoy','onclick="LAB.verAsis()"'):''}${isProf()?B('#be185d','💬 Nueva sala de debate','onclick="LAB.nuevaSala()"'):''}</div>`;
   const sa=Z.salas.filter(s=>s.lab===Z.lab);
   const salasH=sa.length?`<h3 style="font-weight:800;margin:6px 0">💬 Salas de debate</h3><div style="display:grid;gap:8px;margin-bottom:14px">${sa.map(s=>`<div style="${card};display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><div><b>${e(s.titulo)}</b><div style="font-size:12px;color:#64748b">${MODO[s.modo]} · ${s.estado==='abierta'?'Abierta':'Cerrada'}</div></div>${B('#be185d',s.estado==='abierta'?'Entrar':'Ver',`onclick="LAB.sala('${s.id}')"`)}</div>`).join('')}</div>`:'';
   const lista=xs.length?xs.map(x=>{const en=Z.ents[x.id];const st=isEst()?(en?(en.estado==='calificada'?'Calificada: '+(en.nota??'—')+' / 5':en.estado==='enviada'?'Enviada':'En borrador'):'Pendiente'):ESTADO[x.estado];
