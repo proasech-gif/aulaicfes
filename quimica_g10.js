@@ -253,5 +253,50 @@ add({n:'Laboratorio integrado de química inorgánica',tema:'Integración',dif:4
  ev:[MC('Una solución con pH ≈ 13 es…',['Muy básica','Muy ácida','Neutra','Un gas'],0,'Como el NaOH.'),MC('El AgNO₃ forma un sólido blanco con…',['Cloruros','Nitratos','Sodio','Agua pura'],0,'AgCl.'),MC('El Mg desprende burbujas con…',['Un ácido','Una sal neutra','Una base','Agua pura'],0,'Hidrógeno.')],
  conc:'Describe la secuencia de pruebas que usaste para identificar los frascos y por qué.',lim:'Soluciones diluidas, temperatura ambiente. Resultados de referencia cualitativos (por ejemplo, el CuSO₄ con AgNO₃ puede dar poco sólido de Ag₂SO₄ en soluciones concentradas). Los casos son fijos, no aleatorios.'});
 
+
+/* ---- Prácticas de mesa (motor 'practica', quimica_practica.js): estos 4 laboratorios se hacen con botones de acción sobre una mesa virtual ---- */
+const O=(code,o)=>{const x=L.find(y=>y.c===code);if(!x)throw new Error('falta '+code);Object.assign(x,o)};
+const R_=(q,o,ok,why)=>({q,o,ok,why});
+O('Q10-011',{mot:'practica',obj:'Preparar hidróxidos en la mesa: precipitarlos con NaOH a partir de sales de distintos metales y obtener bases con un óxido o un metal y agua; observar, medir el pH y escribir las ecuaciones.',
+ mat:['Disoluciones 0,10 M de CuSO₄, FeCl₃, FeSO₄, AlCl₃ y ZnSO₄','NaOH 0,50 M con gotero','Papel indicador universal y fenolftaleína','CaO, sodio y agua'],
+ proc:[{t:'Precipita 3 hidróxidos distintos agregando NaOH.',a:'precipita',n:3},{t:'Agrega exceso de NaOH a Al³⁺ o Zn²⁺ y observa qué pasa.',a:'exceso'},{t:'Prepara una base con CaO o sodio en agua y mide su pH.',a:'base'},{t:'Resuelve los retos.',a:'todo_ok'}],
+ cfg:{esc:'hidroxidos',retos:[R_('¿Cuántos mL de NaOH 0,50 M se necesitan para precipitar todo el Cu²⁺ de 50 mL de CuSO₄ 0,10 M?',['10 mL','20 mL','30 mL','40 mL'],1,'50 mL × 0,10 M = 5 mmol de Cu²⁺; cada Cu²⁺ necesita 2 OH⁻ → 10 mmol = 20 mL de NaOH 0,50 M.'),
+  R_('El hidróxido de hierro (III) es un precipitado…',['pardo-rojizo','azul','blanco','verde pálido'],0,'Fe(OH)₃ tiene el color de la herrumbre.'),
+  R_('¿Cuántos mL de NaOH 0,50 M precipitan todo el Fe³⁺ de 50 mL de FeCl₃ 0,10 M?',['20 mL','30 mL','15 mL','45 mL'],1,'5 mmol de Fe³⁺ × 3 OH⁻ = 15 mmol → 30 mL.'),
+  R_('Si sigues agregando NaOH al Al(OH)₃ precipitado, ¿qué ocurre?',['Se redisuelve (es anfótero)','Se vuelve azul','No cambia nunca','Se convierte en gas'],0,'El Al(OH)₃ reacciona con el exceso de NaOH y forma Na[Al(OH)₄], soluble.'),
+  R_('¿Cuál es la fórmula del hidróxido de hierro (III)?',['Fe(OH)₃','FeOH₃','Fe₃(OH)','Fe(OH)₂'],0,'Fe³⁺ necesita tres OH⁻.'),
+  R_('El óxido de calcio con agua forma…',['Ca(OH)₂','CaH₂','CaOH','Ca₂O'],0,'CaO + H₂O → Ca(OH)₂ (óxido básico + agua = hidróxido).'),
+  R_('La fenolftaleína se vuelve rosada cuando la disolución es…',['básica (pH mayor que 8,2)','ácida','neutra','un gas'],0,'Es un indicador ácido-base: incoloro en medio ácido o neutro y rosado en medio básico.')]},
+ lim:'Disoluciones 0,10 M y NaOH 0,50 M; datos de referencia redondeados. El pH se muestra como valor aproximado de referencia. En un laboratorio real el sodio solo lo manipula el docente con protección.'});
+O('Q10-012',{mot:'practica',obj:'Sumergir láminas de metales en disoluciones de otras sales y ácido, observar si hay reacción y analizar la oxidación y la reducción: semirreacciones, agente oxidante, agente reductor y serie de reactividad.',
+ mat:['Láminas de Mg, Zn, Fe, Pb, Cu y Ag','Disoluciones de CuSO₄, ZnSO₄, FeSO₄, MgSO₄, Pb(NO₃)₂, AgNO₃ y HCl 1 M','Vaso de 50 mL'],
+ proc:[{t:'Haz 5 pruebas distintas (metal + disolución).',a:'rx',n:5},{t:'Encuentra al menos una combinación sin reacción.',a:'norx'},{t:'Resuelve los retos.',a:'todo_ok'}],
+ cfg:{esc:'desplaza',retos:[R_('Al sumergir zinc en CuSO₄ ocurre Zn + Cu²⁺ → Zn²⁺ + Cu. ¿Qué sustancia se oxida?',['Zn (0 → +2)','Cu²⁺ (+2 → 0)','SO₄²⁻','El agua'],0,'El zinc pierde electrones: su número de oxidación aumenta de 0 a +2.'),
+  R_('En esa reacción, el agente oxidante es…',['Cu²⁺','Zn','Cu metálico','Zn²⁺'],0,'El Cu²⁺ gana electrones y hace que el zinc se oxide.'),
+  R_('¿Por qué el cobre NO reacciona con una disolución de ZnSO₄?',['El cobre es menos reactivo que el zinc','El cobre es un gas','El sulfato lo impide','Porque la disolución está fría'],0,'Un metal solo desplaza a otro de su sal si es más reactivo que él.'),
+  R_('La disolución azul de CuSO₄ pierde su color con zinc porque…',['el Cu²⁺ se transforma en cobre metálico','el zinc se evapora','se forma agua','el sulfato se oxida'],0,'El Cu²⁺ azul se reduce a Cu(s) rojizo que se deposita en la lámina.'),
+  R_('En Cu + 2 Ag⁺ → Cu²⁺ + 2 Ag, el agente reductor es…',['Cu','Ag⁺','Cu²⁺','Ag'],0,'El cobre se oxida y reduce a la plata: es el agente reductor.'),
+  R_('¿Cuál de estos metales desplazaría al hierro de una sal de Fe²⁺?',['Zinc','Cobre','Plata','Plomo'],0,'El zinc es más reactivo que el hierro; cobre, plata y plomo son menos reactivos.')]},
+ lim:'Disoluciones diluidas a temperatura ambiente; la velocidad se muestra en una escala didáctica de «5 minutos». El plomo con HCl se omite por formar PbCl₂ poco soluble que recubre la lámina.'});
+O('Q10-014',{mot:'practica',obj:'Medir en un calorímetro el calor de disolución de varios sólidos y de la neutralización HCl + NaOH; calcular q y ΔH por mol y clasificar cada proceso como exotérmico o endotérmico.',
+ mat:['Calorímetro de vaso de icopor con 100 mL de agua','Balanza','Termómetro','Sólidos: NaOH, NH₄NO₃, CaCl₂, NaCl, KNO₃, LiCl','HCl 1,0 M y NaOH 1,0 M'],
+ proc:[{t:'Disuelve al menos 3 sólidos distintos y registra los datos.',a:'disuelve',n:3},{t:'Obtén un proceso exotérmico y uno endotérmico.',a:'clasifica'},{t:'Mide la neutralización HCl + NaOH.',a:'neutra'},{t:'Resuelve los retos.',a:'todo_ok'}],
+ cfg:{esc:'calorimetro',retos:[R_('En un calorímetro, 100 g de agua suben 6,8 °C. ¿Cuánto calor absorbieron? (c = 4,184 J/g·°C)',['≈ 2845 J','≈ 684 J','≈ 28,5 J','≈ 418 J'],0,'q = m·c·ΔT = 100 × 4,184 × 6,8 ≈ 2845 J.'),
+  R_('Al disolver NH₄NO₃ el agua se enfría. El proceso de disolución es…',['endotérmico (absorbe calor)','exotérmico (libera calor)','adiabático','una neutralización'],0,'El sistema toma energía del agua, por eso baja su temperatura.'),
+  R_('Si ΔH de disolución del NaOH es −44,5 kJ/mol, ¿cuánto calor libera 0,050 mol?',['2,23 kJ','44,5 kJ','0,89 kJ','890 kJ'],0,'0,050 mol × 44,5 kJ/mol = 2,23 kJ.'),
+  R_('La neutralización HCl + NaOH tiene ΔH…',['negativo (≈ −57 kJ/mol): exotérmica','positivo: endotérmica','igual a cero','no se puede medir'],0,'Se libera calor y la mezcla se calienta.'),
+  R_('Si disuelves el doble de NaOH en los mismos 100 mL de agua, el cambio de temperatura será…',['aproximadamente el doble','la mitad','igual','cero'],0,'El doble de moles libera el doble de calor sobre casi la misma masa de agua.'),
+  R_('¿Por qué el |ΔH| experimental suele ser menor que el de referencia?',['Parte del calor se pierde al ambiente','El agua no absorbe calor','La balanza falla siempre','El NaOH se evapora'],0,'Un calorímetro real nunca está perfectamente aislado.')]},
+ lim:'Calorímetro de icopor con 100 mL de agua; el cálculo supone c = 4,184 J/g·°C y masa total de la disolución. Se simula una pérdida de calor del 4 % al ambiente, por eso tu ΔH difiere un poco del de referencia. Los ΔH de referencia son valores redondeados de tablas.'});
+O('Q10-015',{mot:'practica',obj:'Calentar una muestra de metal, pasarla a agua en un calorímetro, medir la temperatura final y calcular el calor específico para identificar metales conocidos y dos muestras desconocidas.',
+ mat:['Muestras de Cu, Al, Fe, Pb y Zn y dos muestras desconocidas','Baño de agua hirviendo','Calorímetro con agua','Termómetro y tabla de referencia'],
+ proc:[{t:'Haz al menos 3 ensayos con metales distintos.',a:'mezcla',n:3},{t:'Identifica las muestras desconocidas A y B.',a:'identifica_ok',n:2},{t:'Resuelve los retos.',a:'todo_ok'}],
+ cfg:{esc:'calorMetal',misterios:[{n:'Muestra A',m:'Al'},{n:'Muestra B',m:'Pb'}],retos:[R_('Un metal de 50 g a 100 °C se pasa a 100 g de agua a 20 °C. La temperatura final será…',['entre 20 y 100 °C, más cerca de 20 °C','100 °C','menor que 20 °C','entre 20 y 100 °C, más cerca de 100 °C'],0,'El agua tiene mucha mayor capacidad calorífica que 50 g de metal, por eso cambia poco.'),
+  R_('Un metal tiene c = 0,129 J/g·°C. ¿Cuál es?',['Plomo','Aluminio','Hierro','Cobre'],0,'Tabla de referencia: Pb = 0,129 J/g·°C.'),
+  R_('Si se pierde calor al ambiente durante el ensayo, el c que calculas resulta…',['menor que el real','mayor que el real','igual al real','imposible de calcular'],0,'La temperatura final es más baja de lo ideal, así que el metal parece ceder menos calor.'),
+  R_('El principio que usas para calcular c es…',['calor perdido por el metal = calor ganado por el agua','el calor desaparece','la masa se conserva solo en el agua','la temperatura final es el promedio de las dos'],0,'Conservación de la energía: m·c·ΔT del metal = m·c·ΔT del agua.'),
+  R_('Con la misma energía, un metal de c alto (como el aluminio) cambia su temperatura…',['menos que uno de c bajo','más que uno de c bajo','igual','nunca'],0,'Necesita más energía por cada grado.')]},
+ lim:'Calorímetro ideal sin pérdidas de calor al ambiente ni al recipiente; el termómetro tiene resolución de 0,1 °C, por eso el calor específico calculado difiere un poco del de referencia. Las muestras desconocidas son metales de la tabla.'});
+
 window.QUI_G10=L;
 })();
