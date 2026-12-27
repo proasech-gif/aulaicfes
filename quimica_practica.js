@@ -301,5 +301,6 @@ function calorMetal(el,cfg,ctx){
 const ESC={hidroxidos,desplaza,calorimetro,calorMetal};
 const init=()=>{if(!window.QMOT)return false;window.QMOT.practica=(el,cfg,ctx)=>{const f=ESC[cfg.esc];if(!f)throw new Error('Práctica no disponible: '+cfg.esc);return f(el,cfg,ctx)};return true};
 if(!init()){const t=setInterval(()=>{if(init())clearInterval(t)},50)}
+window.QPR={vaso,termo,retos,curva,base,vivo,lab,btn,card,fm,e,SEED,mix,lerp,$,phCol};
 window.QUI_PRACTICA=1;
 })();
