@@ -151,3 +151,11 @@ saber_agg.manual (true cuando el auditor sube un colegio a mano; saber-ingest y 
 - **Cómo funciona:** cada práctica tiene mesa con botones reales (balanza, matraces, bureta, eudiómetro, voltámetro), cuaderno de datos y cálculos que se comprueban solos con tolerancia, «ver solución» tras dos intentos y retos con reintento. Todas las cantidades salen de la ecuación balanceada; las 100 ecuaciones se validan por balance de átomos y carga.
 - **Límites declarados:** modelo didáctico (datos redondeados, ruido de medición pequeño, condiciones ideales). Prácticas peligrosas (termita, nitrito de amonio, SO₂, NH₃, hielo seco) solo se simulan y llevan aviso de seguridad. DBA y estándares: por verificar con el MEN.
 - **Verificación hecha:** prueba automática con navegador que opera cada una de las 100 mesas con los botones, resuelve todos los cálculos y los retos y comprueba que se completen todos los pasos del procedimiento (100/100). No se probó con cuentas reales ni en el navegador del usuario.
+
+## Química orgánica de mesa — grado 11 (100 prácticas, códigos O11-001 a O11-100)
+
+- Motor `org` (archivos `quimica_org.js`, `quimica_org2.js`) con modos: `prueba` (ensayos cualitativos con cuaderno y muestra problema), `asigna`, `lectura`, `densidad`, `sol`, `gravi`, `verde`, `blanco` (retrovaloración con blanco), `termo` (fusión, ebullición, destilación etanol–agua), `cromato` (papel/TLC y columna), `extrae` (reparto y ácido-base) y `espectro` (IR). Las recristalizaciones y síntesis reutilizan el modo `rend` de estequiometría.
+- Catálogo: `quimica_org_datos1.js` (1–50) y `quimica_org_datos2.js` (51–100). 11 ejes temáticos; todas son `extra:true` (no cambian los contadores 17/17).
+- Los resultados de las pruebas son valores de referencia redondeados (modelo didáctico). Las prácticas peligrosas (nitración, sodio metálico, dicromato, Tollens, peróxidos, diazonio, nylon) son SOLO simulación y lo declaran.
+- DBA y estándares MEN: «por verificar».
+- Pruebas automáticas: validación de perfiles únicos de la muestra problema, ecuaciones balanceadas y recorrido completo (botones, cálculos, retos y pasos) de las 100 prácticas.

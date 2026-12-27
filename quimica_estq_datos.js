@@ -186,5 +186,6 @@ add({n:98,t:'Estequiometría de neutralización de ácidos polipróticos',s:'Cur
 add({n:99,t:'Valoración potenciométrica',s:'Determinación estequiométrica de ácido acético usando pH-metro en lugar de indicador visual',modo:'valora',nota:'El punto de equivalencia se ve en el pH-metro como la zona de mayor pendiente de la curva.',cfg:{rxT:'CH3COOH(ac) + NaOH(ac) -> CH3COONa(ac) + H2O(l)',an:'CH3COOH',tt:{f:'NaOH',M:.1,lbl:'NaOH 0,1000 M',col:'#fbcfe8'},mu:{kind:'V',f:'CH3COOH',v:25,C0:.0415,dil:20,tot:50,lbl:'Vinagre diluido 1:20'},phm:true,curva:'ph',sist:{t:'ac_debil',Ka:[1.8e-5]},calcs:['nT','nA','C','mv']}});
 add({n:100,t:'Celdas galvánicas y consumo de electrodos',s:'Medición de la pérdida de masa del ánodo de zinc y ganancia en el cátodo de cobre tras descargar una celda Daniell',modo:'electro',nota:'Ánodo (−): Zn → Zn²⁺ + 2 e⁻. Cátodo (+): Cu²⁺ + 2 e⁻ → Cu. Reacción global: Zn + Cu²⁺ → Zn²⁺ + Cu.',cfg:{rxT:'Zn(s) + Cu^2+(ac) -> Zn^2+(ac) + Cu(s)',tipo:'daniell',I:{v:.2,min:.1,max:.4,step:.1},t:{v:30,min:10,max:60,step:10},m0z:15,m0c:12,T:22,P:640,ef:.98}});
 
+Q.procFor=proc;Q.matFor=mat;
 window.QUI_ESTQ_DATOS=L;
 })();
