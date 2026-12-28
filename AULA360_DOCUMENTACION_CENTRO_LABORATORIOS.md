@@ -159,3 +159,15 @@ saber_agg.manual (true cuando el auditor sube un colegio a mano; saber-ingest y 
 - Los resultados de las pruebas son valores de referencia redondeados (modelo didáctico). Las prácticas peligrosas (nitración, sodio metálico, dicromato, Tollens, peróxidos, diazonio, nylon) son SOLO simulación y lo declaran.
 - DBA y estándares MEN: «por verificar».
 - Pruebas automáticas: validación de perfiles únicos de la muestra problema, ecuaciones balanceadas y recorrido completo (botones, cálculos, retos y pasos) de las 100 prácticas.
+
+## Nomenclatura orgánica — grado 11 (100 talleres, códigos N11-001 a N11-100)
+
+Talleres interactivos (motor `nom`, etiqueta «🔤 Nomenclatura orgánica»), marcados «Extra», en Química → Catálogo → Undécimo. Nueve ejes: fundamentos y alcanos (1–15), alquenos (16–30), alquinos y mixtos (31–42), aromáticos (43–52), haluros y alcoholes (53–64), éteres, aldehídos y cetonas (65–76), ácidos y derivados (77–88), nitrogenados y azufrados (89–95), polifuncionales e integración (96–100).
+
+**Archivos:** `quimica_nom.js` (motor de reglas IUPAC en español: cadena principal, numeración, prioridad de grupos, orden alfabético; dibujo zigzag/anillo; generadores con semilla), `quimica_nom2.js` (tipos de ejercicio y mesa interactiva), `quimica_nom_datos1.js` (1–52) y `quimica_nom_datos2.js` (53–100).
+
+**Cómo funciona:** cada taller tiene 6 ejercicios (10 en el simulacro). Los nombres correctos NO están escritos a mano: los calcula el motor. Tipos: nombrar, formular (elegir estructura), construir con selectores (se comprueba por el nombre resultante), clasificar carbonos/alcoholes/aminas, detectar errores, E/Z y cis/trans, prioridad de grupos, isómeros, pares nombre común↔IUPAC y preguntas de concepto. Cada respuesta se explica. «Otra serie» genera ejercicios nuevos. Se completa con ≥ 60 % de aciertos.
+
+**Límites declarados:** regla escolar para anillo vs. cadena (principal = más carbonos; la IUPAC actual prefiere el anillo); éteres simples con nomenclatura alcoxi; sin estereoquímica R/S ni compuestos policíclicos fusionados generados. DBA y estándares MEN «por verificar».
+
+**Pruebas realizadas:** validación estática (100 laboratorios, sin códigos repetidos, ≥3 preguntas de evaluación, opciones distintas, 6 series por laboratorio); el motor se contrastó con ~30 nombres IUPAC conocidos; ejecución automática de los 100 talleres en navegador sin errores de consola. No se probó con cuentas reales ni en dispositivos de estudiantes.
