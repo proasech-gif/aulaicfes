@@ -1,0 +1,134 @@
+/* AULA360 · Módulo Primaria (Preescolar a 5°) — niño y docente */
+(function(){
+const Z={v:'home',g:null,area:null,act:null,items:[],i:0,ok:0,lock:0,tm:null,prog:{},voz:true,cargado:0,rows:null,gsel:1};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const GL=['Preescolar','Primero','Segundo','Tercero','Cuarto','Quinto'];
+const AREAS={mat:['🔢','Matemáticas','#2563eb'],len:['📖','Lenguaje','#dc2626'],cie:['🔬','Ciencias naturales','#16a34a'],ing:['🔤','Inglés','#7c3aed'],soc:['🏘️','Sociales','#ea580c']};
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[R(0,a.length-1)];
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=R(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const OBJ=['🍎','⭐','🐟','🎈','🚗','🌸','🐥','⚽','🍓','🦋'];
+const NW=['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte'];
+const isEst=()=>M&&M.role==='est';
+const D=()=>(window.PRIM_D&&PRIM_D.acts)||[];
+const grado=()=>Z.g;
+
+/* ── Generadores de preguntas ── */
+function mk(q,ok,bad,o){o=o||{};const opts=shuf([ok].concat(bad.filter((x,i,a)=>String(x)!==String(ok)&&a.indexOf(x)===i).slice(0,2)).map(String));return Object.assign({q,opts,ok:opts.indexOf(String(ok))},o)}
+function malos(n,min,max,k){const s=new Set();let t=0;while(s.size<k&&t++<60){const x=n+R(-3,3);if(x!==n&&x>=min&&x<=max)s.add(x)}let x=min;while(s.size<k){if(x!==n)s.add(x);x++}return[...s]}
+const GEN={
+ contar(p){const n=R(p.min||1,p.max),o=pick(OBJ);return mk('¿Cuántos hay?',n,malos(n,0,p.max+2,2),{big:Array(n).fill(o).join(' '),say:'¿Cuántos hay?',num:1})},
+ numeral(p){const n=R(0,p.max);return mk('Toca el número '+NW[n],n,malos(n,0,p.max,2),{big:'',say:'Toca el número '+NW[n],num:1,qq:'¿Cuál es el número '+n+'?',showq:'Toca el número '+NW[n]})},
+ masmenos(p){const a=R(1,p.max);let b=R(1,p.max);if(b===a)b=a%p.max+1;const o=pick(OBJ),mas=Math.random()<.6,A=Array(a).fill(o).join(''),B=Array(b).fill(o).join(''),ok=mas?(a>b?A:B):(a<b?A:B);return Object.assign(mk(mas?'¿Dónde hay MÁS?':'¿Dónde hay MENOS?',ok,[a>b?B:A]),{emoOpts:1,say:mas?'¿Dónde hay más?':'¿Dónde hay menos?'})},
+ patron(){const e=shuf(['🔴','🔵','🟡','🟢','⭐','🌙','🍎','🐟']),a=e[0],b=e[1],c=e[2],t=pick(['AB','AB','ABB','AAB']);const m={A:a,B:b},s=t.split('').map(x=>m[x]),L=s.length,seq=[];for(let i=0;i<L*3-1;i++)seq.push(s[i%L]);const ok=s[(L*3-1)%L];return Object.assign(mk('¿Qué sigue?',ok,[a,b,c].filter(x=>x!==ok)),{big:seq.join(' ')+' ❓',emoOpts:1,say:'¿Qué sigue?'})},
+ sumar(p){const a=R(1,p.max-1),b=R(1,p.max-a),o=pick(OBJ),vis=p.vis&&a+b<=10;return mk(a+' + '+b+' = ?',a+b,malos(a+b,0,p.max+1,2),{big:vis?Array(a).fill(o).join('')+' ➕ '+Array(b).fill(o).join(''):'',say:NW[a]+' más '+NW[b]+'. ¿Cuánto es?',num:1})},
+ restar(p){const a=R(2,p.max),b=R(1,a-1),o=pick(OBJ),vis=p.vis&&a<=10;return mk(a+' − '+b+' = ?',a-b,malos(a-b,0,p.max,2),{big:vis?Array(a-b).fill(o).join('')+Array(b).fill('❌').join(''):'',say:NW[a]+' menos '+NW[b]+'. ¿Cuánto es?',num:1})},
+ vecinos(p){const t=pick(['d','a','e']),n=R(2,p.max-1);if(t==='d')return mk('¿Qué número va DESPUÉS del '+n+'?',n+1,malos(n+1,0,p.max+1,2),{num:1,say:'¿Qué número va después del '+n+'?'});if(t==='a')return mk('¿Qué número va ANTES del '+n+'?',n-1,malos(n-1,0,p.max,2),{num:1,say:'¿Qué número va antes del '+n+'?'});return mk('¿Qué número va ENTRE el '+(n-1)+' y el '+(n+1)+'?',n,malos(n,0,p.max+1,2),{num:1,say:'¿Qué número va entre el '+(n-1)+' y el '+(n+1)+'?'})},
+ mayor(p){const s=new Set();while(s.size<3)s.add(R(1,p.max));const v=[...s],may=Math.random()<.5;const ok=may?Math.max(...v):Math.min(...v);return mk(may?'¿Cuál es el número MAYOR?':'¿Cuál es el número MENOR?',ok,v.filter(x=>x!==ok),{num:1,say:may?'¿Cuál es el número mayor?':'¿Cuál es el número menor?'})},
+ decenas(p){const n=R(11,p.max),d=Math.floor(n/10),u=n%10,dec=Math.random()<.5;return mk(dec?'¿Cuántas DECENAS tiene el '+n+'?':'¿Cuántas UNIDADES tiene el '+n+'?',dec?d:u,dec?[u,d+1,d>1?d-1:d+2]:[d,u+1,u>1?u-1:u+2],{big:String(n),num:1,say:dec?'¿Cuántas decenas tiene el '+n+'?':'¿Cuántas unidades tiene el '+n+'?'})},
+ secuencia(p){const d=pick(p.steps),s=d===10?R(1,9)*1:R(0,10),seq=[0,1,2,3].map(i=>s+d*i),n=s+d*4;return mk('¿Qué número sigue?',n,malos(n,0,n+d+3,2),{big:seq.join(' , ')+' , ❓',num:1,say:'¿Qué número sigue?'})}
+};
+function desdeBanco(a){const row=pick(a.bank),parts=row.split('#'),big=parts[1]||'',f=parts[0].split('|'),q=f[0],ok=f[1],bad=shuf(f.slice(2));
+  const hayEmoji=/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(ok)&&ok.length<12;
+  const it=mk(q,ok,bad,{big,say:q,lang:a.lang||'es',num:/^\d+$/.test(ok)||/^\$/.test(ok)});
+  if(a.lang==='en'&&!/means/.test(q)){it.sayEn=1}
+  return it}
+function preguntas(a,n){const out=[],vistos=new Set();let t=0;while(out.length<n&&t++<80){const it=a.gen?Object.assign(GEN[a.gen](a.p||{}),{lang:a.lang||'es'}):desdeBanco(a);const k=it.q+'|'+(it.big||'');if(vistos.has(k)&&t<60)continue;vistos.add(k);if(it.opts.length<2||it.ok<0)continue;out.push(it)}return out}
+
+/* ── Sonido y voz ── */
+let AC=null;
+function beep(ok){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const f=ok?[660,880]:[220,170];f.forEach((fr,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=ok?'triangle':'sine';o.frequency.value=fr;g.gain.value=.12;o.connect(g);g.connect(AC.destination);const t=AC.currentTime+i*.14;o.start(t);o.stop(t+.14)})}catch(_){}}
+function hablar(txt,lang){if(!Z.voz||!window.speechSynthesis||!txt)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(txt).replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu,' ').replace(/_/g,' ').replace(/−/g,' menos ').replace(/\+/g,' más '));u.lang=lang==='en'?'en-US':'es-CO';u.rate=.85;speechSynthesis.speak(u)}catch(_){}}
+
+/* ── Datos ── */
+async function load(){
+  if(isEst()){const g=parseInt(M.grade,10);Z.g=g>=0&&g<=5?g:1}else if(Z.g==null)Z.g=Z.gsel;
+  Z.prog={};if(isEst()){try{const r=await sb.from('prim_progreso').select('*').eq('user_id',M.id);(r.data||[]).forEach(x=>Z.prog[x.actividad]=x)}catch(_){}}
+  Z.cargado=1;Z.v=Z.v==='quiz'||Z.v==='fin'?'home':Z.v}
+const acts=(g,a)=>D().filter(x=>x.g.includes(g)&&(!a||x.a===a));
+const estrellas=()=>Object.values(Z.prog).reduce((s,x)=>s+(x.mejor||0),0);
+const stars=n=>'⭐'.repeat(n)+'☆'.repeat(3-n);
+async function guardar(a,st,ac,n){if(!isEst())return;const old=Z.prog[a.id]||{};const row={user_id:M.id,grado:Z.g,area:a.a,actividad:a.id,mejor:Math.max(old.mejor||0,st),intentos:(old.intentos||0)+1,aciertos:(old.aciertos||0)+ac,preguntas:(old.preguntas||0)+n,updated_at:new Date().toISOString()};Z.prog[a.id]=row;try{await sb.from('prim_progreso').upsert(row)}catch(_){}}
+
+/* ── Estilos ── */
+const CSS=`<style>
+.pm{font-family:inherit}.pm *{box-sizing:border-box}
+.pm-grid{display:grid!important;gap:12px}
+.pm-btn{border:0;border-radius:20px;cursor:pointer;font-weight:800;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.18);transition:transform .08s;font-family:inherit}
+.pm-btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.pm-btn[disabled]{cursor:default;opacity:1}
+.pm-card{background:#fff;border-radius:24px;padding:16px;box-shadow:0 4px 18px rgba(15,23,42,.08)}
+.pm-op{background:#fff;color:#1e293b;border:4px solid #cbd5e1;box-shadow:0 5px 0 #cbd5e1;min-height:84px;font-size:26px!important;padding:10px 14px;border-radius:22px;cursor:pointer;font-weight:800;font-family:inherit;word-break:break-word}
+#prim_root .pm-op{font-size:28px!important;padding:10px 14px!important;min-height:84px}
+.pm-op.ok{background:#bbf7d0;border-color:#16a34a;box-shadow:0 5px 0 #16a34a}.pm-op.no{background:#fecaca;border-color:#dc2626;box-shadow:0 5px 0 #dc2626}
+.pm-op:disabled{cursor:default}
+@keyframes pmup{0%{transform:scale(.8);opacity:0}100%{transform:scale(1);opacity:1}}.pm-pop{animation:pmup .25s}
+.pm-bar{height:14px;background:#e2e8f0;border-radius:99px;overflow:hidden}.pm-bar i{display:block;height:100%;background:linear-gradient(90deg,#22c55e,#facc15);transition:width .3s}
+</style>`;
+
+/* ── Vistas ── */
+function cab(){return `<div class="pm-card" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;background:linear-gradient(135deg,#fef3c7,#fde68a)">
+ <div><div style="font-size:26px!important;font-weight:900;color:#92400e">🧸 ${isEst()?'¡Hola, '+esc((M.full_name||'amiguito').split(' ')[0])+'!':'Primaria · '+esc(GL[Z.g])}</div><div style="font-size:15px!important;color:#92400e;font-weight:700">${isEst()?esc(GL[Z.g])+' · ⭐ '+estrellas()+' estrellas':'Prueba las actividades como las ve el niño'}</div></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pm-btn" style="background:${Z.voz?'#16a34a':'#94a3b8'};padding:10px 16px;font-size:16px!important" onclick="PRIM.voz()">${Z.voz?'🔊 Voz: sí':'🔇 Voz: no'}</button></div></div>`}
+function vHome(){
+  const ar=Object.keys(AREAS).filter(a=>acts(Z.g,a).length);
+  if(!ar.length)return cab()+`<div class="pm-card" style="margin-top:12px;font-size:18px!important">🚧 Las actividades de ${esc(GL[Z.g])} se están preparando. ¡Pronto estarán aquí!</div>`;
+  return cab()+`<div class="pm-grid" style="margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">${ar.map(a=>{const [ic,nm,co]=AREAS[a],L=acts(Z.g,a),hechas=L.filter(x=>(Z.prog[x.id]||{}).mejor>0).length;return`<button class="pm-btn" style="background:${co};padding:22px 12px;font-size:22px!important;min-height:150px" onclick="PRIM.area('${a}')"><div style="font-size:54px!important">${ic}</div>${nm}<div style="font-size:14px!important;margin-top:6px;opacity:.95">${isEst()?hechas+' de '+L.length+' hechas':L.length+' actividades'}</div></button>`}).join('')}</div>`}
+function vArea(){const [ic,nm,co]=AREAS[Z.area];return`<div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap"><button class="pm-btn" style="background:#64748b;padding:10px 18px;font-size:18px!important" onclick="PRIM.home()">⬅️ Volver</button><div style="font-size:26px!important;font-weight:900;color:${co}">${ic} ${nm}</div></div>
+ <div class="pm-grid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">${acts(Z.g,Z.area).map(a=>{const p=Z.prog[a.id]||{};return`<button class="pm-btn" style="background:${co};padding:16px 12px;font-size:19px!important;min-height:130px" onclick="PRIM.jugar('${a.id}')"><div style="font-size:44px!important">${a.i}</div>${esc(a.n)}<div style="margin-top:6px;font-size:20px!important">${isEst()?stars(p.mejor||0):'▶️ Probar'}</div></button>`}).join('')}</div>`}
+function vQuiz(){const a=Z.act,it=Z.items[Z.i],co=AREAS[a.a][2],n=Z.items.length;
+  const op=it.opts.map((t,k)=>`<button class="pm-op" data-k="${k}" style="${it.emoOpts?'font-size:34px!important':''}" onclick="PRIM.resp(${k})">${esc(t)}</button>`).join('');
+  return`<div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap"><button class="pm-btn" style="background:#64748b;padding:8px 16px;font-size:16px!important" onclick="PRIM.area('${a.a}')">⬅️ Salir</button><div style="flex:1;min-width:140px"><div class="pm-bar"><i style="width:${Math.round(Z.i/n*100)}%"></i></div></div><b style="color:${co};font-size:18px!important">${Z.i+1} / ${n}</b></div>
+ <div class="pm-card pm-pop" style="text-align:center">
+  <div style="font-size:${it.big&&it.big.length<4&&!/\p{Extended_Pictographic}/u.test(it.big)?'72px':'46px'};line-height:1.35;min-height:60px;letter-spacing:2px;word-break:break-word">${esc(it.big||'')}</div>
+  <div style="font-size:24px!important;font-weight:900;color:#1e293b;margin:10px 0 14px">${esc(it.showq||it.q)} <button class="pm-btn" style="background:${co};padding:4px 12px;font-size:22px!important;vertical-align:middle" onclick="PRIM.oir()" aria-label="Escuchar">🔊</button></div>
+  <div id="pm_ops" class="pm-grid" style="grid-template-columns:repeat(auto-fit,minmax(${it.emoOpts||it.num?130:210}px,1fr))">${op}</div>
+  <div id="pm_fb" style="min-height:40px;margin-top:14px;font-size:24px!important;font-weight:900"></div></div>`}
+function vFin(){const a=Z.act,n=Z.items.length,st=Z.ok>=n-0?3:Z.ok>=Math.ceil(n*.7)?2:Z.ok>=Math.ceil(n*.5)?1:0;
+  return`<div class="pm-card pm-pop" style="text-align:center;padding:26px"><div style="font-size:70px!important">${st===3?'🏆':st>=1?'🎉':'💪'}</div><div style="font-size:30px!important;font-weight:900;color:#1e293b">${st===3?'¡Excelente!':st>=1?'¡Muy bien!':'¡Sigue intentando!'}</div><div style="font-size:19px!important;margin:6px 0">${Z.ok} de ${n} respuestas buenas</div><div style="font-size:48px!important">${stars(st)}</div>
+  <div class="pm-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-top:18px"><button class="pm-btn" style="background:#2563eb;padding:16px;font-size:20px!important" onclick="PRIM.jugar('${a.id}')">🔁 Otra vez</button><button class="pm-btn" style="background:#16a34a;padding:16px;font-size:20px!important" onclick="PRIM.area('${a.a}')">➡️ Más actividades</button></div></div>`}
+
+/* ── Vista docente ── */
+function vDoc(){
+  const gs=[0,1,2,3,4,5].map(g=>`<option value="${g}" ${g===Z.gsel?'selected':''}>${GL[g]}</option>`).join('');
+  const tabs=[['home','🧸 Probar actividades'],['cat','🖨️ Hojas para imprimir'],['av','📊 Avance de estudiantes']].map(([k,l])=>`<button class="pm-btn" style="background:${Z.dv===k?'#0f766e':'#94a3b8'};padding:9px 16px;font-size:15px!important" onclick="PRIM.dv('${k}')">${l}</button>`).join(' ');
+  let body='';
+  if(Z.v==='quiz'){body=vQuiz()}else if(Z.v==='fin'){body=vFin()}else if(Z.v==='area'){body=vArea()}
+  else if(Z.dv==='cat'){const L=acts(Z.g);body=`<div class="pm-card"><b style="font-size:17px!important">Hojas de trabajo de ${GL[Z.g]}</b><div style="font-size:13px!important;color:#475569;margin:4px 0 10px">Cada hoja trae 10 preguntas nuevas cada vez que la generas, con las respuestas al final. Se abre para imprimir.</div>${L.length?`<div class="pm-grid" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))">${L.map(a=>`<button class="pm-btn" style="background:${AREAS[a.a][2]};padding:12px;font-size:15px!important;text-align:left" onclick="PRIM.print('${a.id}')">🖨️ ${a.i} ${esc(a.n)}<div style="font-size:12px!important;opacity:.9">${AREAS[a.a][1]}</div></button>`).join('')}</div>`:'<i>Todavía no hay actividades para este grado.</i>'}</div>`}
+  else if(Z.dv==='av'){body=vAv()}
+  else body=vHome();
+  return CSS+`<div class="pm"><div class="pm-card" style="margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><b>Grado:</b><select style="font-size:16px!important;padding:6px 10px;border-radius:12px;border:2px solid #cbd5e1" onchange="PRIM.setg(this.value)">${gs}</select>${tabs}</div>${body}</div>`}
+function vAv(){
+  if(Z.rows==null)return`<div class="pm-card">Cargando…</div>`;
+  if(!Z.rows.length)return`<div class="pm-card">Aún no hay estudiantes de primaria (preescolar a 5°) en tus cursos. Crea un curso de ese grado y registra a los niños; aquí verás sus estrellas y aciertos.</div>`;
+  return`<div class="pm-card" style="overflow:auto"><b style="font-size:17px!important">Avance de tus estudiantes de primaria</b><table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:14px!important"><tr style="text-align:left;background:#f1f5f9"><th style="padding:6px">Estudiante</th><th>Grado</th><th>⭐ Estrellas</th><th>Actividades</th><th>Aciertos</th></tr>${Z.rows.map(r=>`<tr style="border-top:1px solid #e2e8f0"><td style="padding:6px">${esc(r.n)}</td><td>${esc(GL[r.g]||r.g)}</td><td>${r.est}</td><td>${r.act}</td><td>${r.pre?Math.round(r.ac/r.pre*100)+'%':'—'}</td></tr>`).join('')}</table></div>`}
+async function cargaAv(){
+  try{const p=await sb.from('profiles').select('id,full_name,grade').eq('role','est').lte('grade',5).order('grade').order('full_name');const ps=p.data||[];Z.rows=[];if(!ps.length)return;
+  const r=await sb.from('prim_progreso').select('user_id,mejor,aciertos,preguntas').in('user_id',ps.map(x=>x.id));const by={};(r.data||[]).forEach(x=>{(by[x.user_id]=by[x.user_id]||[]).push(x)});
+  Z.rows=ps.map(x=>{const L=by[x.id]||[];return{n:x.full_name,g:x.grade,est:L.reduce((s,y)=>s+y.mejor,0),act:L.filter(y=>y.mejor>0).length,ac:L.reduce((s,y)=>s+y.aciertos,0),pre:L.reduce((s,y)=>s+y.preguntas,0)}})}catch(e){Z.rows=[]}}
+
+/* ── API pública ── */
+function paint(){const root=document.getElementById('prim_root');if(!root)return render();root.innerHTML=isEst()?CSS+'<div class="pm">'+(Z.v==='quiz'?vQuiz():Z.v==='fin'?vFin():Z.v==='area'?vArea():vHome())+'</div>':vDoc()}
+function view(){return `<div id="prim_root">${!Z.cargado?'<div class="pm-card">Cargando…</div>':isEst()?CSS+'<div class="pm">'+(Z.v==='quiz'?vQuiz():Z.v==='fin'?vFin():Z.v==='area'?vArea():vHome())+'</div>':vDoc()}</div>`}
+const API={
+ load:async()=>{await load();if(!isEst()&&!Z.dv)Z.dv='home'},
+ view,
+ voz(){Z.voz=!Z.voz;if(!Z.voz)try{speechSynthesis.cancel()}catch(_){}paint()},
+ home(){Z.v='home';paint()},
+ area(a){clearTimeout(Z.tm);Z.area=a;Z.v='area';paint()},
+ jugar(id){const a=D().find(x=>x.id===id);if(!a)return;clearTimeout(Z.tm);Z.act=a;Z.area=a.a;Z.items=preguntas(a,6);Z.i=0;Z.ok=0;Z.lock=0;Z.v='quiz';paint();API.oir()},
+ oir(){const it=Z.items[Z.i];if(!it)return;const en=Z.act.lang==='en';hablar(it.say||it.q,en?'en':'es')},
+ resp(k){if(Z.lock)return;Z.lock=1;const it=Z.items[Z.i],good=k===it.ok;if(good)Z.ok++;beep(good);
+  document.querySelectorAll('#pm_ops .pm-op').forEach((b,j)=>{b.disabled=true;if(j===it.ok)b.classList.add('ok');else if(j===k)b.classList.add('no')});
+  const fb=document.getElementById('pm_fb');if(fb){fb.style.color=good?'#16a34a':'#dc2626';fb.textContent=good?pick(['¡Muy bien! 🎉','¡Excelente! ⭐','¡Correcto! 👏','¡Genial! 🌟']):'Casi… la respuesta es: '+it.opts[it.ok]}
+  if(!good)hablar('La respuesta es '+it.opts[it.ok],Z.act.lang==='en'?'en':'es');
+  Z.tm=setTimeout(()=>{Z.lock=0;Z.i++;if(Z.i>=Z.items.length){const n=Z.items.length,st=Z.ok>=n?3:Z.ok>=Math.ceil(n*.7)?2:Z.ok>=Math.ceil(n*.5)?1:0;guardar(Z.act,st,Z.ok,n);Z.v='fin';paint()}else{paint();API.oir()}},good?1300:2600)},
+ dv(k){Z.dv=k;Z.v='home';if(k==='av'&&Z.rows==null)cargaAv().then(paint);paint()},
+ setg(v){Z.gsel=Z.g=parseInt(v,10);Z.v='home';paint()},
+ print(id){const a=D().find(x=>x.id===id);if(!a)return;const L=preguntas(a,10),w=window.open('','_blank');if(!w){alert('Permite las ventanas emergentes para imprimir.');return}
+  const q=L.map((it,n)=>`<div style="break-inside:avoid;border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin:8px 0"><b>${n+1}.</b> ${it.big?`<span style="font-size:26px!important;letter-spacing:3px">${esc(it.big)}</span><br>`:''}<b>${esc(it.showq||it.q)}</b><div style="margin-top:6px;font-size:18px!important">${it.opts.map((o,k)=>`<span style="display:inline-block;margin-right:22px">${'abc'[k]}) ${esc(o)}</span>`).join('')}</div></div>`).join('');
+  const cl=L.map((it,n)=>`${n+1}. ${'abc'[it.ok]}) ${esc(it.opts[it.ok])}`).join(' &nbsp; · &nbsp; ');
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(a.n)}</title><body style="font-family:Arial,sans-serif;max-width:780px;margin:20px auto;color:#0f172a"><h2>${a.i} ${esc(a.n)} — ${esc(GL[Z.g])} (${esc(AREAS[a.a][1])})</h2><div>Nombre: ______________________________ &nbsp; Fecha: ____________</div>${q}<div style="margin-top:20px;font-size:12px!important;color:#475569;border-top:2px dashed #94a3b8;padding-top:8px"><b>Respuestas (docente):</b> ${cl}</div><script>setTimeout(()=>print(),400)<\/script>`);w.document.close()},
+ _gen:{preguntas,GEN,desdeBanco},_z:Z
+};
+window.PRIM=API;
+})();

@@ -42,3 +42,11 @@ Cambios funcionales inevitables: ninguno.
 - El correo se pasa a minúsculas al entrar (el teclado del celular suele poner la primera letra en mayúscula).
 - Aviso "Correo confirmado" al abrir el enlace de confirmación; mensajes de error más claros.
 - DIRECCIONES_DE_LA_APLICACION.md con todas las URL.
+
+## Módulo Primaria (Preescolar a 5°) — primera entrega: Preescolar y Primero
+- Archivos nuevos: `primaria.js` (motor, pantallas niño/docente) y `primaria_datos.js` (actividades). Pestaña «🧸 Mi aula» para estudiantes de grado 0–5 y «🧸 Primaria» para docentes.
+- Niño: botones grandes, dibujos, voz que lee cada pregunta (se puede apagar), sonidos, 6 preguntas por actividad y de 0 a 3 estrellas. 5 áreas: Matemáticas, Lenguaje, Ciencias naturales, Inglés y Sociales (50 actividades: 24 de Preescolar y 26 de Primero). Preguntas nuevas cada vez.
+- Docente: probar actividades, hojas para imprimir (10 preguntas + respuestas) y tabla de avance de sus estudiantes de primaria.
+- Base de datos: tabla `prim_progreso` (con RLS: cada niño ve lo suyo, el docente ve el de sus cursos) y los grados 0–5 ahora se aceptan en `profiles` y `courses` (0 = Preescolar). En «Cursos» y en el registro de docentes ya se puede elegir Preescolar a 5°.
+- Pendiente: Segundo a Quinto (mismo formato, solo se agregan actividades).
+- Pruebas: 12.000 preguntas generadas automáticamente sin errores; recorrido completo en navegador de prueba como estudiante y como docente. No probado con cuentas ni celulares reales.
