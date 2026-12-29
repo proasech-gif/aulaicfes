@@ -14,6 +14,7 @@ const grado=()=>Z.g;
 
 /* ── Generadores de preguntas ── */
 function mk(q,ok,bad,o){o=o||{};const opts=shuf([ok].concat(bad.filter((x,i,a)=>String(x)!==String(ok)&&a.indexOf(x)===i).slice(0,2)).map(String));return Object.assign({q,opts,ok:opts.indexOf(String(ok))},o)}
+function cerca(n,max){const c=[n+10,n-10,n+1,n-1,n+100,n-100].filter(x=>x>=0&&x!==n);return shuf(c)}
 function malos(n,min,max,k){const s=new Set();let t=0;while(s.size<k&&t++<60){const x=n+R(-3,3);if(x!==n&&x>=min&&x<=max)s.add(x)}let x=min;while(s.size<k){if(x!==n)s.add(x);x++}return[...s]}
 const GEN={
  contar(p){const n=R(p.min||1,p.max),o=pick(OBJ);return mk('¿Cuántos hay?',n,malos(n,0,p.max+2,2),{big:Array(n).fill(o).join(' '),say:'¿Cuántos hay?',num:1})},
@@ -25,6 +26,16 @@ const GEN={
  vecinos(p){const t=pick(['d','a','e']),n=R(2,p.max-1);if(t==='d')return mk('¿Qué número va DESPUÉS del '+n+'?',n+1,malos(n+1,0,p.max+1,2),{num:1,say:'¿Qué número va después del '+n+'?'});if(t==='a')return mk('¿Qué número va ANTES del '+n+'?',n-1,malos(n-1,0,p.max,2),{num:1,say:'¿Qué número va antes del '+n+'?'});return mk('¿Qué número va ENTRE el '+(n-1)+' y el '+(n+1)+'?',n,malos(n,0,p.max+1,2),{num:1,say:'¿Qué número va entre el '+(n-1)+' y el '+(n+1)+'?'})},
  mayor(p){const s=new Set();while(s.size<3)s.add(R(1,p.max));const v=[...s],may=Math.random()<.5;const ok=may?Math.max(...v):Math.min(...v);return mk(may?'¿Cuál es el número MAYOR?':'¿Cuál es el número MENOR?',ok,v.filter(x=>x!==ok),{num:1,say:may?'¿Cuál es el número mayor?':'¿Cuál es el número menor?'})},
  decenas(p){const n=R(11,p.max),d=Math.floor(n/10),u=n%10,dec=Math.random()<.5;return mk(dec?'¿Cuántas DECENAS tiene el '+n+'?':'¿Cuántas UNIDADES tiene el '+n+'?',dec?d:u,dec?[u,d+1,d>1?d-1:d+2]:[d,u+1,u>1?u-1:u+2],{big:String(n),num:1,say:dec?'¿Cuántas decenas tiene el '+n+'?':'¿Cuántas unidades tiene el '+n+'?'})},
+ sumagr(p){const a=R(p.min,p.max),b=R(p.min,p.max),n=a+b;return mk(a+' + '+b+' = ?',n,cerca(n,p.max*2),{num:1,say:a+' más '+b+'. ¿Cuánto es?'})},
+ restagr(p){let a=R(p.min,p.max),b=R(p.min,p.max);if(b>a)[a,b]=[b,a];const n=a-b;return mk(a+' − '+b+' = ?',n,cerca(n,p.max),{num:1,say:a+' menos '+b+'. ¿Cuánto es?'})},
+ mult(p){const a=R(p.a[0],p.a[1]),b=R(2,p.b),n=a*b;return mk(a+' × '+b+' = ?',n,[n+a,n-a,n+b,n+1].filter(x=>x>0),{num:1,say:a+' por '+b+'. ¿Cuánto es?'})},
+ dividir(p){const b=R(2,p.b),r=R(2,p.q),a=b*r;return mk(a+' ÷ '+b+' = ?',r,[r+1,r-1,r+2,b].filter(x=>x>0&&x!==r),{num:1,say:a+' dividido entre '+b+'. ¿Cuánto es?'})},
+ valor(p){const n=R(p.min,p.max),d=String(n),pos=[['unidades',1],['decenas',2],['centenas',3],['unidades de mil',4]].filter(x=>x[1]<=d.length),w=pick(pos),dg=+d[d.length-w[1]];return mk('En el número '+n+', ¿qué cifra está en el lugar de las '+w[0].toUpperCase()+'?',dg,[0,1,2,3,4,5,6,7,8,9].filter(x=>x!==dg).sort(()=>Math.random()-.5),{big:String(n),num:1,say:'En el número '+n+', ¿qué cifra está en el lugar de las '+w[0]+'?'})},
+ redondeo(p){const n=R(p.min,p.max),c=pick([10,100]),ok=Math.round(n/c)*c;return mk('Redondea '+n+' a la '+(c===10?'decena más cercana':'centena más cercana'),ok,[ok+c,ok-c,Math.floor(n/c)*c===ok?Math.ceil(n/c)*c+c:Math.floor(n/c)*c].filter(x=>x>=0&&x!==ok),{num:1,say:'Redondea '+n+' a la '+(c===10?'decena':'centena')+' más cercana'})},
+ perim(p){const t=pick(p.t),L=R(2,12),b=R(2,12);let q,ok;if(t==='cuad'){q='Un cuadrado tiene lados de '+L+' cm. ¿Cuál es su PERÍMETRO?';ok=4*L}else if(t==='rect'){q='Un rectángulo mide '+L+' cm de largo y '+b+' cm de ancho. ¿Cuál es su PERÍMETRO?';ok=2*(L+b)}else if(t==='tri'){q='Un triángulo con 3 lados iguales de '+L+' cm. ¿Cuál es su PERÍMETRO?';ok=3*L}else{q='Un rectángulo mide '+L+' cm de largo y '+b+' cm de ancho. ¿Cuál es su ÁREA?';ok=L*b}return mk(q,ok+(t==='area'?' cm²':' cm'),[ok+2,ok-2,ok+L,t==='area'?2*(L+b):L*b].filter(x=>x!==ok).map(x=>x+(t==='area'?' cm²':' cm')),{num:1,say:q})},
+ fracpint(p){const d=pick(p.d),k=R(1,d-1),big=Array(k).fill('🟩').concat(Array(d-k).fill('⬜')).join('');return mk('¿Qué fracción está pintada de verde?',k+'/'+d,[(d-k)+'/'+d,k+'/'+(d+1),(k+1)+'/'+d].filter(x=>x!==k+'/'+d),{big,num:1,say:'¿Qué fracción está pintada de verde?'})},
+ sumdec(p){const a=R(11,89)/10,b=R(11,89)/10,n=Math.round((a+b)*10)/10,f=x=>x.toFixed(1).replace('.',',');return mk(f(a)+' + '+f(b)+' = ?',f(n),[f(n+.1),f(n-.1),f(n+1)],{num:1,say:f(a)+' más '+f(b)+'. ¿Cuánto es?'})},
+ promedio(){const m=R(4,9),d=R(1,3),a=m-d,c=m+d,v=shuf([a,m,c]);return mk('¿Cuál es el PROMEDIO de '+v.join(', ')+'?',m,[m+1,m-1,m+2].filter(x=>x>0),{num:1,say:'¿Cuál es el promedio de '+v.join(', ')+'?'})},
  secuencia(p){const d=pick(p.steps),s=d===10?R(1,9)*1:R(0,10),seq=[0,1,2,3].map(i=>s+d*i),n=s+d*4;return mk('¿Qué número sigue?',n,malos(n,0,n+d+3,2),{big:seq.join(' , ')+' , ❓',num:1,say:'¿Qué número sigue?'})}
 };
 function desdeBanco(a){const row=pick(a.bank),parts=row.split('#'),big=parts[1]||'',f=parts[0].split('|'),q=f[0],ok=f[1],bad=shuf(f.slice(2));
