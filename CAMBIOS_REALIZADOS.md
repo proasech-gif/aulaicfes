@@ -52,3 +52,9 @@ Cambios funcionales inevitables: ninguno.
 - Pruebas: 30.000 preguntas generadas automáticamente sin errores; recorrido completo en navegador de prueba como estudiante y como docente. No probado con cuentas ni celulares reales.
 
 - Ampliación: 10 actividades más por grado en las áreas base (`primaria_datos3.js`) y 6 áreas nuevas: Artística, Música (con ejercicios de sonido: agudo/grave y contar golpes), Danza y baile, Teatro, Educación física y Tecnología e informática (`primaria_datos4.js`, 3 bandas: Preescolar–1°, 2°–3°, 4°–5°). Las actividades de sonido no se imprimen.
+
+## Mejoras traídas del respaldo del 9 de diciembre
+- Seguimiento curricular para rector y coordinador (dentro de "Planeadores").
+- Mejoras en planeador, docente, periodo, offline, mensajes, listados, consulta por grupos, informes, formatos, saber, colegio, asistencia y banco.
+- Calificar por foto más seguro: revisión humana obligatoria de marcas dudosas y confirmación antes de reemplazar resultados.
+- Se corrigió un error del archivo original que hacía fallar el panel del rector. No se trajo: marca Kairuna, rol secretaría, herramientas de clasificación del banco.

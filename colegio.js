@@ -25,18 +25,38 @@ const btn=(fn,txt,cls)=>`<button onclick="${fn}" class="px-3 py-1.5 rounded-lg t
 
 /* ---------- Carga de datos ---------- */
 async function loadCol(){
+  const schoolId=M.colegio_id;
+  if(!schoolId)throw new Error('Tu cuenta directiva no está vinculada a una institución.');
   const me=await sb.from('profiles').select(SEL).eq('id',M.id).single();
+  if(me.error)throw me.error;
   S.school=me.data?.colegios||null;
+
+  // Primero delimitar las identidades de esta institución. Las tablas courses,
+  // simulacros y attempts no tienen colegio_id: se filtran por sus propietarios.
+  const [teachers,students]=await Promise.all([
+    sb.from('profiles').select('id').eq('colegio_id',schoolId).eq('role','prof').eq('teacher_status','aprobado').eq('activo',true),
+    sb.from('profiles').select('id').eq('colegio_id',schoolId).eq('role','est').eq('activo',true)
+  ]);
+  if(teachers.error)throw teachers.error;
+  if(students.error)throw students.error;
+  const teacherIds=(teachers.data||[]).map(x=>x.id);
+  const studentIds=(students.data||[]).map(x=>x.id);
+  const scopedCount=(table,column,ids)=>{
+    if(!ids.length)return Promise.resolve(0);
+    return cnt(head(table).in(column,ids));
+  };
   const [dA,dP,cu,es,si,at]=await Promise.all([
-    cnt(head('profiles').eq('role','prof').eq('colegio_id',M.colegio_id).eq('teacher_status','aprobado')),
-    cnt(head('profiles').eq('role','prof').eq('colegio_id',M.colegio_id).eq('teacher_status','pendiente')),
-    cnt(head('courses')),
-    cnt(head('profiles').eq('role','est')),
-    cnt(head('simulacros')),
-    cnt(head('attempts'))
+    cnt(head('profiles').eq('role','prof').eq('colegio_id',schoolId).eq('teacher_status','aprobado').eq('activo',true)),
+    cnt(head('profiles').eq('role','prof').eq('colegio_id',schoolId).eq('teacher_status','pendiente')),
+    scopedCount('courses','teacher_id',teacherIds),
+    cnt(head('profiles').eq('role','est').eq('colegio_id',schoolId).eq('activo',true)),
+    scopedCount('simulacros','teacher_id',teacherIds),
+    scopedCount('attempts','user_id',studentIds)
   ]);
   S.sum={dA,dP,cu,es,si,at};
-  try{const hd=t=>sb.from(t).select('id',{count:'exact',head:true});
+
+  try{
+    const hd=t=>sb.from(t).select('id',{count:'exact',head:true}).eq('colegio_id',schoolId);
     const [pp,cd,ct,cv,pl,pa,pe,pd]=await Promise.all([
       cnt(hd('permisos').eq('estado','pendiente')),
       cnt(hd('planeaciones').eq('estado','dictada')),
@@ -45,12 +65,16 @@ async function loadCol(){
       cnt(hd('cobertura_temas')),
       cnt(hd('planes_area')),
       cnt(hd('planeador_diario').neq('estado','borrador')),
-      cnt(hd('obs_registros'))]);
-    const cr=await sb.from('cobertura_temas').select('asignatura,grado,estado').limit(2000);
-    S.ind={pp,cd,ct,cv,pl,pa,pe,pd,cr:cr.data||[]}}catch(_){S.ind=null}
+      cnt(hd('obs_registros'))
+    ]);
+    const cr=await sb.from('cobertura_temas').select('asignatura,grado,estado').eq('colegio_id',schoolId).limit(2000);
+    if(cr.error)throw cr.error;
+    S.ind={pp,cd,ct,cv,pl,pa,pe,pd,cr:cr.data||[]};
+  }catch(_){S.ind=null}
+
   const sel='id,full_name,email,phone,role,teacher_status,area,asignaturas,grados,created_at';
-  S.pend=ok(await sb.from('profiles').select(sel).in('role',['prof','coordinador']).eq('colegio_id',M.colegio_id).eq('teacher_status','pendiente').order('created_at'));
-  S.staff=ok(await sb.from('profiles').select(sel).eq('role','coordinador').eq('colegio_id',M.colegio_id).order('full_name'));
+  S.pend=ok(await sb.from('profiles').select(sel).in('role',['prof','coordinador']).eq('colegio_id',schoolId).eq('teacher_status','pendiente').order('created_at'));
+  S.staff=ok(await sb.from('profiles').select(sel).eq('role','coordinador').eq('colegio_id',schoolId).order('full_name'));
 }
 async function loadDet(tid){
   const cs=ok(await sb.from('courses').select('id,grade,name').eq('teacher_id',tid).order('grade').order('name'));

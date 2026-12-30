@@ -5,7 +5,7 @@ const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 const ft=x=>x?new Date(x).toLocaleString('es-CO',{dateStyle:'short',timeStyle:'short'}):'';
 const RL={rector:'Rector',coordinador:'Coordinador',prof:'Docente'};
 const R=()=>render();
-let Z={dir:[],msgs:[],names:{},sub:'in',para:'',tipo:'mensaje',asunto:'',texto:'',file:null,busy:false,enviado:null,abierto:null};
+let Z={dir:[],msgs:[],names:{},sub:'in',para:'',tipo:'mensaje',asunto:'',texto:'',file:null,busy:false,enviado:null,abierto:null,q:'',tipoFiltro:'todos'};
 const inp='style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px"';
 const tel=p=>{const d=String(p||'').replace(/\D/g,'');if(!d)return'';if(d.length===10)return'57'+d;return d};
 function waLink(persona,texto){const t=tel(persona&&persona.phone);if(!t)return'';return'https://wa.me/'+t+'?text='+encodeURIComponent(texto)}
@@ -47,19 +47,26 @@ function item(m){
    ${abierto?`<div style="margin-top:8px;font-size:14px;white-space:pre-wrap">${e(m.texto||'')}</div>${m.adjunto_path?`<div style="margin-top:8px"><button class="aic-link" onclick="MSG.bajar('${m.id}')">📎 ${e(m.adjunto_nombre||'Descargar adjunto')}</button></div>`:''}
    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${!mio?`<button class="aic-link" onclick="MSG.responder('${otro}','${m.id}')">↩ Responder</button>`:''}${avisoBtns(p,m.asunto||'Mensaje de AULA360',(m.texto||'')+'\n\n(Enviado desde AULA360)')}</div>`:''}</div>`;
 }
+function mensajesFiltrados(){
+  const rec=Z.msgs.filter(m=>m.para_id===M.id),env=Z.msgs.filter(m=>m.de_id===M.id),q=Z.q.trim().toLocaleLowerCase('es');
+  return (Z.sub==='in'?rec:env).filter(m=>{const p=Z.names[m.de_id===M.id?m.para_id:m.de_id]||{};return (!q||[m.asunto,m.texto,p.full_name].some(v=>String(v||'').toLocaleLowerCase('es').includes(q)))&&(Z.tipoFiltro==='todos'||m.tipo===Z.tipoFiltro)});
+}
+function refreshMensajes(){const el=document.getElementById('msg-lista');if(el)el.innerHTML=mensajesFiltrados().map(item).join('')||'<p style="font-size:13px;color:#64748b">No hay mensajes que coincidan con la búsqueda.</p>'}
 function view(){
-  const rec=Z.msgs.filter(m=>m.para_id===M.id),env=Z.msgs.filter(m=>m.de_id===M.id);
-  const lista=(Z.sub==='in'?rec:env);
+  const rec=Z.msgs.filter(m=>m.para_id===M.id);
+  const lista=mensajesFiltrados();
   const nuevos=rec.filter(m=>!m.leido_at).length;
   return`<div style="display:grid;gap:14px">${compose()}
   <div class="aic-card" style="padding:16px"><div style="display:flex;gap:8px;margin-bottom:10px"><button onclick="MSG.tab('in')" class="px-4 py-2 rounded-lg text-sm ${Z.sub==='in'?'on':'bg-white'}" style="border:1px solid #e2e8f0">📥 Recibidos${nuevos?` (${nuevos} nuevos)`:''}</button><button onclick="MSG.tab('out')" class="px-4 py-2 rounded-lg text-sm ${Z.sub==='out'?'on':'bg-white'}" style="border:1px solid #e2e8f0">📤 Enviados</button></div>
-  ${lista.map(item).join('')||'<p style="font-size:13px;color:#64748b">No hay mensajes.</p>'}</div></div>`;
+  <div style="display:grid;grid-template-columns:1fr 190px;gap:8px;margin-bottom:10px"><input type="search" value="${e(Z.q)}" placeholder="Buscar asunto, persona o mensaje…" oninput="MSG.buscar(this.value)" style="border:1px solid #cbd5e1;border-radius:9px;padding:9px;min-width:0"><select onchange="MSG.filtro(this.value)" style="border:1px solid #cbd5e1;border-radius:9px;padding:9px"><option value="todos" ${Z.tipoFiltro==='todos'?'selected':''}>Todos los tipos</option><option value="mensaje" ${Z.tipoFiltro==='mensaje'?'selected':''}>Mensajes</option><option value="documento" ${Z.tipoFiltro==='documento'?'selected':''}>Documentos</option><option value="permiso" ${Z.tipoFiltro==='permiso'?'selected':''}>Permisos</option><option value="respuesta_permiso" ${Z.tipoFiltro==='respuesta_permiso'?'selected':''}>Respuestas</option></select></div><div id="msg-lista">${lista.map(item).join('')||'<p style="font-size:13px;color:#64748b">No hay mensajes que coincidan con la búsqueda.</p>'}</div></div></div>`;
 }
 const api={
   load,view,avisoBtns,waLink,mailLink,
   set asunto(v){Z.asunto=v},set texto(v){Z.texto=v},
   set(k,v){Z[k]=v;if(k==='para')R()},
-  tab(k){Z.sub=k;R()},
+  tab(k){Z.sub=k;Z.q='';Z.tipoFiltro='todos';R()},
+  buscar(v){Z.q=v;refreshMensajes()},
+  filtro(v){Z.tipoFiltro=v;refreshMensajes()},
   async abrir(id){
     Z.abierto=Z.abierto===id?null:id;
     const m=Z.msgs.find(x=>x.id===id);
@@ -74,6 +81,7 @@ const api={
     if(!Z.para)return toast('⚠️','Elige a quién se lo envías','');
     const f=document.getElementById('msg-file')?.files?.[0];
     if(f&&f.size>15*1024*1024)return toast('⚠️','Archivo muy pesado','Máximo 15 MB.');
+    if(f&&!['pdf','doc','docx','xls','xlsx','png','jpg','jpeg'].includes((f.name.split('.').pop()||'').toLowerCase()))return toast('⚠️','Formato no permitido','Adjunta PDF, Word, Excel o imagen JPG/PNG.');
     if(!(Z.texto||'').trim()&&!f)return toast('⚠️','Escribe un mensaje o adjunta un archivo','');
     Z.busy=true;
     try{
@@ -82,7 +90,7 @@ const api={
         const up=await sb.storage.from('mensajes').upload(path,f);if(up.error)throw up.error}
       const r=await sb.rpc('mensaje_enviar',{p_para:Z.para,p_tipo:Z.tipo,p_asunto:Z.asunto||null,p_texto:Z.texto||null,p_path:path,p_nombre:nombre});
       if(r.error)throw r.error;
-      if(path){const u=await sb.storage.from('mensajes').createSignedUrl(path,604800);if(!u.error)link='\n\nArchivo: '+u.data.signedUrl}
+      if(path)link='\n\nSe adjuntó un archivo. Para protegerlo, ingresa a AULA360 y descárgalo desde la conversación en Mensajes.'
       const persona=Z.names[Z.para];
       const env={persona,asunto:Z.asunto||'Mensaje de AULA360',texto:`${M.full_name} te escribió en AULA360:\n${Z.texto||''}${link}`};
       Z.asunto='';Z.texto='';
