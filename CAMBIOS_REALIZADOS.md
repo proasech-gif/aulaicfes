@@ -65,3 +65,8 @@ Cambios funcionales inevitables: ninguno.
 - Lista personal de pendientes con fecha (vencidas en rojo).
 - Base de datos (solo se agregó): tablas avisos, avisos_leidos, pendientes con RLS.
 - No se hizo: reportes de asistencia/notas (ya existían con descarga a Excel), listas por foto (ya existe), chat asistente IA (costo de IA).
+
+## Primaria: tareas del docente
+- El docente asigna actividades de Primaria a su curso con fecha límite y ve quién la hizo (pestaña "📌 Asignar tareas").
+- El niño ve "📌 Tareas de mi profe" arriba en Mi aula.
+- Base de datos: tabla prim_tareas con RLS.
