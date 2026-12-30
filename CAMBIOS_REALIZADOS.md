@@ -58,3 +58,10 @@ Cambios funcionales inevitables: ninguno.
 - Mejoras en planeador, docente, periodo, offline, mensajes, listados, consulta por grupos, informes, formatos, saber, colegio, asistencia y banco.
 - Calificar por foto más seguro: revisión humana obligatoria de marcas dudosas y confirmación antes de reemplazar resultados.
 - Se corrigió un error del archivo original que hacía fallar el panel del rector. No se trajo: marca Kairuna, rol secretaría, herramientas de clasificación del banco.
+
+## Avisos y pendientes (nuevo)
+- Pestaña "🔔 Avisos y pendientes" para docentes, rectores/coordinadores y administrador.
+- El administrador avisa a todos los docentes; rector/coordinador avisa a su colegio. Cada quien marca leídos.
+- Lista personal de pendientes con fecha (vencidas en rojo).
+- Base de datos (solo se agregó): tablas avisos, avisos_leidos, pendientes con RLS.
+- No se hizo: reportes de asistencia/notas (ya existían con descarga a Excel), listas por foto (ya existe), chat asistente IA (costo de IA).
