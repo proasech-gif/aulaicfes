@@ -75,3 +75,7 @@ Cambios funcionales inevitables: ninguno.
 - Pestaña "🧾 Boletín" del docente: nivel por área (Superior, Alto, Básico, Bajo) y comentario por periodo, con sugerencia automática según estrellas; imprime boletines.
 - El niño ve "🧾 Mi boletín" en Mi aula.
 - Base de datos: tabla prim_boletin con RLS.
+
+## Primaria: examen imprimible y menú del niño
+- Pestaña "📝 Examen imprimible": cuadernillo por periodo con áreas elegidas, hoja de datos y claves para el docente.
+- El menú del niño ahora incluye Guías de trabajo y Mi asistencia.
