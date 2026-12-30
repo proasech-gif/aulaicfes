@@ -79,3 +79,6 @@ Cambios funcionales inevitables: ninguno.
 ## Primaria: examen imprimible y menú del niño
 - Pestaña "📝 Examen imprimible": cuadernillo por periodo con áreas elegidas, hoja de datos y claves para el docente.
 - El menú del niño ahora incluye Guías de trabajo y Mi asistencia.
+
+## Primaria: 18 actividades más
+- 3 por grado (Lenguaje, Ciencias y Sociales), 8 preguntas cada una. Total: 246 actividades.
