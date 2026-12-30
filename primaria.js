@@ -190,6 +190,16 @@ function vExa(){
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label style="font-size:15px!important">Preguntas por área <select style="font-size:15px!important;padding:6px;border-radius:8px;border:2px solid #cbd5e1" onchange="PRIM.exn(this.value)">${[3,4,5,6,8,10].map(n=>`<option ${Z.ex.n===n?'selected':''}>${n}</option>`).join('')}</select></label>
   <label style="font-size:15px!important">Periodo <select id="ex_p" style="font-size:15px!important;padding:6px;border-radius:8px;border:2px solid #cbd5e1">${[1,2,3,4].map(n=>`<option>${n}</option>`).join('')}</select></label>
   <button class="pm-btn" style="background:#0f766e;padding:10px 16px;font-size:15px!important" onclick="PRIM.exprint()">🖨️ Generar examen</button></div></div>`}
+
+/* Hoja para imprimir dentro de la misma página (no depende de ventanas emergentes) */
+function hoja(){
+  let h='';return{document:{write(x){h+=x},close(){
+    h=h.replace(/<!doctype html>/i,'').replace(/<meta[^>]*>/ig,'').replace(/<title>[\s\S]*?<\/title>/i,'').replace(/<script>[\s\S]*?<\/script>/ig,'').replace(/<body[^>]*>/i,'');
+    let ov=document.getElementById('pm_ov');if(ov)ov.remove();
+    ov=document.createElement('div');ov.id='pm_ov';
+    ov.innerHTML='<style>@media print{body>*:not(#pm_ov){display:none!important}#pm_ov{position:static!important;overflow:visible!important;height:auto!important}.pm-noprint{display:none!important}}</style><div class="pm-noprint" style="position:sticky;top:0;background:#0f172a;padding:10px;display:flex;gap:10px;z-index:2"><button onclick="window.print()" style="background:#16a34a;color:#fff;padding:12px 20px;border-radius:12px;font-size:18px;font-weight:800">🖨️ Imprimir</button><button onclick="document.getElementById(\'pm_ov\').remove()" style="background:#64748b;color:#fff;padding:12px 20px;border-radius:12px;font-size:18px;font-weight:800">✖ Cerrar</button></div><div style="padding:10px 14px">'+h+'</div>';
+    ov.style.cssText='position:fixed;inset:0;background:#fff;z-index:99999;overflow:auto;color:#0f172a';
+    document.body.appendChild(ov);ov.scrollTop=0}}}}
 function vAv(){
   if(Z.rows==null)return`<div class="pm-card">Cargando…</div>`;
   if(!Z.rows.length)return`<div class="pm-card">Aún no hay estudiantes de primaria (preescolar a 5°) en tus cursos. Crea un curso de ese grado y registra a los niños; aquí verás sus estrellas y aciertos.</div>`;
@@ -225,7 +235,7 @@ const API={
    if(!qs.length)return;cuerpo+=`<h3 style="background:${AREAS[a][2]};color:#fff;padding:6px 10px;border-radius:8px">${AREAS[a][0]} ${esc(AREAS[a][1])}</h3>`;
    qs.forEach(it=>{num++;claves.push(num+'. '+'abc'[it.ok]);cuerpo+=`<div style="break-inside:avoid;border:1px solid #cbd5e1;border-radius:10px;padding:8px;margin:6px 0"><b>${num}.</b> ${it.big?`<span style="font-size:24px;letter-spacing:3px">${esc(it.big)}</span><br>`:''}<b>${esc(it.showq||it.q)}</b><div style="margin-top:5px;font-size:17px">${it.opts.map((o,k)=>`<span style="display:inline-block;margin-right:20px">${'abc'[k]}) ${esc(o)}</span>`).join('')}</div></div>`})});
   if(!num){alert('No hay preguntas imprimibles para esas áreas.');return}
-  const w=window.open('','_blank');if(!w){alert('Permite las ventanas emergentes para imprimir.');return}
+  const w=hoja();
   w.document.write(`<!doctype html><meta charset="utf-8"><title>Examen ${esc(GL[g])}</title><body style="font-family:Arial,sans-serif;max-width:780px;margin:20px auto;color:#0f172a"><h2 style="text-align:center;margin:0">EXAMEN DE PERIODO ${per} — ${esc(GL[g])}</h2><div style="text-align:center;color:#475569">${esc(M.school_name||'')} · ${new Date().getFullYear()}</div><p>Nombre: ______________________________ &nbsp; Fecha: ____________ &nbsp; Nota: ______</p>${cuerpo}<div style="page-break-before:always;font-size:14px"><b>Claves (solo docente)</b><br>${claves.join(' &nbsp;·&nbsp; ')}</div><script>setTimeout(()=>print(),400)<\/script>`);w.document.close()},
  tcurso(v,b){Z.tc=v;Z.tdet=null;Z.tc_a='';cargaCurso().then(()=>b?cargaBol():0).then(paint)},
  bper(v){Z.bp=parseInt(v,10);cargaBol().then(paint)},
@@ -234,7 +244,7 @@ const API={
  bsug(){const c=Z.cursos.find(x=>x.id===Z.tc);if(!c)return;(Z.estC||[]).forEach(e=>areasG(c.grade).forEach(a=>{const r=(Z.bol[e.id]=Z.bol[e.id]||{});if(!(r[a]||{}).nivel){const sg=sugerir(e.id,c.grade,a);if(sg){r[a]=Object.assign(r[a]||{},{nivel:sg});Z.bdirty[e.id+'|'+a]=1}}}));paint()},
  async bsave(){const rows=Object.keys(Z.bdirty).map(k=>{const [e,a]=k.split('|'),r=(Z.bol[e]||{})[a]||{};return{est_id:e,anio:ANIO(),periodo:Z.bp||1,area:a,nivel:r.nivel||null,obs:r.obs||null,updated_at:new Date().toISOString()}});if(!rows.length){toast('ℹ️','Nada que guardar','No hay cambios nuevos.');return}
   const r=await sb.from('prim_boletin').upsert(rows,{onConflict:'est_id,anio,periodo,area'});if(r.error){toast('⚠️','No se pudo guardar',r.error.message);return}Z.bdirty={};toast('✅','Boletín guardado','Los niños ya pueden verlo en Mi aula.')},
- bprint(){const c=Z.cursos.find(x=>x.id===Z.tc);if(!c||!(Z.estC||[]).length)return;const w=window.open('','_blank');if(!w){alert('Permite las ventanas emergentes para imprimir.');return}w.document.write('<!doctype html><meta charset="utf-8"><title>Boletines</title><body>'+Z.estC.map(e=>bolHtml(e.full_name,c.grade,Z.bp||1,Z.bol[e.id]||{})).join('')+'<script>setTimeout(()=>print(),400)<\/script>');w.document.close()},
+ bprint(){const c=Z.cursos.find(x=>x.id===Z.tc);if(!c||!(Z.estC||[]).length)return;const w=hoja();w.document.write('<!doctype html><meta charset="utf-8"><title>Boletines</title><body>'+Z.estC.map(e=>bolHtml(e.full_name,c.grade,Z.bp||1,Z.bol[e.id]||{})).join('')+'<script>setTimeout(()=>print(),400)<\/script>');w.document.close()},
  async mibol(){Z.mibol={};try{const r=await sb.from('prim_boletin').select('periodo,area,nivel,obs').eq('est_id',M.id).eq('anio',ANIO());(r.data||[]).forEach(x=>{((Z.mibol[x.periodo]=Z.mibol[x.periodo]||{})[x.area]={nivel:x.nivel,obs:x.obs})})}catch(_){}Z.v='bol';paint()},
  tarea_area(v){Z.tc_a=v;paint()},
  tdet(id){Z.tdet=Z.tdet===id?null:id;paint()},
@@ -246,7 +256,7 @@ const API={
  async tdel(id){if(!confirm('¿Quitar esta tarea del curso?'))return;const r=await sb.from('prim_tareas').delete().eq('id',id);if(r.error){toast('⚠️','No se pudo quitar',r.error.message);return}Z.tareasD=Z.tareasD.filter(x=>x.id!==id);paint()},
  dv(k){Z.dv=k;Z.v='home';if(k==='av'&&Z.rows==null)cargaAv().then(paint);if((k==='tar'||k==='bol')&&Z.cursos==null)cargaTar().then(()=>k==='bol'?cargaBol():0).then(paint);else if(k==='bol')cargaBol().then(paint);paint()},
  setg(v){Z.gsel=Z.g=parseInt(v,10);Z.v='home';paint()},
- print(id){const a=D().find(x=>x.id===id);if(!a)return;const L=preguntas(a,16).filter(x=>!x.snd).slice(0,10);if(!L.length){alert('Esta actividad es de sonido: se hace en pantalla y no se puede imprimir.');return}const w=window.open('','_blank');if(!w){alert('Permite las ventanas emergentes para imprimir.');return}
+ print(id){const a=D().find(x=>x.id===id);if(!a)return;const L=preguntas(a,16).filter(x=>!x.snd).slice(0,10);if(!L.length){alert('Esta actividad es de sonido: se hace en pantalla y no se puede imprimir.');return}const w=hoja();
   const q=L.map((it,n)=>`<div style="break-inside:avoid;border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin:8px 0"><b>${n+1}.</b> ${it.big?`<span style="font-size:26px!important;letter-spacing:3px">${esc(it.big)}</span><br>`:''}<b>${esc(it.showq||it.q)}</b><div style="margin-top:6px;font-size:18px!important">${it.opts.map((o,k)=>`<span style="display:inline-block;margin-right:22px">${'abc'[k]}) ${esc(o)}</span>`).join('')}</div></div>`).join('');
   const cl=L.map((it,n)=>`${n+1}. ${'abc'[it.ok]}) ${esc(it.opts[it.ok])}`).join(' &nbsp; · &nbsp; ');
   w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(a.n)}</title><body style="font-family:Arial,sans-serif;max-width:780px;margin:20px auto;color:#0f172a"><h2>${a.i} ${esc(a.n)} — ${esc(GL[Z.g])} (${esc(AREAS[a.a][1])})</h2><div>Nombre: ______________________________ &nbsp; Fecha: ____________</div>${q}<div style="margin-top:20px;font-size:12px!important;color:#475569;border-top:2px dashed #94a3b8;padding-top:8px"><b>Respuestas (docente):</b> ${cl}</div><script>setTimeout(()=>print(),400)<\/script>`);w.document.close()},
