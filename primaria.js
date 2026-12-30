@@ -89,7 +89,7 @@ const CSS=`<style>
 /* ── Vistas ── */
 function cab(){return `<div class="pm-card" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;background:linear-gradient(135deg,#fef3c7,#fde68a)">
  <div><div style="font-size:26px!important;font-weight:900;color:#92400e">🧸 ${isEst()?'¡Hola, '+esc((M.full_name||'amiguito').split(' ')[0])+'!':'Primaria · '+esc(GL[Z.g])}</div><div style="font-size:15px!important;color:#92400e;font-weight:700">${isEst()?esc(GL[Z.g])+' · ⭐ '+estrellas()+' estrellas':'Prueba las actividades como las ve el niño'}</div></div>
- <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pm-btn" style="background:${Z.voz?'#16a34a':'#94a3b8'};padding:10px 16px;font-size:16px!important" onclick="PRIM.voz()">${Z.voz?'🔊 Voz: sí':'🔇 Voz: no'}</button></div></div>`}
+ <div style="display:flex;gap:8px;flex-wrap:wrap">${isEst()?'<button class="pm-btn" style="background:#7c3aed;padding:10px 16px;font-size:16px!important" onclick="PRIM.mibol()">🧾 Mi boletín</button>':''}<button class="pm-btn" style="background:${Z.voz?'#16a34a':'#94a3b8'};padding:10px 16px;font-size:16px!important" onclick="PRIM.voz()">${Z.voz?'🔊 Voz: sí':'🔇 Voz: no'}</button></div></div>`}
 function banTareas(){
   if(!isEst()||!(Z.tareas||[]).length)return'';const h=new Date().toISOString().slice(0,10);
   const L=Z.tareas.map(t=>({t,a:D().find(x=>x.id===t.actividad)})).filter(x=>x.a);if(!L.length)return'';
@@ -115,11 +115,12 @@ function vFin(){const a=Z.act,n=Z.items.length,st=Z.ok>=n-0?3:Z.ok>=Math.ceil(n*
 /* ── Vista docente ── */
 function vDoc(){
   const gs=[0,1,2,3,4,5].map(g=>`<option value="${g}" ${g===Z.gsel?'selected':''}>${GL[g]}</option>`).join('');
-  const tabs=[['home','🧸 Probar actividades'],['cat','🖨️ Hojas para imprimir'],['tar','📌 Asignar tareas'],['av','📊 Avance de estudiantes']].map(([k,l])=>`<button class="pm-btn" style="background:${Z.dv===k?'#0f766e':'#94a3b8'};padding:9px 16px;font-size:15px!important" onclick="PRIM.dv('${k}')">${l}</button>`).join(' ');
+  const tabs=[['home','🧸 Probar actividades'],['cat','🖨️ Hojas para imprimir'],['tar','📌 Asignar tareas'],['bol','🧾 Boletín'],['av','📊 Avance de estudiantes']].map(([k,l])=>`<button class="pm-btn" style="background:${Z.dv===k?'#0f766e':'#94a3b8'};padding:9px 16px;font-size:15px!important" onclick="PRIM.dv('${k}')">${l}</button>`).join(' ');
   let body='';
   if(Z.v==='quiz'){body=vQuiz()}else if(Z.v==='fin'){body=vFin()}else if(Z.v==='area'){body=vArea()}
   else if(Z.dv==='cat'){const L=acts(Z.g);body=`<div class="pm-card"><b style="font-size:17px!important">Hojas de trabajo de ${GL[Z.g]}</b><div style="font-size:13px!important;color:#475569;margin:4px 0 10px">Cada hoja trae 10 preguntas nuevas cada vez que la generas, con las respuestas al final. Se abre para imprimir.</div>${L.length?`<div class="pm-grid" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))">${L.map(a=>`<button class="pm-btn" style="background:${AREAS[a.a][2]};padding:12px;font-size:15px!important;text-align:left" onclick="PRIM.print('${a.id}')">🖨️ ${a.i} ${esc(a.n)}<div style="font-size:12px!important;opacity:.9">${AREAS[a.a][1]}</div></button>`).join('')}</div>`:'<i>Todavía no hay actividades para este grado.</i>'}</div>`}
   else if(Z.dv==='tar'){body=vTar()}
+  else if(Z.dv==='bol'){body=vBol()}
   else if(Z.dv==='av'){body=vAv()}
   else body=vHome();
   return CSS+`<div class="pm"><div class="pm-card" style="margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><b>Grado:</b><select style="font-size:16px!important;padding:6px 10px;border-radius:12px;border:2px solid #cbd5e1" onchange="PRIM.setg(this.value)">${gs}</select>${tabs}</div>${body}</div>`}
@@ -150,6 +151,36 @@ async function cargaCurso(){
   if(Z.estC.length){const r=await sb.from('prim_progreso').select('user_id,actividad,mejor').in('user_id',Z.estC.map(x=>x.id));(r.data||[]).forEach(x=>{(Z.progC[x.user_id]=Z.progC[x.user_id]||{})[x.actividad]=x.mejor})}
   // progC indexado por estudiante → actividad
 }
+
+const NIV={S:['Superior','#16a34a'],A:['Alto','#2563eb'],B:['Básico','#d97706'],Bj:['Bajo','#dc2626']};
+const ANIO=()=>new Date().getFullYear();
+function sugerir(estId,g,area){const L=acts(g,area);let n=0,t=0;L.forEach(a=>{const m=((Z.progC||{})[estId]||{})[a.id]||0;if(m>0){n++;t+=m}});if(!n)return'';const p=t/n/3;return p>=.85?'S':p>=.65?'A':p>=.4?'B':'Bj'}
+function areasG(g){return Object.keys(AREAS).filter(a=>acts(g,a).length)}
+function vBol(){
+  if(Z.cursos==null)return`<div class="pm-card">Cargando…</div>`;
+  if(!Z.cursos.length)return`<div class="pm-card">No tienes cursos de preescolar a 5°. Crea uno en <b>Cursos y estudiantes</b>.</div>`;
+  const c=Z.cursos.find(x=>x.id===Z.tc)||Z.cursos[0];Z.tc=c.id;const g=c.grade,ars=areasG(g),est=Z.estC||[];Z.bp=Z.bp||1;
+  const opts=Z.cursos.map(x=>`<option value="${x.id}" ${x.id===c.id?'selected':''}>${esc(x.name)} (${esc(GL[x.grade])})</option>`).join('');
+  const per=[1,2,3,4].map(p=>`<option value="${p}" ${Z.bp===p?'selected':''}>Periodo ${p}</option>`).join('');
+  const sel=(e,a)=>{const v=((Z.bol[e.id]||{})[a]||{}).nivel||'',sg=sugerir(e.id,g,a);return`<select onchange="PRIM.bnivel('${e.id}','${a}',this.value)" style="font-size:14px!important;padding:5px;border-radius:8px;border:2px solid ${v?NIV[v][1]:'#cbd5e1'}"><option value="">${sg?'(sug. '+NIV[sg][0]+')':'—'}</option>${Object.keys(NIV).map(k=>`<option value="${k}" ${v===k?'selected':''}>${NIV[k][0]}</option>`).join('')}</select>`};
+  return`<div class="pm-card"><b style="font-size:17px!important">Boletín de ${esc(GL[g])}</b><div style="font-size:13px!important;color:#475569;margin:4px 0 8px">Elige el nivel de cada niño por área (Superior, Alto, Básico, Bajo). Si dejas "sug.", se sugiere según las estrellas que ganó en las actividades.</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><select style="font-size:15px!important;padding:8px;border-radius:10px;border:2px solid #cbd5e1" onchange="PRIM.tcurso(this.value,1)">${opts}</select><select style="font-size:15px!important;padding:8px;border-radius:10px;border:2px solid #cbd5e1" onchange="PRIM.bper(this.value)">${per}</select>
+  <button class="pm-btn" style="background:#7c3aed;padding:9px 14px;font-size:14px!important" onclick="PRIM.bsug()">✨ Usar sugerencias</button><button class="pm-btn" style="background:#16a34a;padding:9px 14px;font-size:14px!important" onclick="PRIM.bsave()">💾 Guardar</button><button class="pm-btn" style="background:#0f766e;padding:9px 14px;font-size:14px!important" onclick="PRIM.bprint()">🖨️ Imprimir boletines</button></div>
+  ${est.length?`<div style="overflow:auto"><table style="border-collapse:collapse;font-size:14px!important;min-width:100%"><tr style="background:#f1f5f9;text-align:left"><th style="padding:6px">Estudiante</th>${ars.map(a=>`<th style="padding:6px">${AREAS[a][0]} ${AREAS[a][1]}</th>`).join('')}<th>Comentario</th></tr>${est.map(e=>`<tr style="border-top:1px solid #e2e8f0"><td style="padding:6px;white-space:nowrap">${esc(e.full_name)}</td>${ars.map(a=>`<td style="padding:4px">${sel(e,a)}</td>`).join('')}<td><input maxlength="600" value="${esc(((Z.bol[e.id]||{})._obs||{}).obs||'')}" onchange="PRIM.bobs('${e.id}',this.value)" placeholder="Comentario general" style="font-size:14px!important;padding:5px;border-radius:8px;border:2px solid #cbd5e1;min-width:200px"></td></tr>`).join('')}</table></div>`:'<i>Este curso no tiene estudiantes registrados.</i>'}</div>`}
+async function cargaBol(){
+  Z.bol={};Z.bdirty={};const ids=(Z.estC||[]).map(x=>x.id);if(!ids.length)return;
+  const r=await sb.from('prim_boletin').select('est_id,area,nivel,obs').eq('anio',ANIO()).eq('periodo',Z.bp||1).in('est_id',ids);
+  (r.data||[]).forEach(x=>{(Z.bol[x.est_id]=Z.bol[x.est_id]||{})[x.area]={nivel:x.nivel,obs:x.obs}})}
+function bolHtml(nom,g,per,B,rows){const ars=areasG(g);
+  return`<div style="page-break-after:always;font-family:Arial,sans-serif;max-width:760px;margin:20px auto;color:#0f172a"><h2 style="text-align:center;margin:0">BOLETÍN DE VALORACIÓN — PRIMARIA</h2><div style="text-align:center;color:#475569">${esc(M.school_name||'')} · Año ${ANIO()} · Periodo ${per}</div>
+  <p><b>Estudiante:</b> ${esc(nom)} &nbsp; <b>Grado:</b> ${esc(GL[g])}</p>
+  <table style="width:100%;border-collapse:collapse"><tr style="background:#e2e8f0"><th style="border:1px solid #94a3b8;padding:6px;text-align:left">Área</th><th style="border:1px solid #94a3b8;padding:6px">Valoración</th></tr>${ars.map(a=>{const n=(B[a]||{}).nivel;return`<tr><td style="border:1px solid #94a3b8;padding:6px">${AREAS[a][0]} ${esc(AREAS[a][1])}</td><td style="border:1px solid #94a3b8;padding:6px;text-align:center"><b>${n?NIV[n][0]:'—'}</b></td></tr>`}).join('')}</table>
+  <p><b>Comentario del docente:</b><br>${esc((B._obs||{}).obs||'')||'&nbsp;'}</p><p style="margin-top:40px">______________________________<br>Firma del docente</p>
+  <p style="font-size:11px;color:#475569">Escala: Superior · Alto · Básico · Bajo.</p></div>`}
+function vMiBol(){
+  const B=Z.mibol||{};const pers=Object.keys(B).sort();const g=Z.g;
+  return`<div style="display:flex;gap:10px;align-items:center;margin-bottom:12px"><button class="pm-btn" style="background:#64748b;padding:10px 18px;font-size:18px!important" onclick="PRIM.home()">⬅️ Volver</button><div style="font-size:26px!important;font-weight:900;color:#7c3aed">🧾 Mi boletín</div></div>`+
+  (pers.length?pers.map(p=>`<div class="pm-card" style="margin-bottom:10px"><b style="font-size:20px!important">Periodo ${p}</b>${areasG(g).map(a=>{const n=((B[p]||{})[a]||{}).nivel;return n?`<div style="font-size:18px!important;margin-top:6px">${AREAS[a][0]} ${esc(AREAS[a][1])}: <b style="color:${NIV[n][1]}">${NIV[n][0]}</b></div>`:''}).join('')}${((B[p]||{})._obs||{}).obs?`<div style="margin-top:8px;font-size:16px!important">💬 ${esc(B[p]._obs.obs)}</div>`:''}</div>`).join(''):'<div class="pm-card" style="font-size:18px!important">Tu profe todavía no ha publicado tu boletín.</div>')}
 function vAv(){
   if(Z.rows==null)return`<div class="pm-card">Cargando…</div>`;
   if(!Z.rows.length)return`<div class="pm-card">Aún no hay estudiantes de primaria (preescolar a 5°) en tus cursos. Crea un curso de ese grado y registra a los niños; aquí verás sus estrellas y aciertos.</div>`;
@@ -160,8 +191,8 @@ async function cargaAv(){
   Z.rows=ps.map(x=>{const L=by[x.id]||[];return{n:x.full_name,g:x.grade,est:L.reduce((s,y)=>s+y.mejor,0),act:L.filter(y=>y.mejor>0).length,ac:L.reduce((s,y)=>s+y.aciertos,0),pre:L.reduce((s,y)=>s+y.preguntas,0)}})}catch(e){Z.rows=[]}}
 
 /* ── API pública ── */
-function paint(){const root=document.getElementById('prim_root');if(!root)return render();root.innerHTML=isEst()?CSS+'<div class="pm">'+(Z.v==='quiz'?vQuiz():Z.v==='fin'?vFin():Z.v==='area'?vArea():vHome())+'</div>':vDoc()}
-function view(){return `<div id="prim_root">${!Z.cargado?'<div class="pm-card">Cargando…</div>':isEst()?CSS+'<div class="pm">'+(Z.v==='quiz'?vQuiz():Z.v==='fin'?vFin():Z.v==='area'?vArea():vHome())+'</div>':vDoc()}</div>`}
+function paint(){const root=document.getElementById('prim_root');if(!root)return render();root.innerHTML=isEst()?CSS+'<div class="pm">'+(Z.v==='quiz'?vQuiz():Z.v==='fin'?vFin():Z.v==='area'?vArea():Z.v==='bol'?vMiBol():vHome())+'</div>':vDoc()}
+function view(){return `<div id="prim_root">${!Z.cargado?'<div class="pm-card">Cargando…</div>':isEst()?CSS+'<div class="pm">'+(Z.v==='quiz'?vQuiz():Z.v==='fin'?vFin():Z.v==='area'?vArea():Z.v==='bol'?vMiBol():vHome())+'</div>':vDoc()}</div>`}
 const API={
  load:async()=>{await load();if(!isEst()&&!Z.dv)Z.dv='home'},
  view,
@@ -176,7 +207,15 @@ const API={
   if(!good)hablar('La respuesta es '+it.opts[it.ok],Z.act.lang==='en'?'en':'es');
   Z.tm=setTimeout(()=>{Z.lock=0;Z.i++;if(Z.i>=Z.items.length){const n=Z.items.length,st=Z.ok>=n?3:Z.ok>=Math.ceil(n*.7)?2:Z.ok>=Math.ceil(n*.5)?1:0;guardar(Z.act,st,Z.ok,n);Z.v='fin';paint()}else{paint();API.oir()}},good?1300:2600)},
 
- tcurso(v){Z.tc=v;Z.tdet=null;Z.tc_a='';cargaCurso().then(paint)},
+ tcurso(v,b){Z.tc=v;Z.tdet=null;Z.tc_a='';cargaCurso().then(()=>b?cargaBol():0).then(paint)},
+ bper(v){Z.bp=parseInt(v,10);cargaBol().then(paint)},
+ bnivel(e,a,v){const r=(Z.bol[e]=Z.bol[e]||{});r[a]=Object.assign(r[a]||{},{nivel:v||null});(Z.bdirty[e+'|'+a]=1)},
+ bobs(e,v){const r=(Z.bol[e]=Z.bol[e]||{});r._obs=Object.assign(r._obs||{},{obs:v});(Z.bdirty[e+'|_obs']=1)},
+ bsug(){const c=Z.cursos.find(x=>x.id===Z.tc);if(!c)return;(Z.estC||[]).forEach(e=>areasG(c.grade).forEach(a=>{const r=(Z.bol[e.id]=Z.bol[e.id]||{});if(!(r[a]||{}).nivel){const sg=sugerir(e.id,c.grade,a);if(sg){r[a]=Object.assign(r[a]||{},{nivel:sg});Z.bdirty[e.id+'|'+a]=1}}}));paint()},
+ async bsave(){const rows=Object.keys(Z.bdirty).map(k=>{const [e,a]=k.split('|'),r=(Z.bol[e]||{})[a]||{};return{est_id:e,anio:ANIO(),periodo:Z.bp||1,area:a,nivel:r.nivel||null,obs:r.obs||null,updated_at:new Date().toISOString()}});if(!rows.length){toast('ℹ️','Nada que guardar','No hay cambios nuevos.');return}
+  const r=await sb.from('prim_boletin').upsert(rows,{onConflict:'est_id,anio,periodo,area'});if(r.error){toast('⚠️','No se pudo guardar',r.error.message);return}Z.bdirty={};toast('✅','Boletín guardado','Los niños ya pueden verlo en Mi aula.')},
+ bprint(){const c=Z.cursos.find(x=>x.id===Z.tc);if(!c||!(Z.estC||[]).length)return;const w=window.open('','_blank');if(!w){alert('Permite las ventanas emergentes para imprimir.');return}w.document.write('<!doctype html><meta charset="utf-8"><title>Boletines</title><body>'+Z.estC.map(e=>bolHtml(e.full_name,c.grade,Z.bp||1,Z.bol[e.id]||{})).join('')+'<script>setTimeout(()=>print(),400)<\/script>');w.document.close()},
+ async mibol(){Z.mibol={};try{const r=await sb.from('prim_boletin').select('periodo,area,nivel,obs').eq('est_id',M.id).eq('anio',ANIO());(r.data||[]).forEach(x=>{((Z.mibol[x.periodo]=Z.mibol[x.periodo]||{})[x.area]={nivel:x.nivel,obs:x.obs})})}catch(_){}Z.v='bol';paint()},
  tarea_area(v){Z.tc_a=v;paint()},
  tdet(id){Z.tdet=Z.tdet===id?null:id;paint()},
  async tasignar(){const a=document.getElementById('pt_a'),f=document.getElementById('pt_f');if(!a||!a.value){return}
@@ -185,7 +224,7 @@ const API={
   if(r.error){toast('⚠️','No se pudo asignar',r.error.message);return}
   Z.tareasD=(Z.tareasD||[]).filter(x=>!(x.course_id===Z.tc&&x.actividad===a.value));Z.tareasD.unshift(r.data);toast('📌','Tarea asignada','Los niños la verán arriba en Mi aula.');paint()},
  async tdel(id){if(!confirm('¿Quitar esta tarea del curso?'))return;const r=await sb.from('prim_tareas').delete().eq('id',id);if(r.error){toast('⚠️','No se pudo quitar',r.error.message);return}Z.tareasD=Z.tareasD.filter(x=>x.id!==id);paint()},
- dv(k){Z.dv=k;Z.v='home';if(k==='av'&&Z.rows==null)cargaAv().then(paint);if(k==='tar'&&Z.cursos==null)cargaTar().then(paint);paint()},
+ dv(k){Z.dv=k;Z.v='home';if(k==='av'&&Z.rows==null)cargaAv().then(paint);if((k==='tar'||k==='bol')&&Z.cursos==null)cargaTar().then(()=>k==='bol'?cargaBol():0).then(paint);else if(k==='bol')cargaBol().then(paint);paint()},
  setg(v){Z.gsel=Z.g=parseInt(v,10);Z.v='home';paint()},
  print(id){const a=D().find(x=>x.id===id);if(!a)return;const L=preguntas(a,16).filter(x=>!x.snd).slice(0,10);if(!L.length){alert('Esta actividad es de sonido: se hace en pantalla y no se puede imprimir.');return}const w=window.open('','_blank');if(!w){alert('Permite las ventanas emergentes para imprimir.');return}
   const q=L.map((it,n)=>`<div style="break-inside:avoid;border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin:8px 0"><b>${n+1}.</b> ${it.big?`<span style="font-size:26px!important;letter-spacing:3px">${esc(it.big)}</span><br>`:''}<b>${esc(it.showq||it.q)}</b><div style="margin-top:6px;font-size:18px!important">${it.opts.map((o,k)=>`<span style="display:inline-block;margin-right:22px">${'abc'[k]}) ${esc(o)}</span>`).join('')}</div></div>`).join('');

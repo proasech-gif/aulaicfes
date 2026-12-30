@@ -70,3 +70,8 @@ Cambios funcionales inevitables: ninguno.
 - El docente asigna actividades de Primaria a su curso con fecha límite y ve quién la hizo (pestaña "📌 Asignar tareas").
 - El niño ve "📌 Tareas de mi profe" arriba en Mi aula.
 - Base de datos: tabla prim_tareas con RLS.
+
+## Primaria: boletín
+- Pestaña "🧾 Boletín" del docente: nivel por área (Superior, Alto, Básico, Bajo) y comentario por periodo, con sugerencia automática según estrellas; imprime boletines.
+- El niño ve "🧾 Mi boletín" en Mi aula.
+- Base de datos: tabla prim_boletin con RLS.
