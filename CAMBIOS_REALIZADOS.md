@@ -45,8 +45,10 @@ Cambios funcionales inevitables: ninguno.
 
 ## Módulo Primaria (Preescolar a 5°) — Preescolar a Quinto completos
 - Archivos nuevos: `primaria.js` (motor, pantallas niño/docente) y `primaria_datos.js` (actividades). Pestaña «🧸 Mi aula» para estudiantes de grado 0–5 y «🧸 Primaria» para docentes.
-- Niño: botones grandes, dibujos, voz que lee cada pregunta (se puede apagar), sonidos, 6 preguntas por actividad y de 0 a 3 estrellas. 5 áreas: Matemáticas, Lenguaje, Ciencias naturales, Inglés y Sociales (127 actividades en total: Preescolar y 1° en `primaria_datos.js`, 2° a 5° en `primaria_datos2.js`). Preguntas nuevas cada vez.
+- Niño: botones grandes, dibujos, voz que lee cada pregunta (se puede apagar), sonidos, 6 preguntas por actividad y de 0 a 3 estrellas. 5 áreas: Matemáticas, Lenguaje, Ciencias naturales, Inglés y Sociales (228 actividades en total: archivos `primaria_datos.js` a `primaria_datos4.js`). Preguntas nuevas cada vez.
 - Docente: probar actividades, hojas para imprimir (10 preguntas + respuestas) y tabla de avance de sus estudiantes de primaria.
 - Base de datos: tabla `prim_progreso` (con RLS: cada niño ve lo suyo, el docente ve el de sus cursos) y los grados 0–5 ahora se aceptan en `profiles` y `courses` (0 = Preescolar). En «Cursos» y en el registro de docentes ya se puede elegir Preescolar a 5°.
 - Acceso: menú lateral «🧸 Primaria» para docentes, administrador, rector y coordinador.
 - Pruebas: 30.000 preguntas generadas automáticamente sin errores; recorrido completo en navegador de prueba como estudiante y como docente. No probado con cuentas ni celulares reales.
+
+- Ampliación: 10 actividades más por grado en las áreas base (`primaria_datos3.js`) y 6 áreas nuevas: Artística, Música (con ejercicios de sonido: agudo/grave y contar golpes), Danza y baile, Teatro, Educación física y Tecnología e informática (`primaria_datos4.js`, 3 bandas: Preescolar–1°, 2°–3°, 4°–5°). Las actividades de sonido no se imprimen.

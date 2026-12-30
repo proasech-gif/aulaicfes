@@ -3,7 +3,7 @@
 const Z={v:'home',g:null,area:null,act:null,items:[],i:0,ok:0,lock:0,tm:null,prog:{},voz:true,cargado:0,rows:null,gsel:1};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const GL=['Preescolar','Primero','Segundo','Tercero','Cuarto','Quinto'];
-const AREAS={mat:['🔢','Matemáticas','#2563eb'],len:['📖','Lenguaje','#dc2626'],cie:['🔬','Ciencias naturales','#16a34a'],ing:['🔤','Inglés','#7c3aed'],soc:['🏘️','Sociales','#ea580c']};
+const AREAS={mat:['🔢','Matemáticas','#2563eb'],len:['📖','Lenguaje','#dc2626'],cie:['🔬','Ciencias naturales','#16a34a'],ing:['🔤','Inglés','#7c3aed'],soc:['🏘️','Sociales','#ea580c'],art:['🎨','Artística','#db2777'],mus:['🎵','Música','#0891b2'],dan:['💃','Danza y baile','#c026d3'],tea:['🎭','Teatro','#b45309'],efi:['⚽','Educación física','#65a30d'],tec:['💻','Tecnología e informática','#475569']};
 const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[R(0,a.length-1)];
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=R(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
 const OBJ=['🍎','⭐','🐟','🎈','🚗','🌸','🐥','⚽','🍓','🦋'];
@@ -36,6 +36,14 @@ const GEN={
  fracpint(p){const d=pick(p.d),k=R(1,d-1),big=Array(k).fill('🟩').concat(Array(d-k).fill('⬜')).join('');return mk('¿Qué fracción está pintada de verde?',k+'/'+d,[(d-k)+'/'+d,k+'/'+(d+1),(k+1)+'/'+d].filter(x=>x!==k+'/'+d),{big,num:1,say:'¿Qué fracción está pintada de verde?'})},
  sumdec(p){const a=R(11,89)/10,b=R(11,89)/10,n=Math.round((a+b)*10)/10,f=x=>x.toFixed(1).replace('.',',');return mk(f(a)+' + '+f(b)+' = ?',f(n),[f(n+.1),f(n-.1),f(n+1)],{num:1,say:f(a)+' más '+f(b)+'. ¿Cuánto es?'})},
  promedio(){const m=R(4,9),d=R(1,3),a=m-d,c=m+d,v=shuf([a,m,c]);return mk('¿Cuál es el PROMEDIO de '+v.join(', ')+'?',m,[m+1,m-1,m+2].filter(x=>x>0),{num:1,say:'¿Cuál es el promedio de '+v.join(', ')+'?'})},
+ comp(p){let a=R(1,p.max),b=Math.random()<.15?a:R(1,p.max);const ok=a>b?'>':a<b?'<':'=';return mk('¿Qué signo va? '+a+' ___ '+b,ok,['>','<','='].filter(x=>x!==ok),{big:a+'   ❓   '+b,say:'¿Qué signo va entre '+a+' y '+b+'?',num:1})},
+ dobles(p){if(Math.random()<.5){const n=R(1,p.max);return mk('¿Cuál es el DOBLE de '+n+'?',2*n,[2*n+1,2*n-1,n+2].filter(x=>x>0),{num:1,say:'¿Cuál es el doble de '+n+'?'})}const k=R(1,p.max);return mk('¿Cuál es la MITAD de '+2*k+'?',k,[k+1,k-1,2*k].filter(x=>x>0),{num:1,say:'¿Cuál es la mitad de '+2*k+'?'})},
+ pares(p){const n=R(1,p.max),ok=n%2?'Impar':'Par';return mk('¿El número '+n+' es par o impar?',ok,[n%2?'Par':'Impar'],{big:String(n),say:'¿El número '+n+' es par o impar?'})},
+ compl(p){const T=pick(p.t),a=R(1,T-1);return mk(a+' + ❓ = '+T,T-a,[T-a+1,T-a-1,T-a+2].filter(x=>x>0),{num:1,say:a+' más cuántos es igual a '+T+'?'})},
+ monedas(p){const C=[100,200,500,1000],i=R(0,3);let j=R(0,3);if(j===i)j=(i+1)%4;const c1=R(1,4),c2=R(1,3),n=c1*C[i]+c2*C[j],f=x=>'$'+String(x).replace(/\B(?=(\d{3})+(?!\d))/g,'.'),q='Tengo '+c1+' moneda'+(c1>1?'s':'')+' de '+f(C[i])+' y '+c2+' de '+f(C[j])+'. ¿Cuánto dinero tengo?';return mk(q,f(n),[f(n+100),f(n-100),f(n+C[i])].filter(x=>x!==f(n)),{big:'🪙',say:q,num:1})},
+ ecuac(p){const x=R(1,p.max),a=R(2,p.max),t=p.mul&&Math.random()<.5?2:R(0,1);let q;if(t===0)q='❓ + '+a+' = '+(x+a);else if(t===1)q=a+' + ❓ = '+(a+x);else{const b=R(2,9);q='❓ × '+b+' = '+(x*b)}return mk(q,x,[x+1,x-1,x+2].filter(v=>v>0),{num:1,say:'¿Qué número falta? '+q.replace('❓','cuál')})},
+ tono(){const lo=pick([262,294,330,349]),hi=lo*pick([1.5,1.78,2]),first=Math.random()<.5,snd=first?[hi,lo]:[lo,hi];return mk('🔊 Escucha los dos sonidos. ¿Cuál es más AGUDO (más alto)?',first?'El primero':'El segundo',[first?'El segundo':'El primero'],{big:'🎵 ➜ 🎵',snd,say:'Escucha los dos sonidos. ¿Cuál es más agudo?'})},
+ golpes(p){const n=R(1,p.max);return mk('🔊 Cuenta cuántos golpes escuchas',n,malos(n,1,p.max+2,2),{big:'🥁',snd:Array(n).fill(440),dur:.12,gap:.4,num:1,say:'Cuenta cuántos golpes escuchas'})},
  secuencia(p){const d=pick(p.steps),s=d===10?R(1,9)*1:R(0,10),seq=[0,1,2,3].map(i=>s+d*i),n=s+d*4;return mk('¿Qué número sigue?',n,malos(n,0,n+d+3,2),{big:seq.join(' , ')+' , ❓',num:1,say:'¿Qué número sigue?'})}
 };
 function desdeBanco(a){const row=pick(a.bank),parts=row.split('#'),big=parts[1]||'',f=parts[0].split('|'),q=f[0],ok=f[1],bad=shuf(f.slice(2));
@@ -43,11 +51,12 @@ function desdeBanco(a){const row=pick(a.bank),parts=row.split('#'),big=parts[1]|
   const it=mk(q,ok,bad,{big,say:q,lang:a.lang||'es',num:/^\d+$/.test(ok)||/^\$/.test(ok)});
   if(a.lang==='en'&&!/means/.test(q)){it.sayEn=1}
   return it}
-function preguntas(a,n){const out=[],vistos=new Set();let t=0;while(out.length<n&&t++<80){const it=a.gen?Object.assign(GEN[a.gen](a.p||{}),{lang:a.lang||'es'}):desdeBanco(a);const k=it.q+'|'+(it.big||'');if(vistos.has(k)&&t<60)continue;vistos.add(k);if(it.opts.length<2||it.ok<0)continue;out.push(it)}return out}
+function preguntas(a,n){const out=[],vistos=new Set();let t=0;while(out.length<n&&t++<80){const it=a.gen?Object.assign(GEN[a.gen](a.p||{}),{lang:a.lang||'es'}):desdeBanco(a);const k=it.q+'|'+(it.big||'')+'|'+(it.snd||'');if(vistos.has(k)&&t<60)continue;vistos.add(k);if(it.opts.length<2||it.ok<0)continue;out.push(it)}return out}
 
 /* ── Sonido y voz ── */
 let AC=null;
 function beep(ok){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const f=ok?[660,880]:[220,170];f.forEach((fr,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=ok?'triangle':'sine';o.frequency.value=fr;g.gain.value=.12;o.connect(g);g.connect(AC.destination);const t=AC.currentTime+i*.14;o.start(t);o.stop(t+.14)})}catch(_){}}
+function tocar(fr,dur,gap){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();dur=dur||.5;gap=gap||.8;fr.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.25,AC.currentTime+i*gap);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+i*gap+dur);o.connect(g);g.connect(AC.destination);o.start(AC.currentTime+i*gap);o.stop(AC.currentTime+i*gap+dur+.05)})}catch(_){}}
 function hablar(txt,lang){if(!Z.voz||!window.speechSynthesis||!txt)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(txt).replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu,' ').replace(/_/g,' ').replace(/−/g,' menos ').replace(/\+/g,' más '));u.lang=lang==='en'?'en-US':'es-CO';u.rate=.85;speechSynthesis.speak(u)}catch(_){}}
 
 /* ── Datos ── */
@@ -127,7 +136,7 @@ const API={
  home(){Z.v='home';paint()},
  area(a){clearTimeout(Z.tm);Z.area=a;Z.v='area';paint()},
  jugar(id){const a=D().find(x=>x.id===id);if(!a)return;clearTimeout(Z.tm);Z.act=a;Z.area=a.a;Z.items=preguntas(a,6);Z.i=0;Z.ok=0;Z.lock=0;Z.v='quiz';paint();API.oir()},
- oir(){const it=Z.items[Z.i];if(!it)return;const en=Z.act.lang==='en';hablar(it.say||it.q,en?'en':'es')},
+ oir(){const it=Z.items[Z.i];if(!it)return;const en=Z.act.lang==='en';if(it.snd){tocar(it.snd,it.dur,it.gap);setTimeout(()=>hablar(it.say||it.q,'es'),it.snd.length*((it.gap||.8)*1000)+300)}else hablar(it.say||it.q,en?'en':'es')},
  resp(k){if(Z.lock)return;Z.lock=1;const it=Z.items[Z.i],good=k===it.ok;if(good)Z.ok++;beep(good);
   document.querySelectorAll('#pm_ops .pm-op').forEach((b,j)=>{b.disabled=true;if(j===it.ok)b.classList.add('ok');else if(j===k)b.classList.add('no')});
   const fb=document.getElementById('pm_fb');if(fb){fb.style.color=good?'#16a34a':'#dc2626';fb.textContent=good?pick(['¡Muy bien! 🎉','¡Excelente! ⭐','¡Correcto! 👏','¡Genial! 🌟']):'Casi… la respuesta es: '+it.opts[it.ok]}
@@ -135,7 +144,7 @@ const API={
   Z.tm=setTimeout(()=>{Z.lock=0;Z.i++;if(Z.i>=Z.items.length){const n=Z.items.length,st=Z.ok>=n?3:Z.ok>=Math.ceil(n*.7)?2:Z.ok>=Math.ceil(n*.5)?1:0;guardar(Z.act,st,Z.ok,n);Z.v='fin';paint()}else{paint();API.oir()}},good?1300:2600)},
  dv(k){Z.dv=k;Z.v='home';if(k==='av'&&Z.rows==null)cargaAv().then(paint);paint()},
  setg(v){Z.gsel=Z.g=parseInt(v,10);Z.v='home';paint()},
- print(id){const a=D().find(x=>x.id===id);if(!a)return;const L=preguntas(a,10),w=window.open('','_blank');if(!w){alert('Permite las ventanas emergentes para imprimir.');return}
+ print(id){const a=D().find(x=>x.id===id);if(!a)return;const L=preguntas(a,16).filter(x=>!x.snd).slice(0,10);if(!L.length){alert('Esta actividad es de sonido: se hace en pantalla y no se puede imprimir.');return}const w=window.open('','_blank');if(!w){alert('Permite las ventanas emergentes para imprimir.');return}
   const q=L.map((it,n)=>`<div style="break-inside:avoid;border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin:8px 0"><b>${n+1}.</b> ${it.big?`<span style="font-size:26px!important;letter-spacing:3px">${esc(it.big)}</span><br>`:''}<b>${esc(it.showq||it.q)}</b><div style="margin-top:6px;font-size:18px!important">${it.opts.map((o,k)=>`<span style="display:inline-block;margin-right:22px">${'abc'[k]}) ${esc(o)}</span>`).join('')}</div></div>`).join('');
   const cl=L.map((it,n)=>`${n+1}. ${'abc'[it.ok]}) ${esc(it.opts[it.ok])}`).join(' &nbsp; · &nbsp; ');
   w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(a.n)}</title><body style="font-family:Arial,sans-serif;max-width:780px;margin:20px auto;color:#0f172a"><h2>${a.i} ${esc(a.n)} — ${esc(GL[Z.g])} (${esc(AREAS[a.a][1])})</h2><div>Nombre: ______________________________ &nbsp; Fecha: ____________</div>${q}<div style="margin-top:20px;font-size:12px!important;color:#475569;border-top:2px dashed #94a3b8;padding-top:8px"><b>Respuestas (docente):</b> ${cl}</div><script>setTimeout(()=>print(),400)<\/script>`);w.document.close()},
