@@ -82,3 +82,8 @@ Cambios funcionales inevitables: ninguno.
 
 ## Primaria: 18 actividades más
 - 3 por grado (Lenguaje, Ciencias y Sociales), 8 preguntas cada una. Total: 246 actividades.
+
+## Calidad tipo ICFES (nuevo)
+- Pestaña "📐 Calidad tipo ICFES" (administrador, rector, coordinador): audita el banco de grados 10 y 11 frente al modelo oficial Saber 11 2026 (4 opciones, competencia, componente, texto, sin "todas las anteriores").
+- Botón del administrador para poner los nombres oficiales de competencias en Matemáticas.
+- Base de datos: funciones banco_calidad_icfes y banco_normalizar_competencias.
