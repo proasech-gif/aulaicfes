@@ -92,3 +92,11 @@ Cambios funcionales inevitables: ninguno.
 - Clasificación automática con IA (función clasificar-ia + tarea programada cada 3 minutos): completa la competencia y el contenido de las preguntas de grados 10 y 11 que no lo tienen, solo con alta o media confianza. Si la IA da error, se pausa una hora y no gasta intentos. El componente de Ciencias se asigna por la asignatura (Biología, Química, Física).
 - Simulacros Saber 11: ahora eligen las preguntas por competencia con los porcentajes oficiales (Matemáticas 34/43/23, Lectura 25/42/33, Sociales 30/40/30, Inglés por partes) y solo usan preguntas válidas (4 opciones sin repetir y, en Lectura y Sociales, con texto). Ciencias Naturales balancea Biología, Química y Física.
 - Nombres antiguos de competencias (Lectura, Sociales, Ciencias, Matemáticas) convertidos a los oficiales; los ambiguos quedaron vacíos para la clasificación con IA.
+
+## Cuadernillo: mejor distribución (simulacros y exámenes)
+- Los cuadros de contexto ya no se cortan entre columnas/páginas; el encabezado "Responda las preguntas…" queda junto a su primera pregunta.
+- Textos largos (>1600 caracteres) ocupan el ancho completo en 2 columnas; los cortos van en su columna.
+- Las tablas escritas con "|" se dibujan como tablas reales.
+- Preguntas con solo imagen se ajustan al ancho y no se parten.
+- Cada prueba (Matemáticas, Lectura, etc.) empieza en página nueva.
+- El simulacro mezcla contextos: texto, tabla, mixto e imagen (según el modelo ICFES).

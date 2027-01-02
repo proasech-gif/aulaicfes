@@ -25,17 +25,31 @@ function css(){
 .cq .cq-foot{margin-top:auto;text-align:center;font-size:8.5pt;padding-top:6mm}
 .cq .cq-run{display:flex;justify-content:space-between;border-bottom:1.5px solid #000;padding-bottom:2px;margin-bottom:4mm;font-size:8.5pt;font-weight:bold}
 .cq .cq-cols{column-count:2;column-gap:9mm;column-rule:1px solid #999}
-.cq .cq-q{break-inside:avoid;margin:0 0 4.5mm;display:flex;gap:2mm}
+.cq .cq-q{break-inside:avoid;margin:0 0 4.5mm;display:flex;gap:2mm;orphans:3;widows:3}
+.cq .cq-q>div{flex:1;min-width:0}
+.cq .cq-keep{break-inside:avoid}
+.cq .cq-keep .cq-q:last-child{margin-bottom:4.5mm}
 .cq .cq-n{font-weight:bold;min-width:6mm}
 .cq .cq-q .op{margin:1.2mm 0 0;display:flex;gap:2mm}.cq .cq-q .op b{min-width:4mm}
-.cq .cq-q img{max-width:100%;height:auto}
-.cq .cq-ctx{border:1.5px solid #000;padding:2.5mm 3mm;margin:0 0 3mm;break-inside:auto}
+.cq .cq-q img{max-width:100%;height:auto;max-height:125mm;object-fit:contain;display:block}
+.cq .cq-q.im{border:1px solid #bbb;padding:2mm;border-radius:1mm}
+.cq .cq-ctx{box-sizing:border-box;max-width:100%;border:1.5px solid #000;padding:2.5mm 3mm;margin:0 0 3mm;break-inside:avoid;display:block}
+.cq .cq-ctx.cq-wide{column-span:all}
+.cq .cq-ctx.cq-wide .tx{column-count:2;column-gap:8mm;column-rule:1px solid #ccc}
+.cq .cq-ctx p.pp{margin:0 0 2mm;text-align:justify;white-space:pre-wrap}
+.cq table.tb{border-collapse:collapse;width:100%;margin:1.5mm 0 2.5mm;font-size:8.5pt;break-inside:avoid}
+.cq table.tb th,.cq table.tb td{border:1px solid #000;padding:1mm 2mm;text-align:center}
+.cq table.tb th{background:#e5e5e5;font-weight:bold;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.cq table.tb td:first-child,.cq table.tb th:first-child{text-align:left}
+.cq table.tb caption{caption-side:top;text-align:left;font-weight:bold;padding-bottom:1mm}
 .cq .cq-ctx .h{font-weight:bold;text-transform:uppercase;font-size:8.5pt;margin-bottom:1.5mm;border-bottom:1px solid #000;padding-bottom:1mm}
 .cq .cq-ctx .tt{font-weight:bold;margin-bottom:1mm}
-.cq .cq-ctx .tx{white-space:pre-wrap;text-align:justify}
-.cq .cq-area{column-span:all;background:#111;color:#fff;font-weight:bold;text-transform:uppercase;letter-spacing:1px;text-align:center;padding:2mm;margin:2mm 0 4mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.cq .cq-ctx .tx{text-align:justify}
+.cq .cq-notice .tx{white-space:pre-line}
+.cq .cq-area{column-span:all;background:#111;color:#fff;font-weight:bold;text-transform:uppercase;letter-spacing:1px;text-align:center;padding:2mm;margin:2mm 0 4mm;break-after:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.cq .cq-area:not(:first-child){break-before:page}
 /* Inglés estilo ICFES: partes con ejemplo */
-.cq .cq-parte{column-span:all;margin:3mm 0 3mm;break-inside:avoid}
+.cq .cq-parte{column-span:all;margin:3mm 0 3mm;break-inside:avoid;break-after:avoid}
 .cq .cq-parte .pn{text-align:center;font-weight:bold;font-size:10.5pt;margin-bottom:1.5mm}
 .cq .cq-parte .pi{font-weight:bold;text-transform:uppercase;font-size:8.5pt}
 .cq .cq-parte .pm{font-size:8.5pt;margin:.5mm 0 1.5mm}
@@ -91,9 +105,18 @@ function parteHtml(b){
   return`<div class="cq-parte"><div class="pn">· Parte ${b.n} ·</div><div class="pi">Responde ${rng} ${e(P.t)}</div><div class="pm">En ${a===z?'la pregunta '+a:'las preguntas '+a+' - '+z}, marque la letra correcta A - ${ult} en su hoja de respuestas. ${e(P.m)}</div>${P.ej?`<div class="ej">Ejemplo\n${e(P.ej)}<div class="rs">${e(P.rs)}</div></div>`:''}</div>`;
 }
 const FG=(s,b)=>window.FIGH?window.FIGH(s,b):s;
+/* Texto de contexto: las líneas "a | b | c" seguidas se dibujan como tabla; el resto, como párrafos. */
+function fmt(t,img){
+  const lines=String(t==null?'':t).split('\n'),out=[];let buf=[],tab=[];
+  const flushP=()=>{if(buf.length){const x=buf.join('\n').trim();if(x)out.push('<p class="pp">'+FG(e(x),img)+'</p>');buf=[]}};
+  const flushT=()=>{if(tab.length>=2){const w=Math.max(...tab.map(r=>r.length));
+      out.push('<table class="tb">'+tab.map((r,i)=>{const c=r.concat(Array(w-r.length).fill(''));return'<tr>'+c.map(x=>i===0?'<th>'+e(x)+'</th>':'<td>'+e(x)+'</td>').join('')+'</tr>'}).join('')+'</table>')}
+    else if(tab.length){buf.push(tab[0].join(' | '))}tab=[]};
+  lines.forEach(l=>{if(/\S\s\|\s\S/.test(l)){flushP();tab.push(l.split('|').map(x=>x.trim()))}else{if(tab.length)flushT();if(l.trim()===''){flushP()}else buf.push(l)}});
+  flushT();flushP();return out.join('')}
 function qHtml(q,img){
-  if(q.image_path)return`<div class="cq-q"><span class="cq-n">${q._num}.</span><div><img src="${img}${encodeURI(q.image_path)}" alt=""></div></div>`;
-  const ctx=(!q.__enGrupo&&q.stimulus_content)?`<div class="cq-ctx${q.component==='Parte 2'?' cq-notice':''}"><div class="tx">${FG(e(q.stimulus_content),img)}</div></div>`:'';
+  if(q.image_path)return`<div class="cq-q im"><span class="cq-n">${q._num}.</span><div><img src="${img}${encodeURI(q.image_path)}" alt=""></div></div>`;
+  const ctx=(!q.__enGrupo&&q.stimulus_content)?`<div class="cq-ctx${q.component==='Parte 2'?' cq-notice':''}${String(q.stimulus_content).length>1600?' cq-wide':''}"><div class="tx">${q.component==='Parte 2'?FG(e(q.stimulus_content),img):fmt(q.stimulus_content,img)}</div></div>`:'';
   return`<div class="cq-q"><span class="cq-n">${q._num}.</span><div>${ctx}<div class="bd">${e(q.body)}</div>${q.component==='Parte 1'?'':(q.options||[]).map((o,k)=>`<div class="op"><b>${L[k]}.</b><span>${e(o)}</span></div>`).join('')}</div></div>`;
 }
 function bloqueHtml(b,img){
@@ -104,7 +127,10 @@ function bloqueHtml(b,img){
   const enc=b.desde===b.hasta?`Responda la pregunta ${b.desde}`:`Responda las preguntas ${b.desde} a ${b.hasta}`;
   if((b.preguntas[0].component||'')==='Parte 1'){b.preguntas.forEach(p=>p.__enGrupo=true);return`<div class="cq-p1"><div>${b.preguntas.map(p=>qHtml(p,img)).join('')}</div><div class="cq-ctx">${b.titulo?`<div class="tt">${e(b.titulo)}</div>`:''}<div class="tx">${e(b.texto)}</div></div></div>`}
   const ing=/^Parte \d/.test(b.preguntas[0].component||'');
-  return`<div class="cq-ctx">${ing?'':`<div class="h">${enc} de acuerdo con la siguiente información</div>`}${b.titulo?`<div class="tt">${e(b.titulo)}</div>`:''}<div class="tx">${FG(e(b.texto),img)}</div></div>`+b.preguntas.map(p=>qHtml(p,img)).join('');
+  const largo=!ing&&String(b.texto||'').length>1600;
+  const ctx=`<div class="cq-ctx${largo?' cq-wide':''}">${ing?'':`<div class="h">${enc} de acuerdo con la siguiente información</div>`}${b.titulo?`<div class="tt">${e(b.titulo)}</div>`:''}<div class="tx">${ing?FG(e(b.texto),img):fmt(b.texto,img)}</div></div>`;
+  const qs=b.preguntas.map(p=>qHtml(p,img));
+  return largo?ctx+`<div class="cq-keep">${qs[0]}</div>`+qs.slice(1).join(''):`<div class="cq-keep">${ctx}${qs[0]}</div>`+qs.slice(1).join('');
 }
 /* spec: {titulo, tipo('Prueba de periodo'|'Simulacro'|'Examen'), colegio, logo, asignatura, curso, fecha, estudiante, documento, codigo, version, minutos, preguntas:[...], img(base URL de imágenes)} */
 function html(spec){
