@@ -113,3 +113,8 @@ Cambios funcionales inevitables: ninguno.
 - "Armar por competencias" reparte contexto continuo / discontinuo / mixto.
 - Simulacro impreso, diagnóstico y semanal: ya no incluyen preguntas sin contexto.
 - Limitación: el banco tiene pocas preguntas de contexto mixto (unas 40 por materia o menos).
+
+## Hoja de respuestas con los rótulos del ICFES
+- Encabezado "SABER 11.° · HOJA DE RESPUESTAS"; campos APELLIDOS Y NOMBRES, No. REGISTRO, No. CUADERNILLO, SESIÓN; franja "PARA DILIGENCIAR DURANTE EL EXAMEN" (juramento, firma, documento); recuadro "¡RECUERDE!" con "MARQUE ASÍ" y las reglas oficiales de marcado.
+- Las posiciones de los óvalos no cambiaron, por eso el lector automático sigue funcionando. Se conservan los óvalos del documento y del cuadernillo (los usa la autocalificación).
+- Basado en el texto de la hoja oficial publicada por el ICFES; no pude ver la imagen real, así que proporciones y colores pueden diferir.

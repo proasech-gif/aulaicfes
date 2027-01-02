@@ -234,7 +234,7 @@ const API={
   sel.forEach(a=>{const L=acts(g,a);if(!L.length)return;const qs=[];let t=0;while(qs.length<n&&t++<60){const it=preguntas(pick(L),1)[0];if(!it||it.snd)continue;if(qs.some(x=>x.q===it.q))continue;qs.push(it)}
    qs.forEach(it=>{num++;claves.push(num+'. '+'ABC'[it.ok]);pregs.push({area:AREAS[a][0]+' '+AREAS[a][1],body:it.showq||it.q,options:it.opts,stimulus_content:it.big||null,stimulus_title:null,grupo_key:null,component:null})})});
   if(!num){alert('No hay preguntas imprimibles para esas áreas.');return}
-  try{if(typeof CUAD==='undefined')await loadScript('cuadernillo.js?v=8')}catch(x){alert('No se pudo cargar el cuadernillo.');return}
+  try{if(typeof CUAD==='undefined')await loadScript('cuadernillo.js?v=9')}catch(x){alert('No se pudo cargar el cuadernillo.');return}
   const spec={titulo:'Examen de periodo '+per+' · '+GL[g],tipo:'Examen de periodo',colegio:M.school_name||'',asignatura:sel.map(a=>AREAS[a][1]).join(', '),curso:GL[g],fecha:new Date().toLocaleDateString('es-CO'),minutos:Math.max(30,num*3),preguntas:pregs};
   CUAD.vistaPrevia(spec,{textoPublicar:'🔑 Ver claves (solo docente)',onPublicar:()=>{const w=hoja();w.document.write('<!doctype html><meta charset="utf-8"><body style="font-family:Arial;max-width:700px;margin:20px auto"><h3>Claves (solo docente)</h3><p style="font-size:17px;line-height:2">'+claves.join(' &nbsp;·&nbsp; ')+'</p>');w.document.close()}})},
  tcurso(v,b){Z.tc=v;Z.tdet=null;Z.tc_a='';cargaCurso().then(()=>b?cargaBol():0).then(paint)},

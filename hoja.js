@@ -40,20 +40,25 @@ function html(L,info){
   h+=`<div style="position:absolute;left:26mm;top:10.5mm;width:158mm;height:17mm;background:#111;${pc}"></div>`;
   if(info.logo)h+=`<div style="position:absolute;left:27mm;top:11.5mm;width:15mm;height:15mm;background:#fff;display:flex;align-items:center;justify-content:center"><img src="${esc(info.logo)}" style="max-width:14mm;max-height:14mm" alt=""></div>`;
   const tx0=info.logo?45:30;
-  h+=txt(tx0,12,`<b style="font-size:14pt;color:#fff;letter-spacing:.5px;${pc}">HOJA DE RESPUESTAS</b>`);
+  h+=txt(tx0,12,`<b style="font-size:13pt;color:#fff;letter-spacing:.5px;${pc}">SABER 11.° · HOJA DE RESPUESTAS</b>`);
   h+=txt(tx0,18.6,`<span style="font-size:8.5pt;color:#fff;${pc}">${esc(info.titulo||'')}</span>`);
   h+=txt(tx0,22.6,`<span style="font-size:7pt;color:#ddd;${pc}">${esc(info.colegio||'')}</span>`);
   h+=frame(26,29.5,158,16.5);
-  h+=txt(28,32,`<span style="font-size:9pt">Estudiante: <b>${esc(info.nombre||'')}</b></span>`);
-  h+=txt(28,37.5,`<span style="font-size:9pt">No. de registro (documento): <b>${esc(info.documento||'')}</b> &nbsp; No. de cuadernillo: <b>${(info.version|0)+1}</b> &nbsp; Curso: <b>${esc(info.curso||'')}</b></span>`);
-  h+=txt(28,42.2,`<span style="font-size:7.5pt;color:#333">Fecha: ${esc(info.fecha||'')} &nbsp; · &nbsp; Código: ${esc(info.codigo||'')} &nbsp; · &nbsp; Firma (solo cuando se le indique): ____________________</span>`);
-  h+=frame(15,47,79,48.5,'NÚMERO DE DOCUMENTO (ya marcado)');h+=frame(108,47,22,48.5,info.verLabel||'VERSIÓN');h+=frame(132,47,53,48.5,'INSTRUCCIONES');
+  const ses=info.sesion||((String(info.titulo||'').match(/(Primera|Segunda|Sesi[oó]n \d|Cuadernillo \d)[^·]*/i)||[''])[0]).trim();
+  const fl=(x,y,l,v,w)=>txt(x,y,`<span style="font-size:5.6pt;color:#444;letter-spacing:.3px">${l}</span><br><b style="font-size:8.4pt">${esc(v||'')}</b>`);
+  h+=fl(28,30.2,'APELLIDOS Y NOMBRES',info.nombre);
+  h+=fl(110,30.2,'CURSO · FECHA',(info.curso||'')+' · '+(info.fecha||''));
+  h+=fl(28,36.2,'No. REGISTRO',info.documento);h+=fl(68,36.2,'No. CUADERNILLO',String((info.version|0)+1));h+=fl(108,36.2,'SESIÓN',ses||'—');h+=fl(145,36.2,'CÓDIGO',info.codigo);
+  h+=txt(28,42.6,`<span style="font-size:5.2pt;color:#222"><b>PARA DILIGENCIAR DURANTE EL EXAMEN</b> · Juro ser quien afirmo ser y quien se inscribió · Firma (solo cuando se le indique): ____________ · Documento: __________</span>`);
+  h+=frame(15,47,79,48.5,'No. REGISTRO (documento) · ya marcado');h+=frame(108,47,22,48.5,info.verLabel||'No. CUADERNILLO');h+=frame(132,47,53,48.5,'¡RECUERDE!');
   L.idlabels.forEach(l=>{h+=txt(l.x-1.2,l.y-1.6,`<span style="font-size:6pt">${l.d}</span>`)});
   const doc=String(info.documento||'').replace(/\D/g,'').padStart(L.idcols.length,'0').slice(-L.idcols.length);
   L.idcols.forEach((col,i)=>col.forEach((o,r)=>{h+=bub(o,String(r)===doc[i])}));
   L.ver.forEach((o,i)=>{h+=txt(o[0]/P-9,o[1]/P-1.7,`<span style="font-size:8pt">${'ABCDEF'[i]}</span>`);h+=bub(o,i===(info.version|0))});
-  h+=txt(134,53,`<div style="font-size:7pt;line-height:1.5;width:46mm;white-space:normal">Marca solo una opción por pregunta.<br>Rellena el óvalo por completo con lápiz o bolígrafo negro.<br>No uses X ni chulos.<br>No dobles ni arrugues la hoja.</div>`);
-  if(info.areas&&info.areas.length){h+=txt(134,76,`<div style="font-size:6.3pt;line-height:1.35;width:49mm;white-space:normal"><b>Preguntas de esta hoja:</b>${info.areas.slice(0,5).map(x=>'<br>'+esc(x.n)+': <b>'+x.d+' a '+x.h+'</b>'+(x.det?'<br><span style="font-size:4.6pt;line-height:1.15;color:#333;display:block">'+esc(x.det)+'</span>':'')).join('')}</div>`)}
+  h+=txt(134,52.6,`<span style="font-size:6pt"><b>MARQUE ASÍ</b> (si la opción correcta es B):</span>`);
+  ['A','B','C','D'].forEach((t,k)=>{const cx=150+k*6;h+=txt(cx-0.9,55.2,`<span style="font-size:5.5pt">${t}</span>`);h+=bub([cx*P,60*P,3.4*P,3.4*P],k===1)});
+  h+=txt(134,63.4,`<div style="font-size:5.4pt;line-height:1.25;width:49mm;white-space:normal">• Lápiz No. 2 negro; rellene todo el óvalo.<br>• Sin marcas adicionales; no doble la hoja.<br>• Dos marcas en una pregunta la anulan.<br>• El número de la respuesta debe coincidir con el de la pregunta.<br>• Para cambiar, borre completamente.<br>• Firme solo cuando se le indique.</div>`);
+  if(info.areas&&info.areas.length){h+=txt(134,82.2,`<div style="font-size:5.3pt;line-height:1.2;width:49mm;white-space:normal"><b>Preguntas de esta hoja:</b>${info.areas.slice(0,5).map(x=>'<br>'+esc(x.n)+': <b>'+x.d+' a '+x.h+'</b>'+(x.det?'<br><span style="font-size:4.6pt;line-height:1.15;color:#333;display:block">'+esc(x.det)+'</span>':'')).join('')}</div>`)}
   L.heads.forEach(hd=>{const fy=96.5,fb=102+L.pitch*L.rows+1;h+=frame(hd.x0-2,fy,45.5,fb-fy);h+=box(0,0,0,0);for(let k=5;k<L.rows;k+=5)h+=box((hd.x0-2)*L.px,(102+L.pitch*k)*L.px,45.5*L.px,0,'border-top:0.15mm solid #888;');h+=`<div style="position:absolute;left:${hd.x0-2}mm;top:${fy}mm;width:45.5mm;height:4.2mm;background:#222;${pc}"></div>`;['A','B','C','D'].forEach((t,k)=>{h+=txt(hd.x0+13.5+k*8.5-0.9,hd.y-1.6,`<b style="font-size:8pt;color:#fff;${pc}">${t}</b>`)})});
   L.nums.forEach(n=>{h+=txt(n.x+(n.q>99?0:n.q>9?1.5:3),n.y-1.8,`<b style="font-size:8pt">${n.q}</b>`)});
   L.preguntas.forEach(row=>{for(let k=1;k<row.length;k++)h+=bub(row[k],false)});
