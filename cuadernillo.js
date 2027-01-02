@@ -33,7 +33,7 @@ function css(){
 .cq .cq-q .op{margin:1.2mm 0 0;display:flex;gap:2mm}.cq .cq-q .op b{min-width:4mm}
 .cq .cq-q img{max-width:100%;height:auto;max-height:125mm;object-fit:contain;display:block}
 .cq .cq-q.im{border:1px solid #bbb;padding:2mm;border-radius:1mm}
-.cq .cq-ctx{box-sizing:border-box;max-width:100%;border:1.5px solid #000;padding:2.5mm 3mm;margin:0 0 3mm;break-inside:avoid;display:block}
+.cq .cq-ctx{box-sizing:border-box;max-width:calc(100% - 1mm);border:1.5px solid #000;padding:2.5mm 3mm;margin:0 0 3mm;break-inside:avoid;display:block}
 .cq .cq-ctx.cq-wide{column-span:all}
 .cq .cq-ctx.cq-wide .tx{column-count:2;column-gap:8mm;column-rule:1px solid #ccc}
 .cq .cq-ctx p.pp{margin:0 0 2mm;text-align:justify;white-space:pre-wrap}
