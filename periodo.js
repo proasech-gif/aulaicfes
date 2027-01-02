@@ -23,28 +23,53 @@ async function load(t){
   const s=await sb.from('asignaturas').select('nombre,banco_subject').order('nombre');
   Z.subs=(s.data||[]).filter(x=>x.banco_subject&&(M.is_admin||!(M.asignaturas&&M.asignaturas.length)||M.asignaturas.includes(x.nombre)||(M.banco_subjects||[]).includes(x.banco_subject)));
   try{const pl=await sb.from('planes_area').select('asignatura,grado,malla').eq('docente_id',M.id);Z.plan=pl.data||[]}catch(x){Z.plan=[]}
+  try{const c=await sb.from('cobertura_temas').select('grado,asignatura,periodo,tema,estado').eq('docente_id',M.id);Z.cob=c.data||[]}catch(x){Z.cob=[]}
+  try{const c=await sb.from('planeaciones').select('asignatura,tema,estado').eq('docente_id',M.id).eq('estado','dictada');Z.dict=c.data||[]}catch(x){Z.dict=[]}
   if(!Z.f){Z.f=nuevoF();const first=(D.courses||[])[0];if(first)Z.f.grado=+first.grade||11;}
 }
 function rerender(){render()}
 /* ---------- helpers de docente ---------- */
 async function cargarBanco(){
-  const sub=Z.subs.find(x=>x.nombre===Z.f.asig);if(!sub){Z.banco=[];return rerender()}
+  const sub=Z.subs.find(x=>x.nombre===Z.f.asig);if(!sub){Z.banco=[];Z.bancoTodos=[];return rerender()}
   toast('⏳','Cargando preguntas…',sub.nombre);
   const r=await sb.rpc('periodo_banco',{p_subject:sub.banco_subject,p_grade:+Z.f.grado||11});
   if(r.error)return err(r.error);
-  Z.banco=r.data||[];Z.sel=new Set();rerender();
+  Z.bancoTodos=r.data||[];Z.sel=new Set();refiltrar();rerender();
 }
 
+
+/* ---------- temas del Plan de Área habilitados hasta la fecha ---------- */
+const STOP=new Set('para como sobre entre desde hasta donde cada este esta estos estas otros otras tipos tipo uso usos con sin por los las del una uno unos unas que sus sus y'.split(' '));
+const stems=s=>[...new Set(norm(s).replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>=4&&!STOP.has(w)).map(w=>w.slice(0,5)))];
+const simTema=(a,b)=>{const x=stems(a),y=stems(b);if(!x.length||!y.length)return false;const k=x.filter(t=>y.includes(t)).length;return k>=Math.min(2,x.length,y.length)};
+function planInfo(f){
+  const pl=(Z.plan||[]).filter(p=>p.asignatura===f.asig&&+p.grado===+f.grado&&p.malla&&(p.malla.periodos||[]).length);
+  if(!pl.length)return{hasPlan:false,temas:[]};
+  const per=+f.periodo,out=[];
+  pl.forEach(p=>p.malla.periodos.forEach(x=>{const n=+x.n;(x.filas||[]).forEach(r=>{if(!r.tema||out.some(o=>o.tema===r.tema))return;
+    if(n<per)out.push({tema:r.tema,periodo:n,por:'periodo anterior'});
+    else if(n===per){
+      const vis=(Z.cob||[]).some(c=>c.asignatura===f.asig&&+c.grado===+f.grado&&+c.periodo===n&&['visto','en_curso'].includes(c.estado)&&simTema(c.tema,r.tema));
+      const dic=(Z.dict||[]).some(c=>c.asignatura===f.asig&&simTema(c.tema,r.tema));
+      if(vis||dic)out.push({tema:r.tema,periodo:n,por:vis?'marcado como visto':'clase dictada'})}})}));
+  return{hasPlan:true,temas:out}}
+function tieneContexto(q){return !!(String(q.stimulus_content||'').trim()||q.image_path)&&q.context_kind!=='sin_contexto'}
+function coincideTemas(q,temas){const tq=stems((q.topic||'')+' '+(q.subtopic||''));if(tq.length)return temas.some(t=>{const st=stems(t);return st.some(x=>tq.includes(x))});
+  const tb=stems((q.body||'')+' '+(q.stimulus_title||''));return temas.some(t=>{const st=stems(t);return st.filter(x=>tb.includes(x)).length>=2})}
+function refiltrar(){const pi=planInfo(Z.f||{});Z.pi=pi;const b=(Z.bancoTodos||[]).filter(q=>(q.options||[]).length>=2&&tieneContexto(q)&&pi.hasPlan&&pi.temas.length&&coincideTemas(q,pi.temas.map(t=>t.tema)));Z.banco=b;Z.sel=new Set([...Z.sel].filter(id=>b.some(q=>q.id===id)))}
+function avisoPlan(){return`<div class="aic-card" style="padding:18px;border:2px solid #f59e0b;background:#fffbeb"><h3 style="font-weight:800;color:#92400e">📄 Primero sube tu Plan de Área</h3><p style="font-size:14px;margin:6px 0">La plataforma solo crea exámenes con los temas de tu Plan de Área de <b>${e(Z.f.asig)}</b> · grado ${e(Z.f.grado)}°. Aún no encuentro ese plan.</p><button onclick="go('docped')" style="margin-top:6px;background:#168675;color:#fff;border:0;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer">Ir a subir mi Plan de Área</button></div>`}
+function panelTemas(){const pi=Z.pi||planInfo(Z.f);if(!pi.temas.length)return`<div style="margin-top:8px;padding:9px 12px;border-radius:10px;background:#fef3c7;font-size:13px">Aún no hay temas habilitados para el periodo ${e(Z.f.periodo)}: marca como vistos los temas que ya diste (Biblioteca → cobertura de temas) o registra tus clases dictadas. Los temas de periodos anteriores se habilitan solos.</div>`;
+  return`<div style="margin-top:8px;font-size:12.5px;color:#334155"><b>Temas habilitados hasta hoy (${pi.temas.length}):</b> ${pi.temas.map(t=>`<span style="display:inline-block;background:#e0f2f1;border-radius:999px;padding:2px 9px;margin:2px">${e(t.tema)} <i style="color:#64748b">· P${t.periodo}</i></span>`).join('')}<div style="margin-top:4px;color:#64748b">Solo aparecen preguntas con contexto (texto, tabla, gráfica o mixto) de estos temas. ${Z.bancoTodos&&Z.bancoTodos.length?Z.banco.length+' de '+Z.bancoTodos.length+' preguntas del banco coinciden.':''}</div></div>`}
 const OFF={'Interpretación y representación':34,'Formulación y ejecución':43,'Argumentación':23,'Identificar y ubicar información local':25,'Relacionar e interpretar información':42,'Evaluar y reflexionar sobre el contenido y la forma':33,'Pensamiento social':30,'Interpretación y análisis de perspectivas':40,'Pensamiento reflexivo y sistémico':30,'Explicación de fenómenos':30,'Uso comprensivo del conocimiento científico':30,'Indagación':40};
 function armarAuto(n){
   const b=Z.banco.filter(q=>(q.options||[]).length>=2);if(!b.length)return[];
   const hay=b.some(q=>OFF[q.competency]);
-  const tier=q=>q.image_path?'i':(q.context_kind==='mixto'||q.context_kind==='tabla')?'m':'t';
-  const cw={i:.2,m:.2,t:.6};
+  const tier=q=>q.context_kind==='mixto'?'m':(q.image_path||q.context_kind==='tabla'||q.context_kind==='imagen')?'d':'t';
+  const cw={t:.4,d:.35,m:.25};
   const cnt={};
   const sc=b.map(q=>{const c=q.competency||'—',k=c+'|'+tier(q);cnt[k]=(cnt[k]||0)+1;const w=(OFF[q.competency]||(hay?4:10))/100*cw[tier(q)];return{q,s:cnt[k]/w+Math.random()*.5}});
   sc.sort((a,b)=>a.s-b.s);return sc.slice(0,n).map(x=>x.q)}
-function resumenComp(){const m={};seleccionadas().forEach(q=>{const c=q.competency||'Sin clasificar';m[c]=(m[c]||0)+1});return Object.entries(m).map(([k,v])=>k+': '+v).join(' · ')}
+function resumenComp(){const m={},k={continuo:0,discontinuo:0,mixto:0};seleccionadas().forEach(q=>{const c=q.competency||'Sin clasificar';m[c]=(m[c]||0)+1;k[q.context_kind==='mixto'?'mixto':(q.image_path||q.context_kind==='tabla'||q.context_kind==='imagen')?'discontinuo':'continuo']++});return Object.entries(m).map(([a,v])=>a+': '+v).join(' · ')+' | Contexto → continuo: '+k.continuo+' · discontinuo: '+k.discontinuo+' · mixto: '+k.mixto}
 function seleccionadas(){return Z.banco.filter(q=>Z.sel.has(q.id))}
 function specDe(p,preguntas){
   const L=typeof LH==='function'?LH():{l1:'',logo:''};
@@ -55,6 +80,7 @@ function validar(){
   const f=Z.f;
   if(!f.titulo.trim())return'Escribe el nombre de la prueba.';
   if(!f.asig)return'Elige la asignatura.';
+  if(!planInfo(Z.f).hasPlan)return'Primero sube tu Plan de Área de esta asignatura y grado. Sin plan no se crean exámenes.';
   if(!Z.sel.size)return'Marca al menos una pregunta del banco.';
   return null;
 }
@@ -70,7 +96,7 @@ async function guardar(publicar){
   if(it.error){await sb.from('periodo_pruebas').delete().eq('id',id);return err(it.error)}
   if(f.cursos.length){const t=await sb.from('periodo_targets').insert(f.cursos.map(c=>({prueba_id:id,course_id:c})));if(t.error)return err(t.error)}
   toast('✅',publicar?'Prueba publicada':'Borrador guardado',f.titulo);
-  Z.f=nuevoF();Z.banco=[];Z.sel=new Set();await load();rerender();
+  Z.f=nuevoF();Z.banco=[];Z.bancoTodos=[];Z.sel=new Set();await load();rerender();
 }
 function previa(){
   const v=validar();if(v)return toast('⚠️','Falta algo',v);
@@ -120,9 +146,9 @@ function viewDoc(){
     ${virt?`<label style="font-size:13px">Abre<input type="datetime-local" ${inp} value="${f.abre}" onchange="PER.set('abre',this.value)"></label>`:''}
     ${virt?`<label style="font-size:13px">Cierra<input type="datetime-local" ${inp} value="${f.cierra}" onchange="PER.set('cierra',this.value)"></label>`:''}</div>
    <div style="margin-top:10px;font-size:13px"><b>Cursos que la presentan:</b> ${cursos}</div></div>
-  ${f.asig?`<div class="aic-card" style="padding:18px"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between"><h3 style="font-weight:800">📚 Preguntas del banco · ${e(f.asig)} <span style="color:#168675">(${Z.sel.size} marcadas)</span></h3>
+  ${f.asig&&!planInfo(f).hasPlan?avisoPlan():''}${f.asig&&planInfo(f).hasPlan?`<div class="aic-card" style="padding:18px"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between"><h3 style="font-weight:800">📚 Preguntas del banco · ${e(f.asig)} <span style="color:#168675">(${Z.sel.size} marcadas)</span></h3>
     <input placeholder="Buscar…" value="${e(Z.q)}" oninput="PER.buscar(this.value)" style="border:1px solid #cbd5e1;border-radius:8px;padding:6px 10px"></div>
-    <div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;font-size:13px"><b>⚡ Armar por competencias</b> <span style="color:#475569">(como el ICFES: reparte por competencia y mezcla texto, tablas e imágenes)</span><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px">Preguntas: <input id="per_n" type="number" min="5" max="60" value="${Z.tipo==='clase'?15:30}" style="width:70px;border:1px solid #cbd5e1;border-radius:8px;padding:5px"><button onclick="PER.auto()" style="background:#168675;color:#fff;border-radius:8px;padding:7px 14px;font-weight:700;border:0;cursor:pointer">Armar examen</button><span style="color:#64748b">Después puedes quitar o agregar cualquiera a mano.</span></div>${Z.sel.size?`<div style="margin-top:6px;color:#334155">${e(resumenComp())}</div>`:''}</div>${temas.length?`<div style="margin-top:8px;font-size:13px"><b>Temas del Plan de Área · ${f.grado}° · periodo ${f.periodo}:</b> <select onchange="PER.buscar(this.value)" style="border:1px solid #cbd5e1;border-radius:8px;padding:6px"><option value="">Ver todas las preguntas</option>${temaInfo.map(x=>`<option value="${e(x.tema)}">${e(x.tema)} · ${x.exact} etiquetadas · ${x.texto} en texto</option>`).join('')}</select><p style="font-size:11px;color:#64748b;margin-top:4px">Las cifras separan preguntas etiquetadas con el tema y coincidencias en el texto. Revisa cada pregunta antes de agregarla.</p></div>`:`<div style="margin-top:8px;font-size:12px;color:#C47A45">Sube tu plan de área (menú “Plan de área”) y aquí podrás filtrar las preguntas por los temas de tu plan.</div>`}
+    ${panelTemas()}<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;font-size:13px"><b>⚡ Armar por competencias</b> <span style="color:#475569">(como el ICFES: reparte por competencia y mezcla texto, tablas e imágenes)</span><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px">Preguntas: <input id="per_n" type="number" min="5" max="60" value="${Z.tipo==='clase'?15:30}" style="width:70px;border:1px solid #cbd5e1;border-radius:8px;padding:5px"><button onclick="PER.auto()" style="background:#168675;color:#fff;border-radius:8px;padding:7px 14px;font-weight:700;border:0;cursor:pointer">Armar examen</button><span style="color:#64748b">Después puedes quitar o agregar cualquiera a mano.</span></div>${Z.sel.size?`<div style="margin-top:6px;color:#334155">${e(resumenComp())}</div>`:''}</div>${temas.length?`<div style="margin-top:8px;font-size:13px"><b>Temas del Plan de Área · ${f.grado}° · periodo ${f.periodo}:</b> <select onchange="PER.buscar(this.value)" style="border:1px solid #cbd5e1;border-radius:8px;padding:6px"><option value="">Ver todas las preguntas</option>${temaInfo.map(x=>`<option value="${e(x.tema)}">${e(x.tema)} · ${x.exact} etiquetadas · ${x.texto} en texto</option>`).join('')}</select><p style="font-size:11px;color:#64748b;margin-top:4px">Las cifras separan preguntas etiquetadas con el tema y coincidencias en el texto. Revisa cada pregunta antes de agregarla.</p></div>`:`<div style="margin-top:8px;font-size:12px;color:#C47A45">Sube tu plan de área (menú “Plan de área”) y aquí podrás filtrar las preguntas por los temas de tu plan.</div>`}
     <div style="max-height:460px;overflow:auto;margin-top:10px;display:grid;gap:8px">
     ${grupos.map(g=>`<div style="border:1px solid #e2e8f0;border-radius:12px;padding:8px">${g.k?`<div style="background:#f8fafc;border-radius:8px;padding:8px;font-size:13px;margin-bottom:6px"><b>${e(g.items[0].stimulus_title||'Contexto compartido')}</b> <button class="aic-link" onclick="PER.grupo('${g.k}')">☑ Marcar todo el grupo (${g.items.length})</button><div style="white-space:pre-wrap;color:#475569;margin-top:4px">${FIGH(e(g.items[0].stimulus_content))}</div></div>`:''}
       ${g.items.map(x=>`<label style="display:flex;gap:8px;align-items:flex-start;padding:4px 2px;font-size:13px;cursor:pointer"><input type="checkbox" ${Z.sel.has(x.id)?'checked':''} onchange="PER.marca('${x.id}',this.checked)"><span>${x.image_path?`<img src="${IM()}${encodeURI(x.image_path)}" style="max-width:340px;max-height:140px;object-fit:contain;display:block">`:e(x.body)}${x.difficulty?` <small style="color:#64748b">(${x.difficulty})</small>`:''}</span></label>`).join('')}</div>`).join('')||'<p style="color:#64748b;font-size:13px">No hay preguntas para esta asignatura.</p>'}</div>
@@ -241,8 +267,8 @@ const api={
     if(x.error){rerender();return err(x.error)}
     const d=x.data||{};await load('recup');rerender();
     toast(d.creadas?'✅':'ℹ️',d.creadas?d.creadas+' recuperación(es) armada(s)':'No hay estudiantes por recuperar',d.creadas?'Revísalas y pulsa «Aplicar ahora» cuando quieras.':'Nadie perdió exámenes de esa asignatura y periodo con ese porcentaje.')},
-  set(k,v){Z.f[k]=v;if(k==='asig'){Z.q='';Z.sel=new Set()}if(['asig','periodo'].includes(k))rerender()},
-  async grado(v){Z.f.grado=+v;Z.f.cursos=[];Z.q='';Z.sel=new Set();Z.banco=[];rerender();if(Z.f.asig)await cargarBanco()},
+  set(k,v){Z.f[k]=v;if(k==='asig'){Z.q='';Z.sel=new Set()}if(k==='periodo')refiltrar();if(['asig','periodo'].includes(k))rerender()},
+  async grado(v){Z.f.grado=+v;Z.f.cursos=[];Z.q='';Z.sel=new Set();Z.banco=[];Z.bancoTodos=[];rerender();if(Z.f.asig)await cargarBanco()},
   curso(id,on){const s=new Set(Z.f.cursos);on?s.add(id):s.delete(id);Z.f.cursos=[...s]},
   banco:cargarBanco,
   buscar(v){Z.q=v;rerender();setTimeout(()=>{const i=document.querySelector('input[placeholder="Buscar…"]');if(i){i.focus();i.setSelectionRange(v.length,v.length)}},0)},

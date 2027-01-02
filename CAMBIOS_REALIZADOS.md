@@ -106,3 +106,10 @@ Cambios funcionales inevitables: ninguno.
 - Prueba de periodo, examen de clase y recuperación: botón "⚡ Armar por competencias" (reparte según pesos ICFES, o en partes iguales si la asignatura no es de Saber). El docente puede cambiar preguntas a mano.
 - Examen imprimible de Primaria: ahora sale en formato cuadernillo (portada, instrucciones, columnas, 3 opciones A-C) con botón de claves para el docente.
 - Cuadernillo: textos medianos se parten entre columnas; encabezados no quedan huérfanos.
+
+## Exámenes solo con temas del Plan de Área y siempre con contexto
+- Examen de periodo / de clase / recuperación: si el docente no ha subido el Plan de Área de esa asignatura y grado, la plataforma no deja crear (ni en pantalla ni en la base de datos: disparador `tg_periodo_requiere_plan`).
+- Temas habilitados = todos los de periodos anteriores + los del periodo actual que el docente marcó como vistos (cobertura) o dictó en clase. Solo salen preguntas de esos temas y con contexto.
+- "Armar por competencias" reparte contexto continuo / discontinuo / mixto.
+- Simulacro impreso, diagnóstico y semanal: ya no incluyen preguntas sin contexto.
+- Limitación: el banco tiene pocas preguntas de contexto mixto (unas 40 por materia o menos).
