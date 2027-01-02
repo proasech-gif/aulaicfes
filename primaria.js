@@ -229,14 +229,14 @@ const API={
 
  exsel(a,v){const ars=areasG(Z.g);Z.ex=Z.ex||{n:5,sel:null};let s=Z.ex.sel||ars.slice(0,5);s=v?s.concat([a]).filter((x,i,l)=>l.indexOf(x)===i):s.filter(x=>x!==a);Z.ex.sel=s},
  exn(v){Z.ex=Z.ex||{sel:null};Z.ex.n=parseInt(v,10)},
- exprint(){const g=Z.g,ars=areasG(g),sel=(Z.ex&&Z.ex.sel)||ars.slice(0,5),n=(Z.ex&&Z.ex.n)||5;if(!sel.length){alert('Elige al menos un área.');return}
-  const per=(document.getElementById('ex_p')||{}).value||1;let num=0,cuerpo='',claves=[];
+ async exprint(){const g=Z.g,ars=areasG(g),sel=(Z.ex&&Z.ex.sel)||ars.slice(0,5),n=(Z.ex&&Z.ex.n)||5;if(!sel.length){alert('Elige al menos un área.');return}
+  const per=(document.getElementById('ex_p')||{}).value||1;let num=0,claves=[],pregs=[];
   sel.forEach(a=>{const L=acts(g,a);if(!L.length)return;const qs=[];let t=0;while(qs.length<n&&t++<60){const it=preguntas(pick(L),1)[0];if(!it||it.snd)continue;if(qs.some(x=>x.q===it.q))continue;qs.push(it)}
-   if(!qs.length)return;cuerpo+=`<h3 style="background:${AREAS[a][2]};color:#fff;padding:6px 10px;border-radius:8px">${AREAS[a][0]} ${esc(AREAS[a][1])}</h3>`;
-   qs.forEach(it=>{num++;claves.push(num+'. '+'abc'[it.ok]);cuerpo+=`<div style="break-inside:avoid;border:1px solid #cbd5e1;border-radius:10px;padding:8px;margin:6px 0"><b>${num}.</b> ${it.big?`<span style="font-size:24px;letter-spacing:3px">${esc(it.big)}</span><br>`:''}<b>${esc(it.showq||it.q)}</b><div style="margin-top:5px;font-size:17px">${it.opts.map((o,k)=>`<span style="display:inline-block;margin-right:20px">${'abc'[k]}) ${esc(o)}</span>`).join('')}</div></div>`})});
+   qs.forEach(it=>{num++;claves.push(num+'. '+'ABC'[it.ok]);pregs.push({area:AREAS[a][0]+' '+AREAS[a][1],body:it.showq||it.q,options:it.opts,stimulus_content:it.big||null,stimulus_title:null,grupo_key:null,component:null})})});
   if(!num){alert('No hay preguntas imprimibles para esas áreas.');return}
-  const w=hoja();
-  w.document.write(`<!doctype html><meta charset="utf-8"><title>Examen ${esc(GL[g])}</title><body style="font-family:Arial,sans-serif;max-width:780px;margin:20px auto;color:#0f172a"><h2 style="text-align:center;margin:0">EXAMEN DE PERIODO ${per} — ${esc(GL[g])}</h2><div style="text-align:center;color:#475569">${esc(M.school_name||'')} · ${new Date().getFullYear()}</div><p>Nombre: ______________________________ &nbsp; Fecha: ____________ &nbsp; Nota: ______</p>${cuerpo}<div style="page-break-before:always;font-size:14px"><b>Claves (solo docente)</b><br>${claves.join(' &nbsp;·&nbsp; ')}</div><script>setTimeout(()=>print(),400)<\/script>`);w.document.close()},
+  try{if(typeof CUAD==='undefined')await loadScript('cuadernillo.js?v=8')}catch(x){alert('No se pudo cargar el cuadernillo.');return}
+  const spec={titulo:'Examen de periodo '+per+' · '+GL[g],tipo:'Examen de periodo',colegio:M.school_name||'',asignatura:sel.map(a=>AREAS[a][1]).join(', '),curso:GL[g],fecha:new Date().toLocaleDateString('es-CO'),minutos:Math.max(30,num*3),preguntas:pregs};
+  CUAD.vistaPrevia(spec,{textoPublicar:'🔑 Ver claves (solo docente)',onPublicar:()=>{const w=hoja();w.document.write('<!doctype html><meta charset="utf-8"><body style="font-family:Arial;max-width:700px;margin:20px auto"><h3>Claves (solo docente)</h3><p style="font-size:17px;line-height:2">'+claves.join(' &nbsp;·&nbsp; ')+'</p>');w.document.close()}})},
  tcurso(v,b){Z.tc=v;Z.tdet=null;Z.tc_a='';cargaCurso().then(()=>b?cargaBol():0).then(paint)},
  bper(v){Z.bp=parseInt(v,10);cargaBol().then(paint)},
  bnivel(e,a,v){const r=(Z.bol[e]=Z.bol[e]||{});r[a]=Object.assign(r[a]||{},{nivel:v||null});(Z.bdirty[e+'|'+a]=1)},

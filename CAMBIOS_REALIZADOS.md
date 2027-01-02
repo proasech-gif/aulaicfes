@@ -100,3 +100,9 @@ Cambios funcionales inevitables: ninguno.
 - Preguntas con solo imagen se ajustan al ancho y no se parten.
 - Cada prueba (Matemáticas, Lectura, etc.) empieza en página nueva.
 - El simulacro mezcla contextos: texto, tabla, mixto e imagen (según el modelo ICFES).
+
+## Todos los exámenes por competencias y en cuadernillo ICFES
+- Base de datos: el simulacro Saber 11 impreso, el diagnóstico y el simulacro semanal ICFES ahora eligen con `_saber_elegir` (pesos oficiales por competencia y mezcla de contextos texto/tabla/mixto/imagen). Si el banco no alcanza, completan con el selector anterior.
+- Prueba de periodo, examen de clase y recuperación: botón "⚡ Armar por competencias" (reparte según pesos ICFES, o en partes iguales si la asignatura no es de Saber). El docente puede cambiar preguntas a mano.
+- Examen imprimible de Primaria: ahora sale en formato cuadernillo (portada, instrucciones, columnas, 3 opciones A-C) con botón de claves para el docente.
+- Cuadernillo: textos medianos se parten entre columnas; encabezados no quedan huérfanos.

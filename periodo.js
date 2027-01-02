@@ -34,6 +34,17 @@ async function cargarBanco(){
   if(r.error)return err(r.error);
   Z.banco=r.data||[];Z.sel=new Set();rerender();
 }
+
+const OFF={'Interpretación y representación':34,'Formulación y ejecución':43,'Argumentación':23,'Identificar y ubicar información local':25,'Relacionar e interpretar información':42,'Evaluar y reflexionar sobre el contenido y la forma':33,'Pensamiento social':30,'Interpretación y análisis de perspectivas':40,'Pensamiento reflexivo y sistémico':30,'Explicación de fenómenos':30,'Uso comprensivo del conocimiento científico':30,'Indagación':40};
+function armarAuto(n){
+  const b=Z.banco.filter(q=>(q.options||[]).length>=2);if(!b.length)return[];
+  const hay=b.some(q=>OFF[q.competency]);
+  const tier=q=>q.image_path?'i':(q.context_kind==='mixto'||q.context_kind==='tabla')?'m':'t';
+  const cw={i:.2,m:.2,t:.6};
+  const cnt={};
+  const sc=b.map(q=>{const c=q.competency||'—',k=c+'|'+tier(q);cnt[k]=(cnt[k]||0)+1;const w=(OFF[q.competency]||(hay?4:10))/100*cw[tier(q)];return{q,s:cnt[k]/w+Math.random()*.5}});
+  sc.sort((a,b)=>a.s-b.s);return sc.slice(0,n).map(x=>x.q)}
+function resumenComp(){const m={};seleccionadas().forEach(q=>{const c=q.competency||'Sin clasificar';m[c]=(m[c]||0)+1});return Object.entries(m).map(([k,v])=>k+': '+v).join(' · ')}
 function seleccionadas(){return Z.banco.filter(q=>Z.sel.has(q.id))}
 function specDe(p,preguntas){
   const L=typeof LH==='function'?LH():{l1:'',logo:''};
@@ -111,7 +122,7 @@ function viewDoc(){
    <div style="margin-top:10px;font-size:13px"><b>Cursos que la presentan:</b> ${cursos}</div></div>
   ${f.asig?`<div class="aic-card" style="padding:18px"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between"><h3 style="font-weight:800">📚 Preguntas del banco · ${e(f.asig)} <span style="color:#168675">(${Z.sel.size} marcadas)</span></h3>
     <input placeholder="Buscar…" value="${e(Z.q)}" oninput="PER.buscar(this.value)" style="border:1px solid #cbd5e1;border-radius:8px;padding:6px 10px"></div>
-    ${temas.length?`<div style="margin-top:8px;font-size:13px"><b>Temas del Plan de Área · ${f.grado}° · periodo ${f.periodo}:</b> <select onchange="PER.buscar(this.value)" style="border:1px solid #cbd5e1;border-radius:8px;padding:6px"><option value="">Ver todas las preguntas</option>${temaInfo.map(x=>`<option value="${e(x.tema)}">${e(x.tema)} · ${x.exact} etiquetadas · ${x.texto} en texto</option>`).join('')}</select><p style="font-size:11px;color:#64748b;margin-top:4px">Las cifras separan preguntas etiquetadas con el tema y coincidencias en el texto. Revisa cada pregunta antes de agregarla.</p></div>`:`<div style="margin-top:8px;font-size:12px;color:#C47A45">Sube tu plan de área (menú “Plan de área”) y aquí podrás filtrar las preguntas por los temas de tu plan.</div>`}
+    <div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;font-size:13px"><b>⚡ Armar por competencias</b> <span style="color:#475569">(como el ICFES: reparte por competencia y mezcla texto, tablas e imágenes)</span><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px">Preguntas: <input id="per_n" type="number" min="5" max="60" value="${Z.tipo==='clase'?15:30}" style="width:70px;border:1px solid #cbd5e1;border-radius:8px;padding:5px"><button onclick="PER.auto()" style="background:#168675;color:#fff;border-radius:8px;padding:7px 14px;font-weight:700;border:0;cursor:pointer">Armar examen</button><span style="color:#64748b">Después puedes quitar o agregar cualquiera a mano.</span></div>${Z.sel.size?`<div style="margin-top:6px;color:#334155">${e(resumenComp())}</div>`:''}</div>${temas.length?`<div style="margin-top:8px;font-size:13px"><b>Temas del Plan de Área · ${f.grado}° · periodo ${f.periodo}:</b> <select onchange="PER.buscar(this.value)" style="border:1px solid #cbd5e1;border-radius:8px;padding:6px"><option value="">Ver todas las preguntas</option>${temaInfo.map(x=>`<option value="${e(x.tema)}">${e(x.tema)} · ${x.exact} etiquetadas · ${x.texto} en texto</option>`).join('')}</select><p style="font-size:11px;color:#64748b;margin-top:4px">Las cifras separan preguntas etiquetadas con el tema y coincidencias en el texto. Revisa cada pregunta antes de agregarla.</p></div>`:`<div style="margin-top:8px;font-size:12px;color:#C47A45">Sube tu plan de área (menú “Plan de área”) y aquí podrás filtrar las preguntas por los temas de tu plan.</div>`}
     <div style="max-height:460px;overflow:auto;margin-top:10px;display:grid;gap:8px">
     ${grupos.map(g=>`<div style="border:1px solid #e2e8f0;border-radius:12px;padding:8px">${g.k?`<div style="background:#f8fafc;border-radius:8px;padding:8px;font-size:13px;margin-bottom:6px"><b>${e(g.items[0].stimulus_title||'Contexto compartido')}</b> <button class="aic-link" onclick="PER.grupo('${g.k}')">☑ Marcar todo el grupo (${g.items.length})</button><div style="white-space:pre-wrap;color:#475569;margin-top:4px">${FIGH(e(g.items[0].stimulus_content))}</div></div>`:''}
       ${g.items.map(x=>`<label style="display:flex;gap:8px;align-items:flex-start;padding:4px 2px;font-size:13px;cursor:pointer"><input type="checkbox" ${Z.sel.has(x.id)?'checked':''} onchange="PER.marca('${x.id}',this.checked)"><span>${x.image_path?`<img src="${IM()}${encodeURI(x.image_path)}" style="max-width:340px;max-height:140px;object-fit:contain;display:block">`:e(x.body)}${x.difficulty?` <small style="color:#64748b">(${x.difficulty})</small>`:''}</span></label>`).join('')}</div>`).join('')||'<p style="color:#64748b;font-size:13px">No hay preguntas para esta asignatura.</p>'}</div>
@@ -235,6 +246,7 @@ const api={
   curso(id,on){const s=new Set(Z.f.cursos);on?s.add(id):s.delete(id);Z.f.cursos=[...s]},
   banco:cargarBanco,
   buscar(v){Z.q=v;rerender();setTimeout(()=>{const i=document.querySelector('input[placeholder="Buscar…"]');if(i){i.focus();i.setSelectionRange(v.length,v.length)}},0)},
+  auto(){const n=Math.max(5,Math.min(60,+document.getElementById('per_n')?.value||15));if(!Z.banco.length)return toast('⚠️','Elige asignatura y grado','Primero carga el banco de preguntas.');const p=armarAuto(n);Z.sel=new Set(p.map(x=>x.id));rerender();toast('✅','Examen armado',p.length+' preguntas repartidas por competencias.')},
   marca(id,on){on?Z.sel.add(id):Z.sel.delete(id);rerender()},
   grupo(k){Z.banco.filter(x=>x.grupo_key===k).forEach(x=>Z.sel.add(x.id));rerender()},
   previa,guardar,

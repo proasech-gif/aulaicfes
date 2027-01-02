@@ -140,6 +140,7 @@ function html(spec){
   css();
   const img=spec.img||(typeof IMG!=='undefined'?IMG:'');
   const P=prepararPreguntas(spec.preguntas.map(q=>({...q})));
+  P.nOps=Math.max(...(spec.preguntas||[]).map(q=>(q.options||[]).length),0);
   const run=`<div class="cq-run"><span>${e(spec.colegio||'')}</span><span>${e(spec.asignatura||'')}${spec.version?' · Cuadernillo '+e(spec.version):''}</span></div>`;
   const filas=[['Prueba',spec.titulo],['Asignatura / área',spec.asignatura],['Curso',spec.curso],['Fecha',spec.fecha],['Estudiante',spec.estudiante],['Documento',spec.documento],['Código',spec.codigo]].filter(r=>r[1]!=null&&r[1]!=='');
   const cover=`<div class="cq-page"><div class="cq-cover">
@@ -149,7 +150,7 @@ function html(spec){
     <table class="cq-id">${filas.map(r=>`<tr><td class="k">${e(r[0])}</td><td>${e(r[1])}</td></tr>`).join('')}</table>
     <div class="cq-ins"><h4>Instrucciones</h4><ol>
       <li>Este cuadernillo contiene <b>${P.total}</b> preguntas${spec.duracion?`. ${e(String(spec.duracion).replace(/\.+$/,''))}`:spec.minutos?` y tiene una duración de <b>${spec.minutos} minutos</b>`:''}.</li>
-      <li>Cada pregunta tiene cuatro opciones de respuesta (A, B, C, D) y <b>solo una</b> es correcta.</li>
+      <li>Cada pregunta tiene ${P.nOps===3?'tres':'cuatro'} opciones de respuesta (${P.nOps===3?'A, B, C':'A, B, C, D'}) y <b>solo una</b> es correcta.</li>
       <li>Lea con atención. Algunas preguntas comparten una misma información: está al comienzo del grupo ("Responda las preguntas … de acuerdo con la siguiente información").</li>
       <li>Marque sus respuestas <b>únicamente en la hoja de respuestas</b>, rellenando por completo un solo óvalo por pregunta, con lápiz o bolígrafo negro.</li>
       <li>No marque con X ni con chulo, no haga dos marcas y no doble ni arrugue la hoja.</li>
