@@ -35,6 +35,8 @@ function css(){
 .cq .cq-q.im{border:1px solid #bbb;padding:2mm;border-radius:1mm}
 .cq .cq-ctx{box-sizing:border-box;max-width:calc(100% - 1mm);border:1.5px solid #000;padding:2.5mm 3mm;margin:0 0 3mm;break-inside:avoid;display:block}
 .cq .cq-ctx.cq-wide{column-span:all}
+.cq .cq-ctx.cq-split{break-inside:auto}
+.cq .cq-ctx .h,.cq .cq-ctx .tt{break-after:avoid}
 .cq .cq-ctx.cq-wide .tx{column-count:2;column-gap:8mm;column-rule:1px solid #ccc}
 .cq .cq-ctx p.pp{margin:0 0 2mm;text-align:justify;white-space:pre-wrap}
 .cq table.tb{border-collapse:collapse;width:100%;margin:1.5mm 0 2.5mm;font-size:8.5pt;break-inside:avoid}
@@ -128,9 +130,10 @@ function bloqueHtml(b,img){
   if((b.preguntas[0].component||'')==='Parte 1'){b.preguntas.forEach(p=>p.__enGrupo=true);return`<div class="cq-p1"><div>${b.preguntas.map(p=>qHtml(p,img)).join('')}</div><div class="cq-ctx">${b.titulo?`<div class="tt">${e(b.titulo)}</div>`:''}<div class="tx">${e(b.texto)}</div></div></div>`}
   const ing=/^Parte \d/.test(b.preguntas[0].component||'');
   const largo=!ing&&String(b.texto||'').length>1600;
-  const ctx=`<div class="cq-ctx${largo?' cq-wide':''}">${ing?'':`<div class="h">${enc} de acuerdo con la siguiente información</div>`}${b.titulo?`<div class="tt">${e(b.titulo)}</div>`:''}<div class="tx">${ing?FG(e(b.texto),img):fmt(b.texto,img)}</div></div>`;
+  const medio=!ing&&!largo&&String(b.texto||'').length>800&&!/\S\s\|\s\S/.test(String(b.texto||''));
+  const ctx=`<div class="cq-ctx${largo?' cq-wide':''}${medio?' cq-split':''}">${medio?'<div class="cq-keep">':''}${ing?'':`<div class="h">${enc} de acuerdo con la siguiente información</div>`}${b.titulo?`<div class="tt">${e(b.titulo)}</div>`:''}${medio?(()=>{const f=fmt(b.texto,img),i=f.indexOf('</p>');return'<div class="tx">'+(i<0?f:f.slice(0,i+4))+'</div></div><div class="tx">'+(i<0?'':f.slice(i+4))+'</div>'})():`<div class="tx">${ing?FG(e(b.texto),img):fmt(b.texto,img)}</div>`}</div>`;
   const qs=b.preguntas.map(p=>qHtml(p,img));
-  return largo?ctx+`<div class="cq-keep">${qs[0]}</div>`+qs.slice(1).join(''):`<div class="cq-keep">${ctx}${qs[0]}</div>`+qs.slice(1).join('');
+  return (largo||medio)?ctx+`<div class="cq-keep">${qs[0]}</div>`+qs.slice(1).join(''):`<div class="cq-keep">${ctx}${qs[0]}</div>`+qs.slice(1).join('');
 }
 /* spec: {titulo, tipo('Prueba de periodo'|'Simulacro'|'Examen'), colegio, logo, asignatura, curso, fecha, estudiante, documento, codigo, version, minutos, preguntas:[...], img(base URL de imágenes)} */
 function html(spec){

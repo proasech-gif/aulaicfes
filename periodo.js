@@ -11,7 +11,7 @@ const nuevoF=()=>({titulo:'',asig:'',grado:11,periodo:1,min:60,intentos:1,abre:'
 async function load(t){
   Z.tipo=t==='examc'?'clase':t==='recup'?'recuperacion':'periodo';
   if(M&&M.role==='prof'&&typeof loadCourses==='function')await loadCourses();
-  if(!isEst()&&!window.CUAD)await loadScript('cuadernillo.js?v=7');
+  if(!isEst()&&!window.CUAD)await loadScript('cuadernillo.js?v=8');
   if(isEst()){
     const r=await sb.from('periodo_pruebas').select('id,titulo,asignatura,periodo,minutos,max_intentos,abre,cierra').eq('estado','publicada').order('created_at',{ascending:false});
     if(r.error)throw r.error;Z.lista=r.data||[];
