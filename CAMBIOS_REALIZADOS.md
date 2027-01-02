@@ -87,3 +87,5 @@ Cambios funcionales inevitables: ninguno.
 - Pestaña "📐 Calidad tipo ICFES" (administrador, rector, coordinador): audita el banco de grados 10 y 11 frente al modelo oficial Saber 11 2026 (4 opciones, competencia, componente, texto, sin "todas las anteriores").
 - Botón del administrador para poner los nombres oficiales de competencias en Matemáticas.
 - Base de datos: funciones banco_calidad_icfes y banco_normalizar_competencias.
+- La IA que crea preguntas (función banco-ia, versión 13) ahora usa las competencias, componentes y porcentajes oficiales Saber 11 2026 en Matemáticas, Lectura, Sociales y Ciencias. El código anterior queda en el historial de Supabase.
+- Los simulacros completos ya traían la cantidad oficial (50 Matemáticas, 41 Lectura, 50 Sociales, 58 Ciencias, 55 Inglés); no se cambió.
