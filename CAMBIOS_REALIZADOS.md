@@ -89,3 +89,4 @@ Cambios funcionales inevitables: ninguno.
 - Base de datos: funciones banco_calidad_icfes y banco_normalizar_competencias.
 - La IA que crea preguntas (función banco-ia, versión 13) ahora usa las competencias, componentes y porcentajes oficiales Saber 11 2026 en Matemáticas, Lectura, Sociales y Ciencias. El código anterior queda en el historial de Supabase.
 - Los simulacros completos ya traían la cantidad oficial (50 Matemáticas, 41 Lectura, 50 Sociales, 58 Ciencias, 55 Inglés); no se cambió.
+- Clasificación automática con IA (función clasificar-ia + tarea programada cada 3 minutos): completa la competencia y el contenido de las preguntas de grados 10 y 11 que no lo tienen, solo con alta o media confianza. Si la IA da error, se pausa una hora y no gasta intentos. El componente de Ciencias se asigna por la asignatura (Biología, Química, Física).
